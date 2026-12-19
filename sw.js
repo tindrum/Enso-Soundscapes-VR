@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'enso-soundscapes-v25';
+const CACHE_NAME = 'enso-soundscapes-v26';
 const APP_SHELL = [
   './',
   'index.html',
