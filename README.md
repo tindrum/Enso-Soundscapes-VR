@@ -48,14 +48,26 @@ a secure origin, and `http://localhost` counts, so run it with `launch.sh` /
 
 In VR:
 - Point a controller (or your hand) and pull the trigger (or pinch) to use a control.
-- Grab a pane by its **title bar** to move it. Your layout is saved between sessions.
+- **Tap a title bar** to open or close a pane. Everything except Transport starts closed.
+- **Drag a title bar** to move a pane. While dragging, push the **thumbstick** forward to send it farther away, or pull back to bring it closer. Your layout and which panes are open are saved.
 - **Transport** pane: Play/Stop, **Reset layout** (re-centers everything where you're looking), **Exit VR**.
+- Clicking in the **Loop orbits** pane plants harmonic blooms, just like clicking the canvas on the page.
 
-Current panes: Loop orbits & spectrum field (live visualizer), Master filter
-(power, filter type, XY pad, cutoff/resonance/LFO), Transport.
+Panes: Loop orbits (live visualizer, clickable), Master filter, Reverb & tape
+delay, Whole-mix envelope, Voices (volume + mute), Tracks (presets), Transport.
+
+**Instruments in space:** the six voices appear as glowing orbs on a ring around
+you, pulsing with their output level. Each voice's sound comes from its orb
+(HRTF spatial audio). Stereo voices are split into a left and right source on
+either side of the orb, so they keep their width. Tap an orb to play a note on
+that voice, drag it to move it (thumbstick works here too), or use its Mute
+button. Headphones give the clearest effect. When you leave VR, the normal
+stereo mix comes back.
 
 **Desktop preview (no headset):** open `http://localhost:8094/?xr=preview`.
-Left-drag uses controls and moves panes, right-drag looks around, Esc closes.
+Left-click a title bar to open/close, left-drag to move (mouse wheel while
+dragging = nearer/farther), right-drag to look around, Esc to close. Spatial
+audio works here too, with the camera as the listener.
 
 ### How it works
 
@@ -65,9 +77,10 @@ Everything is plain WebGL2 with no libraries, in `js/xr/`:
 |---|---|
 | `xr-raf-bridge.js` | Loaded first. Keeps page animation loops running from the XR frame loop. |
 | `xr-core.js` | Matrix math and a tiny renderer (textured panes, rays, floor grid). |
-| `xr-widgets.js` | `Pane`, `Slider`, `Button`, `XYPad`, `CanvasView`, `Label`. |
+| `xr-widgets.js` | `Pane` (collapsible), `VoiceToken` (instrument orb), `Slider`, `Button`, `XYPad`, `CanvasView`, `Label`. |
 | `xr-panes.js` | **Pane definitions — edit this to add panes.** |
-| `xr-app.js` | Session start/stop, pointing and grabbing, layout storage, desktop preview. |
+| `xr-spatial.js` | Spatial audio: puts an HRTF panner pair on each voice's bus while in XR. |
+| `xr-app.js` | Session start/stop, pointing, grabbing, thumbstick, layout storage, desktop preview. |
 
 The VR widgets don't touch the audio engine. Each one mirrors an existing DOM
 control by id: it reads the control's value every frame and writes changes by

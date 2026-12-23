@@ -262,13 +262,50 @@
     }
   }
 
-  /** Live view of an existing page canvas (e.g. the loop-orbit visualizer). */
+  /**
+   * Live view of an existing page canvas (e.g. the loop-orbit visualizer).
+   * With opts.forwardPointer, trigger presses are re-dispatched to the page
+   * canvas as pointer events at the matching spot, so its own click/drag
+   * handlers (e.g. "click canvas to plant harmonic bloom") work from VR.
+   */
   class CanvasView extends Widget {
     constructor(rect, opts) {
       super(rect);
       this.sourceId = opts.sourceId;
+      this.interactive = !!opts.forwardPointer;
+      this.fit = null;
     }
-    draw(ctx) {
+    computeFit(src) {
+      const s = Math.min(this.w / src.width, this.h / src.height);
+      const dw = src.width * s, dh = src.height * s;
+      this.fit = { x: this.x + (this.w - dw) / 2, y: this.y + (this.h - dh) / 2, w: dw, h: dh };
+      return this.fit;
+    }
+    forward(type, px, py) {
+      const src = $(this.sourceId);
+      if (!src || !src.width) return;
+      const f = this.fit || this.computeFit(src);
+      const nx = clamp01((px - f.x) / f.w), ny = clamp01((py - f.y) / f.h);
+      const r = src.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      src.dispatchEvent(new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: r.left + nx * r.width,
+        clientY: r.top + ny * r.height,
+        // Its own id: reusing a real pointer's id (the mouse is 1) would let the
+        // page capture that real pointer away from the 3D view.
+        pointerId: 7777,
+        pointerType: 'mouse',
+        isPrimary: true,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1
+      }));
+    }
+    press(px, py) { this.forward('pointerdown', px, py); }
+    drag(px, py) { this.forward('pointermove', px, py); }
+    release(px, py) { this.forward('pointerup', px, py); }
+    draw(ctx, state) {
       const src = $(this.sourceId);
       roundRect(ctx, this.x, this.y, this.w, this.h, 18);
       ctx.fillStyle = '#0d0e10';
@@ -281,13 +318,18 @@
         ctx.fillText('Visualizer not available', this.x + this.w / 2, this.y + this.h / 2);
         return;
       }
-      const s = Math.min(this.w / src.width, this.h / src.height);
-      const dw = src.width * s, dh = src.height * s;
+      const f = this.computeFit(src);
       ctx.save();
       roundRect(ctx, this.x, this.y, this.w, this.h, 18);
       ctx.clip();
-      ctx.drawImage(src, this.x + (this.w - dw) / 2, this.y + (this.h - dh) / 2, dw, dh);
+      ctx.drawImage(src, f.x, f.y, f.w, f.h);
       ctx.restore();
+      if (this.interactive && (state.hover || state.active)) {
+        roundRect(ctx, this.x + 1, this.y + 1, this.w - 2, this.h - 2, 18);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(167,199,250,0.55)';
+        ctx.stroke();
+      }
     }
   }
 
@@ -295,7 +337,9 @@
     /**
      * @param {object} o
      *   id, title, width/height (meters), widgets [], titleWidgets [],
-     *   live (redraw every frame), placement {angle (deg, + = right), distance (m), height (m)}
+     *   live (redraw every frame), placement {angle (deg, + = right), distance (m), height (m)},
+     *   collapsible (default true), collapsed (initial state), billboard (always face you),
+     *   grabAnywhere (the whole pane is a handle, not just the title bar)
      */
     constructor(o) {
       this.id = o.id;
@@ -305,6 +349,11 @@
       this.widgets = o.widgets || [];
       this.live = !!o.live;
       this.placement = o.placement;
+      this.collapsible = o.collapsible !== false;
+      this.collapsed = this.collapsible && !!o.collapsed;
+      this.defaultCollapsed = this.collapsed;
+      this.billboard = !!o.billboard;
+      this.grabAnywhere = !!o.grabAnywhere;
       this.canvas = document.createElement('canvas');
       this.canvas.width = Math.round(o.width * PPM);
       this.canvas.height = Math.round(o.height * PPM);
@@ -318,19 +367,30 @@
       this.texture = null;
     }
 
-    /** Hit test in canvas pixels. Returns a widget, 'title', or null. */
+    /** Height in meters of the part that is showing (just the title bar when collapsed). */
+    visibleHeight() {
+      return this.collapsed ? TITLE_H / PPM : this.height;
+    }
+
+    /** Hit test in canvas pixels. Returns a widget, 'title' (a grab handle), or null. */
     hit(px, py) {
       if (px < 0 || py < 0 || px > this.canvas.width || py > this.canvas.height) return null;
+      if (this.collapsed) return py <= TITLE_H ? 'title' : null;
       for (const w of this.widgets) {
         if (w.interactive && w.contains(px, py)) return w;
       }
-      if (py <= TITLE_H) return 'title';
+      if (this.grabAnywhere || py <= TITLE_H) return 'title';
       return null;
+    }
+
+    /** A quick trigger press-and-release on the handle without moving the pane. */
+    onTap() {
+      if (this.collapsible) this.collapsed = !this.collapsed;
     }
 
     update() {
       const sig = [
-        this.grabbed, this.hovered.has('title'),
+        this.grabbed, this.hovered.has('title'), this.collapsed,
         ...this.widgets.map((w, i) => `${i}:${w.signature()}:${this.hovered.has(w)}:${this.active.has(w)}`)
       ].join('~');
       if (this.live || sig !== this.lastSig) {
@@ -343,22 +403,33 @@
     redraw() {
       const ctx = this.ctx, W = this.canvas.width, H = this.canvas.height;
       ctx.clearRect(0, 0, W, H);
-      roundRect(ctx, 2, 2, W - 4, H - 4, RADIUS);
-      ctx.fillStyle = C.paneBg;
-      ctx.fill();
-      ctx.save();
-      roundRect(ctx, 2, 2, W - 4, H - 4, RADIUS);
-      ctx.clip();
-      ctx.fillStyle = this.grabbed ? C.titleGrab : (this.hovered.has('title') ? C.titleHover : C.titleBg);
-      ctx.fillRect(0, 0, W, TITLE_H);
-      ctx.restore();
-      roundRect(ctx, 2, 2, W - 4, H - 4, RADIUS);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = this.grabbed ? C.primary : C.outline;
-      ctx.stroke();
+      const titleHot = this.hovered.has('title') || this.grabbed;
+
+      if (this.collapsed) {
+        roundRect(ctx, 2, 2, W - 4, TITLE_H - 4, Math.min(RADIUS, (TITLE_H - 4) / 2));
+        ctx.fillStyle = this.grabbed ? C.titleGrab : (this.hovered.has('title') ? C.titleHover : C.titleBg);
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = titleHot ? C.primary : C.outline;
+        ctx.stroke();
+      } else {
+        roundRect(ctx, 2, 2, W - 4, H - 4, RADIUS);
+        ctx.fillStyle = C.paneBg;
+        ctx.fill();
+        ctx.save();
+        roundRect(ctx, 2, 2, W - 4, H - 4, RADIUS);
+        ctx.clip();
+        ctx.fillStyle = this.grabbed ? C.titleGrab : (this.hovered.has('title') ? C.titleHover : C.titleBg);
+        ctx.fillRect(0, 0, W, TITLE_H);
+        ctx.restore();
+        roundRect(ctx, 2, 2, W - 4, H - 4, RADIUS);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = this.grabbed ? C.primary : C.outline;
+        ctx.stroke();
+      }
 
       // grip dots
-      ctx.fillStyle = this.hovered.has('title') || this.grabbed ? C.primary : C.muted;
+      ctx.fillStyle = titleHot ? C.primary : C.muted;
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
           ctx.beginPath();
@@ -372,6 +443,140 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(this.title, 82, TITLE_H / 2 + 1);
 
+      if (this.collapsible) {
+        // chevron: points right when collapsed, down when expanded
+        const cx = W - 40, cy = TITLE_H / 2;
+        ctx.strokeStyle = titleHot ? C.primary : C.muted;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        if (this.collapsed) {
+          ctx.moveTo(cx - 5, cy - 10); ctx.lineTo(cx + 5, cy); ctx.lineTo(cx - 5, cy + 10);
+        } else {
+          ctx.moveTo(cx - 10, cy - 5); ctx.lineTo(cx, cy + 5); ctx.lineTo(cx + 10, cy - 5);
+        }
+        ctx.stroke();
+      }
+
+      if (this.collapsed) return;
+      for (const w of this.widgets) {
+        w.draw(ctx, { hover: this.hovered.has(w), active: this.active.has(w) });
+      }
+    }
+  }
+
+  /* ---------- instrument orbs ---------- */
+
+  const HUES = {
+    blue: '#8AB4F8', teal: '#4FD1C5', purple: '#C58AF9',
+    green: '#81C995', orange: '#F6AE6B', yellow: '#FDD663'
+  };
+
+  /**
+   * A voice/instrument shown as a glowing orb you can move around the room.
+   * Its spatial audio position follows it (see xr-spatial.js).
+   * Tap = play a note on that voice. Drag = move. Mute button underneath.
+   */
+  class VoiceToken extends Pane {
+    constructor(voice, placement) {
+      const muteSel = `.voice-mute-btn[data-voice-id="${voice.id}"]`;
+      super({
+        id: 'voice-' + voice.id,
+        title: voice.name,
+        width: 0.36,
+        height: 0.44,
+        live: true,
+        collapsible: false,
+        billboard: true,
+        grabAnywhere: true,
+        placement,
+        widgets: [
+          new Button({ x: 105, y: 380, w: 150, h: 50 }, {
+            label: () => (VoiceToken.isMuted(voice.id) ? 'Muted' : 'Mute'),
+            size: 22,
+            isActive: () => VoiceToken.isMuted(voice.id),
+            onPress: () => { const b = document.querySelector(muteSel); if (b) b.click(); }
+          })
+        ]
+      });
+      this.voice = voice;
+      this.color = HUES[voice.hue] || HUES.blue;
+      this.level = 0;
+      this.buf = null;
+      this.isVoice = true;
+    }
+
+    static isMuted(id) {
+      const b = document.querySelector(`.voice-mute-btn[data-voice-id="${id}"]`);
+      return !!b && b.classList.contains('active');
+    }
+
+    measure() {
+      const an = window.audioEngine && window.audioEngine.nodes && window.audioEngine.nodes.voiceAnalysers &&
+        window.audioEngine.nodes.voiceAnalysers[this.voice.id];
+      let rms = 0;
+      if (an) {
+        if (!this.buf || this.buf.length !== an.fftSize) this.buf = new Float32Array(an.fftSize);
+        an.getFloatTimeDomainData(this.buf);
+        let sum = 0;
+        for (let i = 0; i < this.buf.length; i += 4) sum += this.buf[i] * this.buf[i];
+        rms = Math.sqrt(sum / (this.buf.length / 4));
+      }
+      const target = Math.min(1, rms * 6);
+      this.level = target > this.level ? target : this.level * 0.92 + target * 0.08;
+    }
+
+    onTap() {
+      const b = document.querySelector(`.voice-pluck-btn[data-voice-id="${this.voice.id}"]`);
+      if (b) b.click();
+    }
+
+    redraw() {
+      this.measure();
+      const ctx = this.ctx, W = this.canvas.width;
+      ctx.clearRect(0, 0, W, this.canvas.height);
+      const muted = VoiceToken.isMuted(this.voice.id);
+      const hot = this.hovered.has('title') || this.grabbed;
+      const color = muted ? '#6b6f76' : this.color;
+      const cx = W / 2, cy = 160, r = 62 + this.level * 46;
+
+      const glow = ctx.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 2.1);
+      glow.addColorStop(0, color);
+      glow.addColorStop(0.45, color + '66');
+      glow.addColorStop(1, color + '00');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 2.1, 0, Math.PI * 2);
+      ctx.fill();
+
+      const core = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+      core.addColorStop(0, '#ffffff');
+      core.addColorStop(0.35, color);
+      core.addColorStop(1, '#14161a');
+      ctx.fillStyle = core;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = hot ? 6 : 3;
+      ctx.strokeStyle = hot ? '#ffffff' : color;
+      ctx.stroke();
+
+      roundRect(ctx, 14, 288, W - 28, 84, 20);
+      ctx.fillStyle = 'rgba(20, 22, 26, 0.88)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = hot ? C.primary : C.outline;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = C.text;
+      ctx.font = `600 26px ${FONT}`;
+      ctx.fillText(this.voice.name, cx, 316, W - 44);
+      ctx.fillStyle = C.muted;
+      ctx.font = `500 18px ${FONT}`;
+      ctx.fillText(hot ? 'tap: play · drag: move' : (this.voice.role || ''), cx, 348, W - 44);
+
       for (const w of this.widgets) {
         w.draw(ctx, { hover: this.hovered.has(w), active: this.active.has(w) });
       }
@@ -380,6 +585,6 @@
 
   window.EnsoXR = window.EnsoXR || {};
   Object.assign(window.EnsoXR, {
-    PPM, TITLE_H, Pane, Widget, Label, Slider, Button, XYPad, CanvasView, dispatch
+    PPM, TITLE_H, Pane, VoiceToken, Widget, Label, Slider, Button, XYPad, CanvasView, dispatch, $
   });
 })();

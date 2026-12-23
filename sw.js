@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'enso-soundscapes-v27';
+const CACHE_NAME = 'enso-soundscapes-v28';
 const APP_SHELL = [
   './',
   'index.html',
@@ -44,6 +44,7 @@ const APP_SHELL = [
   'js/xr/xr-core.js',
   'js/xr/xr-widgets.js',
   'js/xr/xr-panes.js',
+  'js/xr/xr-spatial.js',
   'js/xr/xr-app.js',
   'icons/icon.svg',
   'icons/icon-192.png',

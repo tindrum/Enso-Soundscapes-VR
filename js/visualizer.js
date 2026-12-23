@@ -119,7 +119,9 @@
 
       this.primaryCanvas.addEventListener('pointerdown', (e) => {
         isDragging = true;
-        this.primaryCanvas.setPointerCapture?.(e.pointerId);
+        // Capture can throw for pointers the browser isn't tracking (e.g. clicks
+        // forwarded from a WebXR pane); the note should still play.
+        try { this.primaryCanvas.setPointerCapture?.(e.pointerId); } catch (err) { /* ignore */ }
         handlePointer(e);
       });
       this.primaryCanvas.addEventListener('pointermove', (e) => { if (isDragging) handlePointer(e); });

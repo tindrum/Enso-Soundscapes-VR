@@ -96,9 +96,10 @@
   const TEX_VS = `#version 300 es
     in vec2 aPos;
     uniform mat4 uMVP;
+    uniform vec2 uVRange; // visible texture rows (v0..v1), for collapsed panes
     out vec2 vUV;
     void main() {
-      vUV = aPos + 0.5;
+      vUV = vec2(aPos.x + 0.5, mix(uVRange.x, uVRange.y, aPos.y + 0.5));
       gl_Position = uMVP * vec4(aPos, 0.0, 1.0);
     }`;
   const TEX_FS = `#version 300 es
@@ -127,7 +128,8 @@
         aPos: gl.getAttribLocation(this.texProg, 'aPos'),
         uMVP: gl.getUniformLocation(this.texProg, 'uMVP'),
         uTex: gl.getUniformLocation(this.texProg, 'uTex'),
-        uOpacity: gl.getUniformLocation(this.texProg, 'uOpacity')
+        uOpacity: gl.getUniformLocation(this.texProg, 'uOpacity'),
+        uVRange: gl.getUniformLocation(this.texProg, 'uVRange')
       };
       this.colLoc = {
         aPos: gl.getAttribLocation(this.colProg, 'aPos'),
@@ -207,7 +209,7 @@
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     }
 
-    drawTexQuad(viewProj, model, tex, opacity = 1) {
+    drawTexQuad(viewProj, model, tex, opacity = 1, v0 = 0, v1 = 1) {
       const gl = this.gl, L = this.texLoc;
       gl.useProgram(this.texProg);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.quad2);
@@ -218,6 +220,7 @@
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniform1i(L.uTex, 0);
       gl.uniform1f(L.uOpacity, opacity);
+      gl.uniform2f(L.uVRange, v0, v1);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 

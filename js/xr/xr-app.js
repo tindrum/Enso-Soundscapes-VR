@@ -4,16 +4,22 @@
  * - Adds "VR" (and "Passthrough", when supported) buttons to the top bar.
  * - Runs an immersive session that shows the panes from xr-panes.js.
  * - Controller / hand rays: point and pull the trigger (or pinch) to use a
- *   control; grab a pane by its title bar to move it. Layout is saved.
+ *   control; grab a pane by its title bar to move it (thumbstick forward/back
+ *   while holding pushes it away / pulls it closer). Tap a title bar to
+ *   collapse or expand the pane. Layout is saved.
+ * - The six voices appear as orbs around you; their sound is spatialized from
+ *   wherever the orbs are (xr-spatial.js).
  * - Desktop preview (no headset): open the page with ?xr=preview, or press
  *   the "3D" button that appears with ?xr in the URL. Left-drag uses controls
- *   and moves panes, right-drag looks around, Esc closes.
+ *   and moves panes, mouse wheel while dragging = push/pull, right-drag looks
+ *   around, Esc closes.
  */
 (function () {
   'use strict';
   const X = window.EnsoXR;
   const { M, V } = X;
-  const LAYOUT_KEY = 'enso-xr-layout-v1';
+  const LAYOUT_KEY = 'enso-xr-layout-v2';
+  const TAP_MS = 450, TAP_MOVE = 0.03, STICK_SPEED = 1.6, STICK_DEADZONE = 0.15;
   const CLEAR_VR = [0.035, 0.04, 0.05, 1];
   const CLEAR_AR = [0, 0, 0, 0];
 
@@ -30,6 +36,8 @@
     baseY: 0,
     headPos: [0, 1.6, 0],
     headFwd: [0, 0, -1],
+    headUp: [0, 1, 0],
+    lastFrameT: 0,
     preview: null,
     buttons: []
   };
@@ -82,13 +90,14 @@
       p.pose = s && Number.isFinite(s.x)
         ? { x: s.x, y: s.y + state.baseY, z: s.z, yaw: s.yaw }
         : defaultPose(p, origin);
+      p.collapsed = p.collapsible && (s && typeof s.collapsed === 'boolean' ? s.collapsed : p.defaultCollapsed);
     });
   }
 
   function saveLayout() {
     const out = {};
     state.panes.forEach((p) => {
-      out[p.id] = { x: p.pose.x, y: p.pose.y - state.baseY, z: p.pose.z, yaw: p.pose.yaw };
+      out[p.id] = { x: p.pose.x, y: p.pose.y - state.baseY, z: p.pose.z, yaw: p.pose.yaw, collapsed: p.collapsed };
     });
     try {
       localStorage.setItem(LAYOUT_KEY, JSON.stringify(out));
@@ -100,7 +109,10 @@
     try { localStorage.removeItem(LAYOUT_KEY); } catch (e) { /* ignore */ }
     const f = state.headFwd;
     const center = { x: state.headPos[0], z: state.headPos[2], angle: Math.atan2(f[0], -f[2]) };
-    state.panes.forEach((p) => { p.pose = defaultPose(p, center); });
+    state.panes.forEach((p) => {
+      p.pose = defaultPose(p, center);
+      p.collapsed = p.defaultCollapsed;
+    });
     saveLayout();
   }
 
@@ -120,9 +132,9 @@
     const point = V.add(o, V.scale(d, t));
     const rel = V.sub(point, b.center);
     const u = V.dot(rel, b.right) / p.width + 0.5;
-    const v = 0.5 - rel[1] / p.height;
-    if (!unbounded && (u < 0 || u > 1 || v < 0 || v > 1)) return null;
-    return { t, point, px: u * p.canvas.width, py: v * p.canvas.height };
+    const dy = p.height / 2 - rel[1]; // meters below the pane's top edge (pose is the full pane's center)
+    if (!unbounded && (u < 0 || u > 1 || dy < 0 || dy > p.visibleHeight())) return null;
+    return { t, point, px: u * p.canvas.width, py: (dy / p.height) * p.canvas.height };
   }
 
   function getPointer(key) {
@@ -144,6 +156,7 @@
       const yaw = Math.atan2(state.headPos[0] - target[0], state.headPos[2] - target[2]);
       const c = Math.cos(yaw), s = Math.sin(yaw);
       p.pose = { x: target[0] - c * g.lx, y: target[1] - g.ly, z: target[2] + s * g.lx, yaw };
+      g.maxMove = Math.max(g.maxMove, Math.hypot(target[0] - g.start[0], target[1] - g.start[1], target[2] - g.start[2]));
       ptr.hit = { pane: p, target: 'title', point: target, t: g.dist };
       return;
     }
@@ -175,7 +188,11 @@
         pane: p,
         dist: h.t,
         lx: (h.px / p.canvas.width - 0.5) * p.width,
-        ly: (0.5 - h.py / p.canvas.height) * p.height
+        ly: (0.5 - h.py / p.canvas.height) * p.height,
+        start: h.point.slice(),
+        pose0: Object.assign({}, p.pose),
+        t0: performance.now(),
+        maxMove: 0
       };
       p.grabbed = true;
     } else if (h.target && h.target.interactive) {
@@ -188,19 +205,47 @@
 
   function pointerUp(ptr) {
     if (ptr.grab) {
-      ptr.grab.pane.grabbed = false;
+      const g = ptr.grab, p = g.pane;
+      p.grabbed = false;
       ptr.grab = null;
+      if (g.maxMove < TAP_MOVE && performance.now() - g.t0 < TAP_MS) {
+        p.pose = g.pose0; // a tap, not a move: put it back exactly and toggle/play
+        p.onTap();
+      }
       saveLayout();
     }
     if (ptr.widget) {
       ptr.widgetPane.active.delete(ptr.widget);
-      ptr.widget.release();
+      ptr.widget.release(ptr.hit ? ptr.hit.px : 0, ptr.hit ? ptr.hit.py : 0);
       ptr.widget = null;
       ptr.widgetPane = null;
     }
   }
 
   /* ---------- drawing ---------- */
+
+  /** Thumbstick / wheel: change how far a grabbed pane is from the controller. */
+  function pushPull(ptr, amount) {
+    if (!ptr.grab || !amount) return;
+    const g = ptr.grab;
+    g.dist = Math.min(8, Math.max(0.3, g.dist + amount));
+    g.maxMove = Infinity; // moving it this way is never a tap
+  }
+
+  function faceHead(p) {
+    p.pose.yaw = Math.atan2(state.headPos[0] - p.pose.x, state.headPos[2] - p.pose.z);
+  }
+
+  function updateWorld() {
+    state.panes.forEach((p) => { if (p.billboard && !p.grabbed) faceHead(p); });
+    const voices = {};
+    state.panes.forEach((p) => {
+      if (!p.isVoice) return;
+      const c = Math.cos(p.pose.yaw), s = Math.sin(p.pose.yaw);
+      voices[p.voice.id] = { pos: [p.pose.x, p.pose.y, p.pose.z], right: [c, 0, -s], spread: p.spread || 0.3 };
+    });
+    if (X.spatial) X.spatial.update({ pos: state.headPos, fwd: state.headFwd, up: state.headUp }, voices);
+  }
 
   function updatePanes() {
     state.panes.forEach((p) => p.hovered.clear());
@@ -225,7 +270,14 @@
       Math.hypot(b.pose.x - hp[0], b.pose.z - hp[2]) - Math.hypot(a.pose.x - hp[0], a.pose.z - hp[2]));
     for (const p of sorted) {
       if (!p.texture) continue;
-      r.drawTexQuad(viewProj, M.paneModel(p.pose.x, p.pose.y, p.pose.z, p.pose.yaw, p.width, p.height), p.texture);
+      const visH = p.visibleHeight();
+      const cy = p.pose.y + p.height / 2 - visH / 2; // keep the title bar where it is when collapsed
+      r.drawTexQuad(viewProj, M.paneModel(p.pose.x, cy, p.pose.z, p.pose.yaw, p.width, visH), p.texture,
+        1, 1 - visH / p.height, 1);
+      if (p.isVoice && state.mode !== 'immersive-ar') {
+        const rgb = hexToRgb(p.color);
+        r.drawRay(viewProj, [p.pose.x, state.baseY, p.pose.z], [p.pose.x, p.pose.y - 0.1, p.pose.z], 0.006, [rgb[0], rgb[1], rgb[2], 0.35]);
+      }
     }
 
     state.pointers.forEach((ptr) => {
@@ -241,6 +293,11 @@
           h.target ? [1, 1, 1, 0.95] : [0.65, 0.78, 0.98, 0.7]);
       }
     });
+  }
+
+  function hexToRgb(hex) {
+    const n = parseInt(String(hex || '#8AB4F8').slice(1), 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
   }
 
   /* ---------- page integration while immersive ---------- */
@@ -298,6 +355,8 @@
       session.addEventListener('end', onSessionEnd);
 
       setPageImmersive(true);
+      if (X.spatial) X.spatial.start();
+      state.lastFrameT = 0;
       session.requestAnimationFrame(onXRFrame);
       refreshButtons();
     } catch (err) {
@@ -317,15 +376,26 @@
     const hm = pose.transform.matrix;
     state.headPos = [hm[12], hm[13], hm[14]];
     state.headFwd = [-hm[8], -hm[9], -hm[10]];
+    state.headUp = [hm[4], hm[5], hm[6]];
+    const dt = state.lastFrameT ? Math.min(0.1, (t - state.lastFrameT) / 1000) : 0;
+    state.lastFrameT = t;
 
     for (const src of session.inputSources) {
       if (!src.targetRaySpace) continue;
       const rp = frame.getPose(src.targetRaySpace, state.refSpace);
       if (!rp) continue;
+      const ptr = getPointer(src);
+      if (ptr.grab && src.gamepad && src.gamepad.axes) {
+        // xr-standard: thumbstick is axes[2], axes[3]; forward is negative Y
+        const axes = src.gamepad.axes;
+        const y = axes.length >= 4 ? axes[3] : (axes[1] || 0);
+        if (Math.abs(y) > STICK_DEADZONE) pushPull(ptr, -y * STICK_SPEED * dt);
+      }
       const m = rp.transform.matrix;
-      updatePointer(getPointer(src), [m[12], m[13], m[14]], V.norm([-m[8], -m[9], -m[10]]));
+      updatePointer(ptr, [m[12], m[13], m[14]], V.norm([-m[8], -m[9], -m[10]]));
     }
 
+    updateWorld();
     updatePanes();
 
     const gl = state.gl;
@@ -344,6 +414,7 @@
     state.pointers.clear();
     state.session = null;
     state.mode = null;
+    if (X.spatial) X.spatial.stop();
     setPageImmersive(false);
     refreshButtons();
   }
@@ -383,7 +454,7 @@
 
     const overlay = document.createElement('div');
     overlay.className = 'xr-preview-overlay';
-    overlay.innerHTML = '<div class="xr-preview-hint">3D preview · drag a title bar to move a pane · right-drag to look around · Esc to close</div>' +
+    overlay.innerHTML = '<div class="xr-preview-hint">3D preview · tap a title bar to open/close · drag it to move · wheel while dragging = nearer/farther · right-drag to look · Esc to close</div>' +
       '<button type="button" class="xr-preview-close" aria-label="Close 3D preview">Close</button>';
     overlay.prepend(state.canvas);
     document.body.appendChild(overlay);
@@ -439,6 +510,11 @@
       if (e.button === 2) pv.looking = null;
       if (e.button === 0) pointerUp(ptr);
     });
+    canvas.addEventListener('wheel', (e) => {
+      if (!ptr.grab) return;
+      e.preventDefault();
+      pushPull(ptr, -e.deltaY * 0.0015); // wheel up / away = push the pane away
+    }, { passive: false });
     pv.onKey = (e) => { if (e.key === 'Escape') closePreview(); };
     window.addEventListener('keydown', pv.onKey);
     overlay.querySelector('.xr-preview-close').addEventListener('click', closePreview);
@@ -449,14 +525,17 @@
       const world = cameraWorld(cam);
       state.headPos = cam.pos.slice();
       state.headFwd = [-world[8], -world[9], -world[10]];
+      state.headUp = [world[4], world[5], world[6]];
       const proj = M.perspective(1.0, canvas.width / canvas.height, 0.05, 50);
       pv.viewProj = M.multiply(proj, M.invert(world));
       const ray = mouseRay();
       if (ray) updatePointer(ptr, ray.o, ray.d);
+      updateWorld();
       updatePanes();
       state.renderer.beginFrame(null, canvas.width, canvas.height, CLEAR_VR);
       drawScene(pv.viewProj, { rays: false });
     };
+    if (X.spatial) X.spatial.start();
     loop();
     refreshButtons();
   }
@@ -471,6 +550,7 @@
     if (ptr) pointerUp(ptr);
     state.pointers.delete('mouse');
     pv.overlay.remove();
+    if (X.spatial) X.spatial.stop();
     document.documentElement.classList.remove('xr-preview-open');
     // Swap in a fresh canvas element next time (listeners were bound to this one).
     state.gl = null;
