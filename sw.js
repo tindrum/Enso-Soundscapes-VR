@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'enso-soundscapes-v26';
+const CACHE_NAME = 'enso-soundscapes-v27';
 const APP_SHELL = [
   './',
   'index.html',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   'css/button-styles.css',
   'css/slider-styles.css',
   'css/patch-storage.css',
+  'css/xr.css',
   'js/presets.js',
   'js/audio-engine.js',
   'js/piano-sampler.js',
@@ -39,6 +40,11 @@ const APP_SHELL = [
   'js/pwa-media.js',
   'js/auto-cycler.js',
   'js/auto-cycler-sim.js',
+  'js/xr/xr-raf-bridge.js',
+  'js/xr/xr-core.js',
+  'js/xr/xr-widgets.js',
+  'js/xr/xr-panes.js',
+  'js/xr/xr-app.js',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
