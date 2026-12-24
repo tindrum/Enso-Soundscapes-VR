@@ -1,0 +1,242 @@
+// Enso Soundscapes (Unity port) — the player rig: head-tracked camera and two
+// controller rays through Unity's built-in XR input (works with OpenXR on the
+// Steam Frame, standalone or over SteamVR), plus a mouse preview in the Editor
+// when no headset is running: left-click to use things, right-drag to look,
+// mouse wheel while dragging to push/pull, WASD to walk.
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.XR;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace Enso.UnityApp
+{
+    public sealed class EnsoRig : MonoBehaviour
+    {
+        public static EnsoRig Instance { get; private set; }
+        public Camera Cam { get; private set; }
+        public Transform Head => Cam.transform;
+        public bool XrActive { get; private set; }
+
+        Transform origin;
+        Pointer left, right, mouse;
+        float yaw, pitch;
+        bool floorChecked;
+        static readonly List<XRInputSubsystem> subsystems = new List<XRInputSubsystem>();
+        readonly Dictionary<InputDevice, (InputFeatureUsage<Vector3> pos, InputFeatureUsage<Quaternion> rot, bool aim)> poseUsages =
+            new Dictionary<InputDevice, (InputFeatureUsage<Vector3>, InputFeatureUsage<Quaternion>, bool)>();
+
+        public static EnsoRig Create()
+        {
+            var root = new GameObject("Enso Rig");
+            var rig = root.AddComponent<EnsoRig>();
+            rig.Build();
+            return rig;
+        }
+
+        void Build()
+        {
+            Instance = this;
+            origin = transform;
+            Cam = Camera.main;
+            if (Cam == null)
+            {
+                var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+                Cam = camGo.AddComponent<Camera>();
+            }
+            if (Cam.GetComponent<AudioListener>() == null) Cam.gameObject.AddComponent<AudioListener>();
+            Cam.transform.SetParent(origin, false);
+            Cam.transform.localPosition = new Vector3(0, 1.6f, 0);
+            Cam.transform.localRotation = Quaternion.identity;
+            Cam.nearClipPlane = 0.03f;
+            Cam.clearFlags = CameraClearFlags.SolidColor;
+            Cam.backgroundColor = new Color(0.035f, 0.04f, 0.05f);
+
+            left = new Pointer("Left", origin);
+            right = new Pointer("Right", origin);
+            mouse = new Pointer("Mouse", origin) { ShowRay = false };
+            Application.onBeforeRender += UpdateHeadPose;
+        }
+
+        void OnDestroy() => Application.onBeforeRender -= UpdateHeadPose;
+
+        public static Vector3 HeadPosition => Instance != null ? Instance.Head.position : new Vector3(0, 1.6f, 0);
+
+        /// <summary>Turn an object to face the viewer (rotating around the vertical axis only).</summary>
+        public static void FaceViewer(Transform t)
+        {
+            Vector3 d = t.position - HeadPosition;
+            d.y = 0;
+            if (d.sqrMagnitude > 1e-4f) t.rotation = Quaternion.LookRotation(d.normalized, Vector3.up);
+        }
+
+        void EnsureFloorOrigin()
+        {
+            if (floorChecked) return;
+            SubsystemManager.GetSubsystems(subsystems);
+            if (subsystems.Count == 0) return;
+            floorChecked = true;
+            bool floor = false;
+            foreach (var s in subsystems)
+                if (s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor)) floor = true;
+            // Without floor tracking, the origin is at your eyes: lift the rig to standing height.
+            origin.position = new Vector3(origin.position.x, floor ? 0f : 1.6f, origin.position.z);
+        }
+
+        void UpdateHeadPose()
+        {
+            if (!XrActive) return;
+            var head = InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
+            if (!head.isValid) head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
+            if (head.isValid)
+            {
+                if (head.TryGetFeatureValue(CommonUsages.centerEyePosition, out Vector3 p) ||
+                    head.TryGetFeatureValue(CommonUsages.devicePosition, out p))
+                    Cam.transform.localPosition = p;
+                if (head.TryGetFeatureValue(CommonUsages.centerEyeRotation, out Quaternion r) ||
+                    head.TryGetFeatureValue(CommonUsages.deviceRotation, out r))
+                    Cam.transform.localRotation = r;
+            }
+        }
+
+        bool TryGetPointerPose(InputDevice dev, out Vector3 pos, out Quaternion rot)
+        {
+            pos = default; rot = Quaternion.identity;
+            if (!poseUsages.TryGetValue(dev, out var u))
+            {
+                // Prefer the "aim"/pointer pose if the runtime exposes one; otherwise use the grip pose.
+                var list = new List<InputFeatureUsage>();
+                dev.TryGetFeatureUsages(list);
+                InputFeatureUsage<Vector3> posU = CommonUsages.devicePosition;
+                InputFeatureUsage<Quaternion> rotU = CommonUsages.deviceRotation;
+                bool aim = false;
+                foreach (var f in list)
+                {
+                    string n = f.name.ToLowerInvariant();
+                    if (n.Contains("pointer") && n.Contains("position") && f.type == typeof(Vector3)) { posU = new InputFeatureUsage<Vector3>(f.name); aim = true; }
+                    if (n.Contains("pointer") && n.Contains("rotation") && f.type == typeof(Quaternion)) rotU = new InputFeatureUsage<Quaternion>(f.name);
+                }
+                u = (posU, rotU, aim);
+                poseUsages[dev] = u;
+            }
+            if (!dev.TryGetFeatureValue(u.pos, out pos) || !dev.TryGetFeatureValue(u.rot, out rot)) return false;
+            if (!u.aim) rot *= Quaternion.Euler(35f, 0, 0); // grip poses point along the handle; tilt toward where you aim
+            return true;
+        }
+
+        void UpdateController(Pointer p, XRNode node)
+        {
+            var dev = InputDevices.GetDeviceAtXRNode(node);
+            if (!dev.isValid || !TryGetPointerPose(dev, out Vector3 pos, out Quaternion rot))
+            {
+                p.SetVisible(false);
+                p.ShowRay = false;
+                if (p.Active != null) { p.Pressed = false; p.Update(); }
+                return;
+            }
+            p.ShowRay = true;
+            p.Origin = origin.TransformPoint(pos);
+            p.Direction = origin.rotation * (rot * Vector3.forward);
+            bool trig = false;
+            if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool tb)) trig = tb;
+            if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
+            p.Pressed = trig;
+            p.StickY = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick.y : 0f;
+            p.Update();
+        }
+
+        void Update()
+        {
+            XrActive = XRSettings.isDeviceActive;
+            Physics.SyncTransforms();
+            if (XrActive)
+            {
+                EnsureFloorOrigin();
+                UpdateHeadPose();
+                mouse.SetVisible(false);
+                UpdateController(left, XRNode.LeftHand);
+                UpdateController(right, XRNode.RightHand);
+            }
+            else
+            {
+                left.SetVisible(false); left.ShowRay = false;
+                right.SetVisible(false); right.ShowRay = false;
+                UpdateDesktop();
+            }
+        }
+
+        // ---------------- desktop preview ----------------
+
+        void UpdateDesktop()
+        {
+            Vector2 mp = DesktopInput.MousePosition;
+            if (DesktopInput.RightHeld)
+            {
+                Vector2 d = DesktopInput.MouseDelta;
+                yaw += d.x * 0.15f;
+                pitch = Mathf.Clamp(pitch - d.y * 0.15f, -80, 80);
+            }
+            Vector3 move = Vector3.zero;
+            if (DesktopInput.Key('W')) move += Vector3.forward;
+            if (DesktopInput.Key('S')) move += Vector3.back;
+            if (DesktopInput.Key('A')) move += Vector3.left;
+            if (DesktopInput.Key('D')) move += Vector3.right;
+            Cam.transform.localRotation = Quaternion.Euler(pitch, yaw, 0);
+            if (move != Vector3.zero)
+            {
+                var flat = Quaternion.Euler(0, yaw, 0) * move.normalized;
+                Cam.transform.localPosition += flat * 1.5f * Time.deltaTime;
+            }
+
+            var ray = Cam.ScreenPointToRay(mp);
+            mouse.Origin = ray.origin;
+            mouse.Direction = ray.direction;
+            mouse.Pressed = DesktopInput.LeftHeld;
+            mouse.WheelDelta = DesktopInput.Wheel * 0.25f;
+            mouse.Update();
+        }
+    }
+
+    /// <summary>Mouse/keyboard for the desktop preview, with either Unity input setting.</summary>
+    static class DesktopInput
+    {
+#if ENABLE_INPUT_SYSTEM
+        public static Vector2 MousePosition => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
+        public static Vector2 MouseDelta => Mouse.current != null ? Mouse.current.delta.ReadValue() * 0.5f : Vector2.zero;
+        public static bool LeftHeld => Mouse.current != null && Mouse.current.leftButton.isPressed;
+        public static bool RightHeld => Mouse.current != null && Mouse.current.rightButton.isPressed;
+        public static float Wheel => Mouse.current != null ? Mathf.Clamp(Mouse.current.scroll.ReadValue().y / 120f, -1, 1) : 0f;
+        public static bool Key(char c)
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return false;
+            switch (c)
+            {
+                case 'W': return kb.wKey.isPressed;
+                case 'A': return kb.aKey.isPressed;
+                case 'S': return kb.sKey.isPressed;
+                case 'D': return kb.dKey.isPressed;
+                default: return false;
+            }
+        }
+#else
+        public static Vector2 MousePosition => Input.mousePosition;
+        public static Vector2 MouseDelta => new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 10f;
+        public static bool LeftHeld => Input.GetMouseButton(0);
+        public static bool RightHeld => Input.GetMouseButton(1);
+        public static float Wheel => Mathf.Clamp(Input.mouseScrollDelta.y, -1, 1);
+        public static bool Key(char c)
+        {
+            switch (c)
+            {
+                case 'W': return Input.GetKey(KeyCode.W);
+                case 'A': return Input.GetKey(KeyCode.A);
+                case 'S': return Input.GetKey(KeyCode.S);
+                case 'D': return Input.GetKey(KeyCode.D);
+                default: return false;
+            }
+        }
+#endif
+    }
+}

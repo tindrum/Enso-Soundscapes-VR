@@ -1,0 +1,186 @@
+// Enso Soundscapes (Unity port) — the conductor: owns the generative engines,
+// applies tracks (port of app.js applyPreset), runs play/stop, and lets you
+// choose your own key and mode. Pure C#: no UnityEngine dependency, so the
+// music logic can be read and tested on its own. Call Tick(dt) every frame.
+using System;
+
+namespace Enso
+{
+    public sealed class Conductor
+    {
+        public readonly ProbabilityEngine Prob = new ProbabilityEngine();
+        public readonly PhraseEngine Phrase = new PhraseEngine();
+        public readonly AutoCycler Cycler = new AutoCycler();
+        public readonly Scheduler Timers = new Scheduler();
+        public readonly ISynth Synth;
+
+        public string ActivePresetId { get; private set; } = "thursday";
+        public string ActiveStyleId { get; private set; } = "thursday";
+        public bool IsPlaying => Prob.IsRunning;
+
+        /// <summary>True while you've picked your own key/mode instead of the track's.</summary>
+        public bool UsingCustomKey { get; private set; }
+        public int CustomTonicPc { get; private set; }
+        public int CustomModeIndex { get; private set; }
+
+        /// <summary>Fired when the track changes (by you, or by the auto-cycler at a blend's midpoint).</summary>
+        public event Action<string> TrackChanged;
+
+        public Conductor(ISynth synth)
+        {
+            Synth = synth;
+            Prob.Synth = synth;
+            Prob.Phrase = Phrase;
+            Prob.CurrentStyle = () => EnsoData.Styles.TryGetValue(ActiveStyleId, out var s) ? s : EnsoData.Styles["thursday"];
+            Phrase.Prob = Prob;
+            Phrase.Cycler = Cycler;
+            Phrase.Timers = Timers;
+            Cycler.Conductor = this;
+            synth.DiatonicFifth = midi => Phrase.GetDiatonicFifthMidi(midi);
+            ApplyPreset("thursday", false);
+        }
+
+        public PresetDef ActivePreset => EnsoData.Presets[ActivePresetId];
+        public ScaleDef CurrentScale => Theory.GetScale(Prob.ScaleId);
+
+        internal void SetActiveStyle(string styleId)
+        {
+            ActiveStyleId = EnsoData.Styles.ContainsKey(styleId) ? styleId : "thursday";
+            Synth.SetTrackStyle(ActiveStyleId);
+        }
+
+        internal void RaiseTrackChanging(string presetId) => TrackChanged?.Invoke(presetId);
+
+        /// <summary>Port of app.js applyPreset: set every engine to a track's settings.</summary>
+        public void ApplyPreset(string presetId, bool triggerPreview)
+        {
+            if (!EnsoData.Presets.TryGetValue(presetId, out var preset)) return;
+            SetActiveStyle(presetId);
+            ActivePresetId = presetId;
+            UsingCustomKey = false;
+
+            Prob.SetScale(preset.ScaleId, true);
+            Prob.CircadianMode = preset.Circadian ?? "off";
+
+            var g = preset.Global;
+            Synth.SetGlobalAttack(g.Attack);
+            Synth.SetGlobalRelease(g.Release);
+            Synth.SetGlobalSustain(g.Sustain);
+            Synth.SetMasterVolume(g.MasterVolume);
+            Synth.SetReverbMix(g.ReverbMix);
+            Synth.SetReverbShimmer(g.ReverbShimmer);
+            Synth.SetReverbDecay(g.ReverbDecay);
+            Synth.SetReverbDamping(g.ReverbDamping);
+            Synth.SetDelayMix(g.DelayMix);
+            Synth.SetDelayTime(g.DelayTime);
+            Synth.SetDelayFeedback(g.DelayFeedback);
+            Synth.SetDelayWow(g.DelayWow);
+            // (The master filter is switched off in every track, so it isn't ported.)
+
+            var pr = preset.Probability;
+            if (pr.VoiceOrder != null) Prob.VoiceOrder = (string[])pr.VoiceOrder.Clone();
+            foreach (var kv in preset.Voices)
+            {
+                var v = Prob.Voice(kv.Key);
+                if (v == null) continue;
+                var cfg = kv.Value;
+                v.Prob = Js.Clamp(cfg.Prob, 0, 1);
+                v.Cycle = Js.Clamp(cfg.Cycle, 1.5f, 120f);
+                v.Gain = Js.Clamp(cfg.Gain, 0, 5);
+                v.Release = Js.Clamp(cfg.Release, 0.2f, 20f);
+                v.OctaveOffset = Math.Max(-4, Math.Min(4, cfg.Octave));
+                v.OctaveShiftProb = Js.Clamp(cfg.OctaveShiftProb, 0, 1);
+                if (v.OctaveShiftProb <= 0) v.RoundOctaveShift = 0;
+                v.Muted = cfg.Muted;
+                Synth.SetVoiceRelease(kv.Key, v.Release);
+            }
+            Prob.SetActiveVoiceCount(pr.ActiveVoiceCount, pr.VoiceOrder);
+            Prob.SetTimeStretch(pr.TimeStretch);
+            Prob.SetRotationSpeed(pr.RotationSpeed);
+            Prob.GlobalProbability = pr.GlobalProb;
+            Prob.SetDensityBias(pr.DensityBias);
+            Prob.SetMutationRate(pr.MutationRate);
+            if (pr.DegreeWeights != null)
+                for (int i = 0; i < pr.DegreeWeights.Length; i++) Prob.SetDegreeWeight(i, pr.DegreeWeights[i]);
+
+            Phrase.SetPreset(presetId);
+            Phrase.ApplyPhraseParams(preset.PhraseParams);
+
+            Cycler.OnManualPresetChange(presetId);
+            TrackChanged?.Invoke(presetId);
+            if (triggerPreview && Prob.IsRunning) TriggerAmbientCluster();
+        }
+
+        /// <summary>Choose a track yourself (resets any custom key).</summary>
+        public void SelectTrack(string presetId) => ApplyPreset(presetId, true);
+
+        public void SetPlaying(bool play)
+        {
+            if (play == Prob.IsRunning) return;
+            if (play)
+            {
+                Prob.Start();
+                TriggerAmbientCluster();
+            }
+            else
+            {
+                Prob.Stop();
+                Phrase.ClearPhraseTimers();
+                Synth.ReleaseAll(0.5f);
+            }
+        }
+
+        public void TogglePlaying() => SetPlaying(!IsPlaying);
+
+        /// <summary>The little opening bloom when you press Play: drone, pad, piano, bell.</summary>
+        public void TriggerAmbientCluster()
+        {
+            string[] ids = { "drone", "pad", "piano", "bell" };
+            for (int i = 0; i < ids.Length; i++)
+            {
+                string id = ids[i];
+                Timers.After(i * 0.14, () => Prob.TriggerVoiceManual(id));
+            }
+        }
+
+        /// <summary>Play one generated note (or phrase/chord) on a voice right now.</summary>
+        public void PluckVoice(string voiceId) => Prob.TriggerVoiceManual(voiceId);
+
+        // ---------- your own key and mode ----------
+
+        /// <summary>
+        /// Use your own key and mode. Phrases and chords are written in scale degrees,
+        /// so they follow the new key automatically. Turns the auto-cycler off,
+        /// because it would otherwise move you on to the next track's key.
+        /// </summary>
+        public void SetCustomKey(int tonicPc, int modeIndex)
+        {
+            CustomTonicPc = Js.Mod(tonicPc, 12);
+            CustomModeIndex = Math.Max(0, Math.Min(Theory.ModeNames.Length - 1, modeIndex));
+            Cycler.SetEnabled(false);
+            Theory.SetCustomScale(CustomTonicPc, CustomModeIndex, Prob.DegreeWeights);
+            Prob.SetScale(Theory.CustomScaleId, false);
+            Phrase.ScaleId = Theory.CustomScaleId;
+            UsingCustomKey = true;
+            TrackChanged?.Invoke(ActivePresetId);
+        }
+
+        /// <summary>The key/mode currently in use, as (tonic pitch class, mode index or -1).</summary>
+        public void CurrentKey(out int tonicPc, out int modeIndex)
+        {
+            var sc = CurrentScale;
+            tonicPc = Js.Mod(sc.RootMidi, 12);
+            modeIndex = Theory.ModeIndexOf(sc.Intervals);
+        }
+
+        public void Tick(float dt)
+        {
+            if (dt <= 0) return;
+            dt = Math.Min(dt, 0.25f);
+            Timers.Advance(dt);
+            if (!Prob.IsRunning) return;
+            Prob.Tick(dt);
+            Cycler.Tick(dt);
+        }
+    }
+}

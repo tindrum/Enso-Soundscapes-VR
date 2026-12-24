@@ -1,0 +1,194 @@
+// Enso Soundscapes (Unity port) — entry point. Starts by itself in any scene
+// (no setup needed): builds the rig, the floor, the six instrument orbs, the
+// control panel and the audio, loads the piano samples, and runs the music.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using Enso.Audio;
+using UnityEngine;
+
+namespace Enso.UnityApp
+{
+    public sealed class EnsoApp : MonoBehaviour
+    {
+        public static EnsoApp Instance { get; private set; }
+
+        [Tooltip("Keep the web version's release re-timing during track blends (see EnsoSynth).")]
+        public bool FaithfulTransitionReleases = true;
+        [Tooltip("Distance of the instrument orbs from the center of the room, meters.")]
+        public float RingRadius = 2.0f;
+        [Tooltip("Start playing as soon as the app opens.")]
+        public bool AutoPlay = false;
+
+        public EnsoSynth Synth { get; private set; }
+        public Conductor Conductor { get; private set; }
+
+        readonly List<VoiceOrb> orbs = new List<VoiceOrb>();
+        ControlPanel panel;
+        AudioSource room;
+        const string LayoutKey = "enso.layout.v1";
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (FindFirstObjectByType<EnsoApp>() == null) new GameObject("Enso").AddComponent<EnsoApp>();
+        }
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            Application.runInBackground = true;
+
+            Synth = new EnsoSynth(AudioSettings.outputSampleRate) { FaithfulTransitionReleases = FaithfulTransitionReleases };
+            Conductor = new Conductor(Synth);
+            // Orbs are 2 m away by default; boost their dry sound so it matches the original mix there.
+            Synth.DirectMakeup = 1f / EnsoAudio.Rolloff(RingRadius);
+
+            var rig = EnsoRig.Create();
+            rig.Cam.gameObject.AddComponent<MasterBus>().Synth = Synth;
+
+            BuildRoom();
+            var world = new GameObject("Enso World").transform;
+
+            for (int i = 0; i < EnsoSynth.VoiceIds.Length; i++)
+            {
+                var def = Array.Find(EnsoData.Voices, v => v.Id == EnsoSynth.VoiceIds[i]);
+                var orb = VoiceOrb.Create(world, def, Synth, Conductor, i * 2);
+                orb.Grab.OnMoved = SaveLayout;
+                orbs.Add(orb);
+            }
+            room = EnsoAudio.RoomChannel(world, Synth);
+
+            panel = ControlPanel.Create(world, Conductor);
+            panel.Grab.OnMoved = SaveLayout;
+            panel.ResetLayout = () => { PlayerPrefs.DeleteKey(LayoutKey); DefaultLayout(); };
+
+            DefaultLayout();
+            LoadLayout();
+
+            // Start every channel on the same audio clock tick so they stay in step.
+            double start = AudioSettings.dspTime + 0.2;
+            foreach (var o in orbs) o.StartAudio(start);
+            room.PlayScheduled(start);
+
+            StartCoroutine(LoadPiano());
+            if (AutoPlay) Conductor.SetPlaying(true);
+        }
+
+        void Update()
+        {
+            Synth.FaithfulTransitionReleases = FaithfulTransitionReleases;
+            Conductor.Tick(Time.unscaledDeltaTime);
+        }
+
+        // ---------------- room ----------------
+
+        void BuildRoom()
+        {
+            var floor = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            floor.name = "Floor";
+            Destroy(floor.GetComponent<Collider>());
+            floor.transform.localScale = new Vector3(12f, 0.005f, 12f);
+            floor.transform.position = new Vector3(0, -0.005f, 0);
+            floor.GetComponent<MeshRenderer>().sharedMaterial = Ui3D.Unlit(new Color(0.06f, 0.065f, 0.08f));
+
+            // A faint circle where the instruments stand.
+            var ringGo = new GameObject("Instrument Ring");
+            var lr = ringGo.AddComponent<LineRenderer>();
+            lr.loop = true;
+            lr.useWorldSpace = true;
+            lr.widthMultiplier = 0.01f;
+            lr.sharedMaterial = Ui3D.Transparent(new Color(0.65f, 0.78f, 0.98f, 0.25f));
+            const int seg = 96;
+            lr.positionCount = seg;
+            for (int i = 0; i < seg; i++)
+            {
+                float a = i * Mathf.PI * 2 / seg;
+                lr.SetPosition(i, new Vector3(Mathf.Sin(a) * RingRadius, 0.002f, Mathf.Cos(a) * RingRadius));
+            }
+        }
+
+        // ---------------- layout ----------------
+
+        static readonly float[] RingAngles = { -150, -90, -30, 30, 90, 150 };
+
+        void DefaultLayout()
+        {
+            for (int i = 0; i < orbs.Count; i++)
+            {
+                float a = RingAngles[i] * Mathf.Deg2Rad;
+                orbs[i].transform.position = new Vector3(Mathf.Sin(a) * RingRadius, 1.1f, Mathf.Cos(a) * RingRadius);
+            }
+            panel.transform.position = new Vector3(0, 1.3f, 1.0f);
+            EnsoRig.FaceViewer(panel.transform);
+            panel.transform.rotation *= Quaternion.Euler(15f, 0, 0); // tilt back a little, like a music stand
+        }
+
+        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; }
+        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); }
+
+        void SaveLayout()
+        {
+            var data = new LayoutData();
+            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.transform.rotation });
+            data.items.Add(new Placement { id = "panel", pos = panel.transform.position, rot = panel.transform.rotation });
+            PlayerPrefs.SetString(LayoutKey, JsonUtility.ToJson(data));
+            PlayerPrefs.Save();
+        }
+
+        void LoadLayout()
+        {
+            string json = PlayerPrefs.GetString(LayoutKey, "");
+            if (string.IsNullOrEmpty(json)) return;
+            LayoutData data;
+            try { data = JsonUtility.FromJson<LayoutData>(json); } catch (Exception) { return; }
+            if (data?.items == null) return;
+            foreach (var p in data.items)
+            {
+                Transform t = p.id == "panel" ? panel.transform : orbs.Find(o => o.VoiceId == p.id)?.transform;
+                if (t != null) t.SetPositionAndRotation(p.pos, p.rot);
+            }
+        }
+
+        // ---------------- piano samples ----------------
+
+        /// <summary>
+        /// Loads Resources/EnsoPiano/*.ogg (made by "Enso > Configure Project", which also sets them to
+        /// Decompress On Load so their data can be read). Middle zones first, like the web version.
+        /// Until a zone loads, the piano uses the nearest loaded zone, or a soft stand-in tone.
+        /// </summary>
+        IEnumerator LoadPiano()
+        {
+            var zones = new List<PianoBank.Zone>(PianoBank.Zones);
+            zones.Sort((a, b) => Priority(a.Midi).CompareTo(Priority(b.Midi)));
+            foreach (var z in zones)
+            {
+                var clip = Resources.Load<AudioClip>("EnsoPiano/" + z.Prefix + "v1");
+                if (clip == null) continue;
+                yield return LoadClip(clip, s => Synth.Piano.AddZone(z.Midi, s), z.Midi);
+            }
+            foreach (var name in PianoBank.MechNames)
+            {
+                var clip = Resources.Load<AudioClip>("EnsoPiano/" + name);
+                if (clip == null) continue;
+                yield return LoadClip(clip, s => Synth.Piano.AddMech(name, s), -1);
+            }
+            if (Synth.Piano.LoadedZones == 0)
+                Debug.LogWarning("[Enso] No piano samples found in Resources/EnsoPiano. Run Enso > Configure Project, or see README.");
+        }
+
+        static int Priority(int midi) => (midi >= 36 && midi <= 84) ? 0 : 1;
+
+        static IEnumerator LoadClip(AudioClip clip, Action<PianoSample> add, int normalizeMidi)
+        {
+            if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
+            while (clip.loadState == AudioDataLoadState.Loading) yield return null;
+            if (clip.loadState != AudioDataLoadState.Loaded) yield break;
+            var buf = new float[clip.samples * clip.channels];
+            if (clip.GetData(buf, 0)) add(new PianoSample(buf, clip.channels, clip.frequency, normalizeMidi));
+            Resources.UnloadAsset(clip);
+            yield return null;
+        }
+    }
+}

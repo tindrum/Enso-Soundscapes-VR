@@ -1,0 +1,122 @@
+// Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
+// tracks, auto-cycling, and your own key and mode. Grab the header to move it.
+using System;
+using UnityEngine;
+
+namespace Enso.UnityApp
+{
+    public sealed class ControlPanel : MonoBehaviour
+    {
+        Conductor conductor;
+        TextMesh status, keyText, modeText, trackInfo;
+        public Grabbable Grab { get; private set; }
+        public Action ResetLayout;
+
+        const float W = 0.84f, H = 0.62f;
+
+        public static ControlPanel Create(Transform parent, Conductor conductor)
+        {
+            var go = new GameObject("Control Panel");
+            go.transform.SetParent(parent, false);
+            var p = go.AddComponent<ControlPanel>();
+            p.conductor = conductor;
+            p.Build();
+            return p;
+        }
+
+        void Build()
+        {
+            var t = transform;
+            Ui3D.Quad(t, "Background", new Vector2(W, H), Ui3D.PanelColor, new Vector3(0, 0, 0.004f), false);
+
+            // Header = grab handle
+            Ui3D.Quad(t, "Header", new Vector2(W, 0.07f), Ui3D.HeaderColor, new Vector3(0, H / 2 - 0.035f, 0), true);
+            Ui3D.Text(t, "Enso Soundscapes", 0.034f, Ui3D.TextColor, new Vector3(-W / 2 + 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Text(t, "drag here to move", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
+            Grab = gameObject.AddComponent<Grabbable>();
+
+            float y = H / 2 - 0.13f;
+            Ui3D.Button(t, new Vector2(0.24f, 0.075f), new Vector3(-0.27f, y, 0),
+                () => conductor.IsPlaying ? "Stop" : "Play", conductor.TogglePlaying, () => conductor.IsPlaying, 0.036f);
+            Ui3D.Button(t, new Vector2(0.27f, 0.075f), new Vector3(0.0f, y, 0),
+                () => conductor.Cycler.Enabled ? "Auto-cycle: On" : "Auto-cycle: Off",
+                () =>
+                {
+                    bool on = !conductor.Cycler.Enabled;
+                    // Turning auto-cycle back on returns to the track's own key.
+                    if (on && conductor.UsingCustomKey) conductor.SelectTrack(conductor.ActivePresetId);
+                    conductor.Cycler.SetEnabled(on);
+                },
+                () => conductor.Cycler.Enabled, 0.026f);
+            Ui3D.Button(t, new Vector2(0.24f, 0.075f), new Vector3(0.27f, y, 0),
+                () => "Reset layout", () => ResetLayout?.Invoke(), null, 0.026f);
+
+            // Tracks: two columns of three, in circle-of-fifths order.
+            y -= 0.1f;
+            Ui3D.Text(t, "Tracks", 0.022f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            trackInfo = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, y, -0.004f), TextAnchor.MiddleRight);
+            var order = EnsoData.CircleOfFifthsOrder;
+            for (int i = 0; i < order.Length; i++)
+            {
+                string id = order[i];
+                var preset = EnsoData.Presets[id];
+                int col = i % 2, row = i / 2;
+                var pos = new Vector3(col == 0 ? -0.2f : 0.2f, y - 0.06f - row * 0.07f, 0);
+                Ui3D.Button(t, new Vector2(0.38f, 0.06f), pos,
+                    () => preset.Name + "  ·  " + Theory.GetScale(preset.ScaleId).KeyLabel,
+                    () => conductor.SelectTrack(id),
+                    () => conductor.ActivePresetId == id && !conductor.UsingCustomKey, 0.022f);
+            }
+
+            // Key and mode
+            y -= 0.06f + 3 * 0.07f + 0.02f;
+            Ui3D.Text(t, "Key", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Button(t, new Vector2(0.06f, 0.055f), new Vector3(-0.24f, y, 0), () => "<", () => StepKey(-1), null, 0.03f);
+            keyText = Ui3D.Text(t, "", 0.03f, Ui3D.TextColor, new Vector3(-0.15f, y, -0.004f));
+            Ui3D.Button(t, new Vector2(0.06f, 0.055f), new Vector3(-0.06f, y, 0), () => ">", () => StepKey(1), null, 0.03f);
+
+            Ui3D.Text(t, "Mode", 0.024f, Ui3D.MutedText, new Vector3(0.02f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Button(t, new Vector2(0.06f, 0.055f), new Vector3(0.14f, y, 0), () => "<", () => StepMode(-1), null, 0.03f);
+            modeText = Ui3D.Text(t, "", 0.02f, Ui3D.TextColor, new Vector3(0.265f, y, -0.004f));
+            Ui3D.Button(t, new Vector2(0.06f, 0.055f), new Vector3(0.39f, y, 0), () => ">", () => StepMode(1), null, 0.03f);
+
+            status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
+        }
+
+        void StepKey(int dir)
+        {
+            conductor.CurrentKey(out int tonic, out int mode);
+            if (mode < 0) mode = 0;
+            conductor.SetCustomKey(tonic + dir, mode);
+        }
+
+        void StepMode(int dir)
+        {
+            conductor.CurrentKey(out int tonic, out int mode);
+            int n = Theory.ModeNames.Length;
+            mode = mode < 0 ? 0 : (mode + dir + n) % n;
+            conductor.SetCustomKey(tonic, mode);
+        }
+
+        void Update()
+        {
+            conductor.CurrentKey(out int tonic, out int mode);
+            keyText.text = EnsoData.NoteNames[tonic];
+            modeText.text = mode >= 0 ? Theory.ModeNames[mode] : conductor.CurrentScale.ModeName;
+            var sc = conductor.CurrentScale;
+            trackInfo.text = sc.KeyLabel + " · " + Theory.KeySignatureLabel(sc.KeySigFifths);
+
+            string s;
+            if (conductor.UsingCustomKey) s = "Your key: " + sc.Name + ". Auto-cycle is off. Pick a track to return to its key.";
+            else if (conductor.Cycler.Blending) s = "Moving to " + EnsoData.Presets[conductor.Cycler.ToPresetId].Name + "...";
+            else if (conductor.Cycler.Enabled && conductor.IsPlaying)
+            {
+                int secs = Mathf.CeilToInt(conductor.Cycler.SecondsUntilNextTrack);
+                string next = EnsoData.Presets[conductor.Cycler.NextPresetId(conductor.ActivePresetId)].Name;
+                s = string.Format("Next: {0} in {1}:{2:00}", next, secs / 60, secs % 60);
+            }
+            else s = conductor.IsPlaying ? "Playing " + conductor.ActivePreset.Name : "Press Play to start";
+            status.text = s;
+        }
+    }
+}
