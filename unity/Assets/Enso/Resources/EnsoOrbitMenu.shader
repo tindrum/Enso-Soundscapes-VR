@@ -8,6 +8,7 @@ Shader "Enso/Orbit Menu"
         _Size ("Smaller while it appears", Float) = 1
         _Extent ("Half the width of what is drawn, in meters", Float) = 1
         _Clock ("Seconds", Float) = 0
+        _Drawn ("How far it is drawn into the black hole", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -25,7 +26,7 @@ Shader "Enso/Orbit Menu"
             #include "OrbitMenu.cginc"
 
             float4 _Color, _Shape;
-            float _Size, _Extent, _Clock;
+            float _Size, _Extent, _Clock, _Drawn;
             float _Reach[8], _Lit[8], _Able[8];
 
             struct appdata
@@ -54,7 +55,11 @@ Shader "Enso/Orbit Menu"
 
             float4 frag(v2f i) : SV_Target
             {
-                float4 c = MenuColor(i.at, max(length(fwidth(i.at)) * 0.7, 0.00001), _Color.rgb, _Shape, _Reach, _Lit, _Able, _Clock);
+                float stretch;
+                float2 at = MenuDrawnIn(i.at, _Shape.y, _Drawn, stretch);
+                float px = max(length(fwidth(i.at)) * 0.7, 0.00001) * min(stretch, 6);
+                float4 c = MenuColor(at, px, _Color.rgb, _Shape, _Reach, _Lit, _Able, _Clock);
+                if (_Drawn > 0) c *= saturate(length(i.at) / _Shape.x); // darker and fainter on the way down
                 #ifndef UNITY_COLORSPACE_GAMMA
                 c.rgb = GammaToLinearSpace(c.rgb);
                 #endif

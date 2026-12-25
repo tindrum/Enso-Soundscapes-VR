@@ -59,15 +59,16 @@ while the orb moves on. All belts fold away until it closes.
 
 | Slice | What it does |
 |---|---|
-| Add an orb (top) | Puts a new orb beside this one, halfway across the wider of the two gaps around it. A ring holds up to 8. |
+| Add an orb (top) | A new orb forms where you opened the menu, twice as fast as one that returns after the start line. Orbs in the way are bumped ahead or back. A ring holds up to 8. |
 | Space evenly (right) | Glides this ring's orbs back to even spacing |
-| Delete this orb (bottom) | This orb crumbles away. The last one on a ring can't be deleted. |
-| Cancel (left) | Closes the menu |
+| Delete an orb (bottom) | The next orb behind that place (counterclockwise, seen from above) shrinks and fades away. It lights up while you point at this slice. The last orb on a ring can't be deleted. |
+| Reset orb count (left) | Brings back the usual number of orbs on this ring: added ones fade away, and missing ones form where there is most room |
 
 - **In one move:** keep the trigger pulled and drag outward through a slice. It stretches after you, and does its job once it
   is a bit more than twice as long as the menu's radius. Until then, drag back to change your mind.
 - **Or in two:** let go of the trigger and the menu stays. Then pull the trigger on a slice.
-- **To cancel:** pull the trigger anywhere else. The menu also closes by itself after 15 seconds without being pointed at.
+- **To cancel:** point back at the middle for about half a second, with or without the trigger, and the small black hole there sucks the whole menu in. Once it starts, there is no undo.
+  Pointing there right after opening doesn't count: you have to have pointed outside it first. Pulling the trigger in the middle, or anywhere away from the menu, also cancels. The menu also closes by itself after 15 seconds without being pointed at.
 - A gray slice can't be used now, for example Space evenly while the spacing is even.
 
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
@@ -102,6 +103,7 @@ free if your hand strays too far above or below its ring.
 | Touching a tempo orb with an empty hand | Strong throb |
 | Opening a tempo orb's menu, or moving onto another slice | A light tick |
 | Dragging a slice outward | Grows as it stretches, then a strong knock when it does its job |
+| Canceling the menu at its middle | A knock, and a stronger one when the menu is gone |
 
 The control panel's rumbles are in both hands, twice as strong in the one you used.
 Touching means the controller itself, not its ray.

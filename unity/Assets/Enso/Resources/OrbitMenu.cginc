@@ -1,6 +1,19 @@
 // Enso Soundscapes (Unity port) — draws the round menu in EnsoOrbitMenu.shader: a disc of
 // slices like a simple space station, with a hole in the middle. A slice can stretch outward.
 
+// While the black hole swallows the menu, everything runs inward and round, the nearest parts first and ever faster.
+// Returns the place on the whole menu that is seen at p now. OrbitMenu.cs moves the words the same way.
+// drawn: 0 to 1. stretch: how much finer the picture gets there.
+float2 MenuDrawnIn(float2 p, float radius, float drawn, out float stretch)
+{
+    float far = max(length(p), 0.0001);
+    float was = sqrt(far * far + drawn * radius * radius);
+    float turn = 2.2 * drawn * (1 - far / was);
+    float s = sin(turn), c = cos(turn);
+    stretch = was / far;
+    return float2(p.x * c - p.y * s, p.x * s + p.y * c) * stretch;
+}
+
 // p: from the middle, in meters. px: the width of a pixel there. shape: radius of the hole, of the menu, number of
 // slices, and how much the menu has appeared. Slice 0 is at the top, and the others follow clockwise.
 float4 MenuColor(float2 p, float px, float3 ring, float4 shape, float reach[8], float lit[8], float able[8], float clock)
