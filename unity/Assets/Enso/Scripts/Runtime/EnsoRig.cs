@@ -2,7 +2,7 @@
 // controller rays through Unity's built-in XR input (works with OpenXR on the
 // Steam Frame, standalone or over SteamVR), plus a mouse preview in the Editor
 // when no headset is running: left-click to use things, right-drag to look,
-// G (or the middle button) for a light grip and F for a hard one, mouse wheel
+// G (or the middle button) for the grip and F for the bumper, mouse wheel
 // while gripping to push/pull, WASD to walk, and in place of
 // the thumbstick, Space (forward), Q and E (left and right) and X (back).
 using System.Collections.Generic;
@@ -28,17 +28,23 @@ namespace Enso.UnityApp
         public Pointer Right => right;
         public PassThrough PassThrough { get; private set; }
 
-        /// <summary>How hard each grip is squeezed now, 0 to 1, and the most it reached in the latest squeeze.</summary>
-        public string GripReadout => XrActive
-            ? "Grip:  left " + GripNumbers(left) + "   right " + GripNumbers(right)
-            : "Grip:  " + GripNumbers(mouse);
-        static string GripNumbers(Pointer p) => p.Grip.ToString("0.00") + " (most " + p.GripPeak.ToString("0.00") + ")";
+        /// <summary>
+        /// What each controller reports: how hard its grip is squeezed, 0 to 1, with the most in the latest
+        /// squeeze, and its bumper. Then which kind of controller the headset says it is.
+        /// </summary>
+        public string ControllerReadout => XrActive
+            ? "Left:  " + Numbers(left) + "\nRight:  " + Numbers(right) + "\n" + controllerName
+            : "Mouse:  " + Numbers(mouse);
+        static string Numbers(Pointer p) =>
+            "grip " + p.Grip.ToString("0.00") + " (most " + p.GripPeak.ToString("0.00") + "),  bumper " + (p.Bumper ? "PRESSED" : "up");
+        string controllerName = "";
 
         Transform origin;
         Pointer left, right, mouse;
         ControllerModel leftModel, rightModel;
         float yaw, pitch;
         bool floorChecked, headTracked;
+        static readonly InputFeatureUsage<bool> BumperUsage = new InputFeatureUsage<bool>("ShoulderButton");
         static readonly List<XRInputSubsystem> subsystems = new List<XRInputSubsystem>();
         readonly Dictionary<InputDevice, (InputFeatureUsage<Vector3> pos, InputFeatureUsage<Quaternion> rot, bool aim)> poseUsages =
             new Dictionary<InputDevice, (InputFeatureUsage<Vector3>, InputFeatureUsage<Quaternion>, bool)>();
@@ -167,6 +173,8 @@ namespace Enso.UnityApp
                 p.Tracked = false;
                 p.Stick = Vector2.zero;
                 if (p.Active != null || p.Held != null) { p.Pressed = false; p.Grip = 0; p.Update(); }
+                p.Grip = 0;
+                p.Bumper = false;
                 return;
             }
             p.ShowRay = true;
@@ -178,6 +186,10 @@ namespace Enso.UnityApp
             if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
             p.Pressed = trig;
             p.Grip = dev.TryGetFeatureValue(CommonUsages.grip, out float squeeze) ? squeeze : 0;
+            // Only the Steam Frame's own profile has bumpers. If the headset doesn't offer that, use A or X.
+            p.Bumper = dev.TryGetFeatureValue(BumperUsage, out bool bumper) ? bumper
+                : dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool a) && a;
+            controllerName = dev.name;
             p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
             p.Update();
             // Each pulse outlasts a frame, so together they feel continuous, and stop soon after you let go.
@@ -244,7 +256,8 @@ namespace Enso.UnityApp
             mouse.Direction = ray.direction;
             mouse.Tracked = true;
             mouse.Pressed = DesktopInput.LeftHeld;
-            mouse.Grip = DesktopInput.Key('F') ? 1f : DesktopInput.Key('G') || DesktopInput.MiddleHeld ? 0.5f : 0f;
+            mouse.Grip = DesktopInput.Key('G') || DesktopInput.MiddleHeld ? 1f : 0f;
+            mouse.Bumper = DesktopInput.Key('F');
             mouse.Stick = DesktopInput.Stick;
             mouse.WheelDelta = DesktopInput.Wheel * 0.25f;
             mouse.Update();

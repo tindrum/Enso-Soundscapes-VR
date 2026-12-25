@@ -25,9 +25,7 @@ the mouse and keyboard.
     order, in equal slices, starting with the key's tonic at 12.
   - The core is silent and just flashes when you pull the trigger on it.
   - Grip an orb's core, or the card under it, to move it.
-  - Squeeze and release the grip quickly on the core, without moving, to hide or show the card.
-    Holding lightly for a moment and then squeezing hard does it too, if your controller can feel the
-    difference. **Reset layout** shows them all.
+  - Press the bumper on an orb to hide or show its card. **Reset layout** shows them all.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
   - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
@@ -38,23 +36,22 @@ the mouse and keyboard.
   If the instrument plays, the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
-- **Holding the tempo**: squeeze the grip lightly on a planet to stop it, from any distance or by
+- **Holding the tempo**: squeeze the grip on a planet to stop it, from any distance or by
   reaching into it. The controller rumbles. Move along the ring to drag it forward or back, or steer it
   with the **thumbstick**: push the way the ring runs, as you see it, and curve the push as the planet goes round.
-  Let go and it carries on from there. The trigger can hold a planet too.
+  Let go and it carries on from there.
   - The music follows: an instrument plays only when a planet reaches the start line, so
     holding one back delays its notes. The ones ahead keep going, and the ones behind wait at a belt that
     fades in around the one you hold.
   - If your hand strays too far above or below the ring, the planet slips free.
-  - Squeeze and release the grip quickly to show or hide a planet's belt, or squeeze hard after holding
-    lightly for a moment. One you show stays after you let go.
+  - Press the bumper on a planet to show or hide its belt. One you show stays after you let go.
     It dents where a planet on another ring comes close, goes out in lightning when its planet shatters, and
     grows back from the middle once the planet returns.
   - The new spacing stays until you choose **Re-space** under that instrument's orb, **Reset layout**, or
     quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
 - **Moving things**: point at the control panel or an orb's core, squeeze the grip
-  and move. The bottom of the control panel shows how hard each grip is squeezed, from 0 to 1. While holding, push the **thumbstick** forward to send it farther away,
+  and move. The bottom of the control panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
   puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
@@ -189,7 +186,7 @@ and Android SDK & NDK Tools) to that Unity version in the Hub.
    scene, the materials, and the Android settings (IL2CPP, ARM64, Android 10+),
    and selects Steam Audio if it's installed.
 4. **Try it without a headset:** press **Play**. Left-click to use things, hold **G**
-   for a light grip or **F** for a full one,
+   to grip, press **F** for the bumper,
    right-drag to look around, WASD to walk, and use the mouse wheel while
    dragging to push or pull. **Space** stands in for pushing the thumbstick: hold
    it to aim a warp with the mouse, let go to warp. **Q** and **E** turn left and right, and **X** turns
@@ -201,9 +198,10 @@ OpenXR is already in the project's package list, so there is nothing to install.
 
 5. Open **Edit → Project Settings → XR Plug-in Management**. On the **PC** tab
    (monitor icon), tick **OpenXR**. For the APK, tick it on the **Android** tab too.
-6. Under **XR Plug-in Management → OpenXR**, on each tab, add the
-   **Oculus Touch Controller Profile** under **Interaction Profiles**. The Frame's
-   controllers appear to apps as Oculus Touch unless an app asks for the Frame's own.
+6. Under **XR Plug-in Management → OpenXR**, on each tab, check that
+   **Interaction Profiles** lists the **Steam Frame Controller Profile** and the
+   **Oculus Touch Controller Profile**, and add any that is missing. The Frame's own
+   profile is the one with bumpers. Oculus Touch is for headsets that don't offer it.
 7. Android tab only: under **OpenXR Feature Groups**, leave every **Meta Quest** and
    **Meta XR** feature off, as [Valve's Unity guide](https://partner.steamgames.com/doc/steamhardware/steamframe/engines/unity)
    says.
@@ -220,8 +218,8 @@ the controllers you hold. Two packages do the work, and both arrive with the pro
 - **Unity glTFast** turns them into Unity objects. Unity downloads it by itself.
 
 `EnsoOpenXRFeatures` switches on **Valve Utils: Display Time** and **Valve Utils: Render
-Models** for PC and Android whenever the project opens. Leave Valve's other features and
-the Steam Frame Controller Profile off; Enso's controls use the Oculus Touch profile.
+Models** for PC and Android whenever the project opens, along with the **Steam Frame
+Controller Profile**, which Enso needs for the bumpers. Leave Valve's other features off.
 
 If the headset offers no model within 3 seconds, a plain grey handle appears instead, and
 the log says why (search it for `No controller model`).

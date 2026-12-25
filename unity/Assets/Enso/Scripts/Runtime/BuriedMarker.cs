@@ -51,6 +51,9 @@ namespace Enso.UnityApp
             m.sign.SetActive(false);
         }
 
+        /// <summary>The thing is under the ground, and nobody is holding it.</summary>
+        public bool Hiding => hidden.Count > 0;
+
         public bool Owns(Collider c) => c == handle;
 
         /// <summary>Bring the thing up out of the ground.</summary>

@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — makes the orbs that go round the rings
-// something you can hold. Grip one lightly (or pull the trigger) to stop it, move
-// along the ring to drag it forward or back, or steer it with the thumbstick, and
-// let go to set it off again from there. Squeeze fully to show or hide its belt.
+// something you can hold. Grip one to stop it, move along the ring to drag it
+// forward or back, or steer it with the thumbstick, and let go to set it off again
+// from there. Press the bumper on one to show or hide its belt.
 // Stray too far above or below its ring and it slips out of your grip. While
 // you hold one, a thin belt shaped like the Van Allen belts fades in to keep
 // the next orbs at a distance.
@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Enso.UnityApp
 {
     /// <summary>Orb number Index on one ring. OrbitArray moves it along with the orb you see.</summary>
-    public sealed class TempoOrb : MonoBehaviour, ITouchable, IGrippable
+    public sealed class TempoOrb : MonoBehaviour, ITouchable, IGrippable, ISwitchable
     {
         // Rumble strength, 0 to 1.
         const float HoldRumble = 0.25f, BeltRumble = 0.55f, SlipRumble = 0.8f, SwitchRumble = 1f, SwitchSeconds = 0.12f;
@@ -33,7 +33,7 @@ namespace Enso.UnityApp
         float reach;         // distance along the ray to the hand's hold, when it's close
         Vector3 hold;        // where the hand or ray is on the ring's wall, seen from the center
         float startHeight;
-        float switchedAt = -1; // when a full squeeze last switched the belt
+        float switchedAt = -1; // when the bumper last switched the belt
 
         public bool Held => holder != null;
         VoiceOrbit Orbit => Ring.Voice.Orbit;
@@ -77,10 +77,10 @@ namespace Enso.UnityApp
 
         public void Hover(bool on) => Hovered = on;
 
-        public void Press(Pointer p, RaycastHit hit)
-        {
-            if (CanGrip(hit)) Grip(p, hit);
-        }
+        // The trigger does nothing here: only the grip moves things.
+        public void Press(Pointer p, RaycastHit hit) { }
+        public void Drag(Pointer p) { }
+        public void Release(Pointer p) { }
 
         public bool CanGrip(RaycastHit hit) => !Held && ball.enabled;
 
@@ -101,7 +101,7 @@ namespace Enso.UnityApp
             return reach >= 0 ? from + dir * reach : OrbitModel.OnWall(from, dir, Ring.Radius, hold);
         }
 
-        public void Drag(Pointer p)
+        public void GripMove(Pointer p)
         {
             if (holder != p) return; // it slipped, or the other hand has it
             Vector3 now = Reach(p);
@@ -130,15 +130,12 @@ namespace Enso.UnityApp
             return true;
         }
 
-        public void GripMove(Pointer p) => Drag(p);
-
-        public void GripAction(Pointer p)
+        public void Switch(Pointer p)
         {
-            if (holder != p) return;
             ref var v = ref Ring.Views[Index];
             v.BeltSwitch = !(v.BeltSwitch ?? v.Belt > 0.3f);
             switchedAt = Time.unscaledTime;
-            p.Rumble = SwitchRumble; // a quick squeeze is already over, so Drag won't come to do this
+            p.Rumble = SwitchRumble; // for when nothing holds the orb, and GripMove doesn't come
         }
 
         /// <summary>
@@ -155,8 +152,6 @@ namespace Enso.UnityApp
             return Belt != null && Belt.Contains(from) ? Random.Range(0.3f, 1f) * BeltCrackle : 0;
         }
 
-        public void GripRelease(Pointer p) => Release(p);
-
-        public void Release(Pointer p) { if (holder == p) LetGo(); }
+        public void GripRelease(Pointer p) { if (holder == p) LetGo(); }
     }
 }

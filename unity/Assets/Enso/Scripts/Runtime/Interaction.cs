@@ -1,9 +1,9 @@
 // Enso Soundscapes (Unity port) — pointing at things with a controller ray (or
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
-// version, except that the trigger and the grip have separate jobs. The trigger
-// works buttons and sliders and plays notes. The grip picks things up and moves
-// them, and a quick squeeze or a deliberate hard one does a second action. While
-// holding, push the thumbstick forward to send the thing farther away and pull
+// version, except that each control has one job. The trigger works buttons and
+// sliders and plays notes, and never moves anything. The grip only moves things.
+// The bumper shows or hides what belongs to an orb: its card or its belt. While
+// gripping, push the thumbstick forward to send the thing farther away and pull
 // back to bring it closer.
 using System;
 using UnityEngine;
@@ -25,8 +25,8 @@ namespace Enso.UnityApp
     public interface IHoverPoint : IPointerTarget { void HoverAt(RaycastHit hit); }
 
     /// <summary>
-    /// Something the grip can hold. Every hold starts with Grip and ends with GripRelease. In between,
-    /// GripMove comes every frame, and GripAction at most once: see Pointer.UpdateGrip. While
+    /// Something the grip can hold. Every hold starts with Grip and ends with GripRelease, and
+    /// GripMove comes every frame in between. While
     /// something is held, that controller's thumbstick belongs to it and doesn't move you.
     /// </summary>
     public interface IGrippable
@@ -34,11 +34,11 @@ namespace Enso.UnityApp
         bool CanGrip(RaycastHit hit);
         void Grip(Pointer p, RaycastHit hit);
         void GripMove(Pointer p);
-        void GripAction(Pointer p);
         void GripRelease(Pointer p);
     }
 
-    public enum GripStage { None, Light, Full }
+    /// <summary>Something with a part that the bumper shows or hides, whether or not a grip is holding it.</summary>
+    public interface ISwitchable { void Switch(Pointer p); }
 
     /// <summary>One ray: a controller, or the mouse in the desktop preview.</summary>
     public sealed class Pointer
@@ -53,21 +53,14 @@ namespace Enso.UnityApp
         public float Touch;           // rumble from what the empty hand is touching: 0..1
         public bool Pressed;          // the trigger
         public float Grip;            // how far the grip is squeezed, 0..1
-        public GripStage Stage { get; private set; }
+        public bool Bumper;
         public IGrippable Held { get; private set; }
         public IPointerTarget Hovered, Active;
         public bool HasHit;
         public Vector3 HitPoint;
         bool wasPressed;
-        // Each stage lets go at a looser squeeze than it starts at, so it doesn't flicker in between.
-        const float LightOn = 0.25f, LightOff = 0.15f, FullOn = 0.9f, FullOff = 0.7f;
-        // What counts as the second action. In both cases the hand must have stayed where it was.
-        const float QuickSqueeze = 0.35f;  // seconds, squeeze to release
-        const float LightBeforeHard = 0.4f; // seconds of holding lightly before a hard squeeze counts
-        const float SteadyAngle = 3f, SteadyDistance = 0.05f, SteadyStick = 0.25f;
-        float gripStart;
-        bool steady, acted;
-        Vector3 gripOrigin, gripDirection;
+        const float GripOn = 0.25f, GripOff = 0.15f; // lets go at a looser squeeze than it takes hold, so it doesn't flicker
+        bool gripping, wasBumper;
         /// <summary>The hardest that the grip was squeezed in this squeeze, or the last one.</summary>
         public float GripPeak { get; private set; }
         static readonly Collider[] touching = new Collider[8];
@@ -117,44 +110,6 @@ namespace Enso.UnityApp
             return false;
         }
 
-        GripStage NextStage()
-        {
-            if (Grip >= (Stage == GripStage.Full ? FullOff : FullOn)) return GripStage.Full;
-            return Grip >= (Stage == GripStage.None ? LightOn : LightOff) ? GripStage.Light : GripStage.None;
-        }
-
-        /// <summary>
-        /// Holds on to things, and notices the second action. That can't be a hard squeeze alone: on some
-        /// controllers the grip is only on or off, or jumps to full at once, so every hold would set it
-        /// off. There are two ways to do it. A quick squeeze and release works on any controller. A hard
-        /// squeeze counts only after holding lightly for a moment, which takes a grip that feels the difference.
-        /// </summary>
-        void UpdateGrip(GripStage was)
-        {
-            GripPeak = was == GripStage.None && Stage != GripStage.None ? Grip : Mathf.Max(GripPeak, Stage != GripStage.None ? Grip : 0);
-            if (Held == null) return;
-            float held = Time.unscaledTime - gripStart;
-            steady &= Vector3.Angle(gripDirection, Direction) < SteadyAngle && Vector3.Distance(gripOrigin, Origin) < SteadyDistance
-                && Stick.magnitude < SteadyStick && WheelDelta == 0;
-            bool letGo = Stage == GripStage.None;
-            bool quick = letGo && Tracked && held < QuickSqueeze;
-            bool hard = was == GripStage.Light && Stage == GripStage.Full && held > LightBeforeHard;
-            if (!letGo) Held.GripMove(this);
-            if (steady && !acted && (quick || hard)) { acted = true; Held.GripAction(this); }
-            if (letGo) { Held.GripRelease(this); Held = null; }
-        }
-
-        void StartHold(IGrippable thing, RaycastHit hit)
-        {
-            Held = thing;
-            gripStart = Time.unscaledTime;
-            gripOrigin = Origin;
-            gripDirection = Direction;
-            steady = true;
-            acted = false;
-            thing.Grip(this, hit);
-        }
-
         public void Update(float maxDistance = 25f)
         {
             Rumble = 0;
@@ -164,12 +119,18 @@ namespace Enso.UnityApp
                 if (Pressed) Active.Drag(this);
                 else { Active.Release(this); Active = null; }
             }
-            var was = Stage;
-            Stage = NextStage();
-            UpdateGrip(was);
+            bool wasGripping = gripping;
+            gripping = Grip >= (wasGripping ? GripOff : GripOn);
+            if (gripping) GripPeak = wasGripping ? Mathf.Max(GripPeak, Grip) : Grip;
+            if (Held != null)
+            {
+                if (gripping) Held.GripMove(this);
+                else { Held.GripRelease(this); Held = null; }
+            }
 
             IPointerTarget target = null;
             IGrippable grippable = null;
+            ISwitchable switchable = null;
             HasHit = TouchedThing(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
             if (HasHit)
             {
@@ -177,9 +138,15 @@ namespace Enso.UnityApp
                 target = hit.collider.GetComponentInParent<IPointerTarget>();
                 grippable = hit.collider.GetComponentInParent<IGrippable>();
                 if (grippable != null && !grippable.CanGrip(hit)) grippable = null;
+                switchable = hit.collider.GetComponentInParent<ISwitchable>();
             }
-            if (was == GripStage.None && Stage != GripStage.None && Held == null && grippable != null)
-                StartHold(grippable, hit);
+            if (gripping && !wasGripping && Held == null && grippable != null)
+            {
+                Held = grippable;
+                Held.Grip(this, hit);
+            }
+            if (Bumper && !wasBumper) (Held != null ? Held as ISwitchable : switchable)?.Switch(this);
+            wasBumper = Bumper;
             if (Active == null)
             {
                 if (target != Hovered)
@@ -277,19 +244,14 @@ namespace Enso.UnityApp
     public sealed class Grabbable : MonoBehaviour, IGrippable
     {
         public Action OnMoved;
-        public Action OnAction;               // a quick squeeze, or a deliberate hard one
         public BuriedMarker Marker;           // set if it can be brought back from under the ground
         public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
-        public bool HoldStill;                // stay put until clearly moved, so a quick squeeze doesn't nudge it
         public bool Grabbed => holder != null;
 
         const float StickSpeed = 1.6f, Deadzone = 0.15f, Nearest = 0.3f, Farthest = 8f;
-        const float Slack = 0.03f, SlackPerMeter = 0.05f; // what HoldStill allows: about 3 degrees
-        const float ActionRumble = 0.6f;
         Pointer holder;
-        float dist, slack;
-        bool moving, raised;
-        Vector3 offset, gripPoint;
+        float dist;
+        Vector3 offset;
 
         public bool CanGrip(RaycastHit hit) => holder == null && (Handle == null || Handle(hit));
 
@@ -297,12 +259,8 @@ namespace Enso.UnityApp
         {
             holder = p;
             dist = hit.distance;
-            gripPoint = hit.point;
-            raised = Marker != null && Marker.Owns(hit.collider);
-            if (raised) Marker.Raise();
+            if (Marker != null && Marker.Owns(hit.collider)) Marker.Raise();
             offset = transform.position - hit.point;
-            slack = Slack + SlackPerMeter * hit.distance;
-            moving = !HoldStill || raised;
         }
 
         public void GripMove(Pointer p)
@@ -311,28 +269,14 @@ namespace Enso.UnityApp
             if (Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
-            Vector3 target = p.Origin + p.Direction * dist;
-            if (!moving)
-            {
-                if (push == 0 && Vector3.Distance(target, gripPoint) < slack) return;
-                moving = true;
-                offset = transform.position - target; // carry on from here, without a jump
-            }
-            transform.position = target + offset;
+            transform.position = p.Origin + p.Direction * dist + offset;
             EnsoRig.FaceViewer(transform);
-        }
-
-        public void GripAction(Pointer p)
-        {
-            if (OnAction == null || raised) return;
-            OnAction();
-            p.Rumble = ActionRumble;
         }
 
         public void GripRelease(Pointer p)
         {
             holder = null;
-            if (moving) OnMoved?.Invoke();
+            OnMoved?.Invoke();
         }
     }
 }
