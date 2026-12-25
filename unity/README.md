@@ -32,11 +32,11 @@ the mouse and keyboard.
   - The arrows on the card move the notes you play by half an octave, between C1 and B6, and the white line swings round.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - The core is silent and just flashes when you pull the trigger on it.
-  - Grip an orb's core, or the card under it, to move it.
+  - Grip an orb's core, or the card to its right, to move it.
   - Press the bumper on an orb to hide or show its card. **Reset layout** shows them all.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
-  - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
+  - On each orb's card: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the white start line (to the right of the control panel) once per
@@ -60,7 +60,7 @@ the mouse and keyboard.
   - Belts also fade in by themselves while planets on the outer three rings pass close to
     each other, gradually, and are fully visible at the closest point. Where two belts overlap, an aurora and charged particles fill the space between the
     planets. None show at the start: planets that begin side by side have to part and meet again first.
-  - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel under that instrument's
+  - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel beside that instrument's
     orb: its text turns from gray to white, and a black button pops out on red walls. The new spacing stays until you push it back in, choose **Reset layout**, or
     quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
