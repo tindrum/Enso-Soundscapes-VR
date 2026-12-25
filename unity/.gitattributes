@@ -8,6 +8,7 @@
 *.mat text eol=lf
 *.cs text eol=lf
 *.shader text eol=lf
+*.cginc text eol=lf
 
 *.ogg binary
 *.wav binary

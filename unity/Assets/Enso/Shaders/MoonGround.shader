@@ -1,7 +1,5 @@
-// Enso Soundscapes (Unity port) — the moon's surface, lit by three lights that
-// are infinitely far away. MoonGround.cs sets their directions and colors. They
-// exist only in this shader, so they light nothing else and can't be seen
-// themselves. All three are added up in one pass to stay cheap on the headset.
+// Enso Soundscapes (Unity port) — the moon's surface: the lay of the land plus
+// fine dust, in the light from MoonLight.cginc.
 Shader "Enso/Moon Ground"
 {
     Properties
@@ -18,11 +16,10 @@ Shader "Enso/Moon Ground"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "MoonLight.cginc"
 
             sampler2D _Slopes, _Dust;
             float4 _DustScale; // x, y: repeats per meter of its two layers; z: steepness
-            float4 _SunDir, _MagentaDir, _CyanDir;       // toward each light
-            float4 _SunColor, _MagentaColor, _CyanColor; // linear, already times the ground's own color
 
             struct appdata
             {
@@ -36,6 +33,7 @@ Shader "Enso/Moon Ground"
                 float4 pos : SV_POSITION;
                 float2 uv : TEXCOORD0;
                 float4 dustUv : TEXCOORD1;
+                float3 world : TEXCOORD2;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -47,6 +45,7 @@ Shader "Enso/Moon Ground"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
+                o.world = v.vertex.xyz; // the land is built in room coordinates
                 // The second layer is turned (3-4-5 triangle) so the repeats never line up.
                 float2 p = v.vertex.xz;
                 o.dustUv.xy = p * _DustScale.x;
@@ -61,10 +60,7 @@ Shader "Enso/Moon Ground"
                 b = float2(0.8 * b.x + 0.6 * b.y, 0.8 * b.y - 0.6 * b.x); // turn its slopes back
                 float2 slope = tex2D(_Slopes, i.uv).rg + (a + b) * _DustScale.z;
                 float3 n = normalize(float3(-slope.x, 1, -slope.y));
-                float3 light = saturate(dot(n, _SunDir.xyz)) * _SunColor.rgb
-                             + saturate(dot(n, _MagentaDir.xyz)) * _MagentaColor.rgb
-                             + saturate(dot(n, _CyanDir.xyz)) * _CyanColor.rgb;
-                return float4(light, 1);
+                return float4(MoonLight(i.world, n), 1);
             }
             ENDCG
         }

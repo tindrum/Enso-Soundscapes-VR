@@ -22,6 +22,7 @@ namespace Enso.UnityApp
 
         readonly Transform origin, head;
         readonly LineRenderer arc, circle;
+        readonly Vector3[] circleEdge = new Vector3[CirclePoints];
         Pointer aiming;
         Vector3 target;
         bool pushToMove;
@@ -50,6 +51,11 @@ namespace Enso.UnityApp
             circle.loop = true;
             circle.alignment = LineAlignment.TransformZ; // lie flat on the ground
             circle.transform.rotation = Quaternion.Euler(90, 0, 0);
+            for (int i = 0; i < CirclePoints; i++)
+            {
+                float a = i * Mathf.PI * 2 / CirclePoints;
+                circleEdge[i] = new Vector3(Mathf.Sin(a), 0, Mathf.Cos(a)) * CircleRadius;
+            }
         }
 
         static LineRenderer Line(string name, int points, float width, float alpha)
@@ -138,12 +144,11 @@ namespace Enso.UnityApp
             target = InsideRoom(from + v * time);
             time = FallTime(from.y - MoonGround.HeightAt(target.x, target.z), v.y);
             target = InsideRoom(from + v * time);
-            Vector3 landing = OnGround(target.x, target.z);
-            for (int i = 0; i < CirclePoints; i++)
-            {
-                float a = i * Mathf.PI * 2 / CirclePoints;
-                circle.SetPosition(i, OnGround(target.x + Mathf.Sin(a) * CircleRadius, target.z + Mathf.Cos(a) * CircleRadius));
-            }
+            // Lay the circle flat on the highest thing under it, so that roofs don't hide parts of it.
+            var landing = new Vector3(target.x, MoonGround.HeightAt(target.x, target.z), target.z);
+            foreach (var edge in circleEdge) landing.y = Mathf.Max(landing.y, MoonGround.HeightAt(target.x + edge.x, target.z + edge.z));
+            landing.y += CircleHeight;
+            for (int i = 0; i < CirclePoints; i++) circle.SetPosition(i, landing + circleEdge[i]);
             for (int i = 0; i < ArcPoints; i++)
             {
                 float s = i / (ArcPoints - 1f), t = s * time;
@@ -156,8 +161,6 @@ namespace Enso.UnityApp
 
         static float FallTime(float height, float upSpeed) =>
             (upSpeed + Mathf.Sqrt(upSpeed * upSpeed + 2 * Gravity * Mathf.Max(0, height))) / Gravity;
-
-        static Vector3 OnGround(float x, float z) => new Vector3(x, MoonGround.HeightAt(x, z) + CircleHeight, z);
 
         /// <summary>Move the whole tracked space so your head is above this spot; your height doesn't change.</summary>
         void StandAt(Vector3 spot)

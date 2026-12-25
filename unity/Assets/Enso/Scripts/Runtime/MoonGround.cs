@@ -1,10 +1,11 @@
 // Enso Soundscapes (Unity port) — the ground: NASA's model of the Apollo 15
 // landing site (Hadley Rille and the mountains around it), with you standing on
 // the plain beside the rille. Heights are squashed so there is nothing to fall
-// off, and the part you can move around in is close to flat.
+// off, and the part you can move around in is close to flat. Moonbase Alpha
+// (MoonBase.cs) stands in the middle, on ground leveled for it.
 //
-// Three lights infinitely far away light the ground and nothing else. The main
-// one stands where the hour hand points on a clock lying on the floor, with 12
+// Three lights infinitely far away light the ground and the base, nothing else. The main
+// one stands where the minute hand points on a clock lying on the floor, with 12
 // straight ahead of where you start; the other two keep their places beside it.
 using System;
 using UnityEngine;
@@ -23,6 +24,7 @@ namespace Enso.UnityApp
         /// <summary>The light falls as if the land still had its full height, which keeps the shadows stark.</summary>
         const float LitHeightScale = 1f;
         const int StartX = 280, StartZ = 275;           // where you stand, in height map cells from the southwest corner
+        const float SlopeBackBy = 6f;                   // the leveled middle eases back to the real land by here, meters
         const int DetailCells = 51, FarStep = 3;        // full detail out to 12 m, every third height beyond
 
         // ---- the height map, made by Tools/moon_heights.py ----
@@ -31,23 +33,25 @@ namespace Enso.UnityApp
         const float Cell = Width / (Size - 1);
 
         // ---- fine dust and pebble-sized craters, invented because the model has nothing smaller than a step ----
-        const int DustSize = 512;
+        const int DustSize = 1024;                          // pixels: 3 mm each in the first layer, 7 mm in the second
+        const int Craters = 170;                            // in each repeat
+        const float SmallestCrease = 9f;                    // craters below this radius in pixels stay plain; creases wouldn't show
         const float DustMeters = 3.1f, DustMeters2 = 7.3f;  // size of one repeat of each layer
         const float DustSteepness = 0.35f;                  // 0 = perfectly smooth ground
 
         // ---- the lights: angles in degrees; bearings clockwise seen from above ----
-        const float SunHeight = 20f, MagentaHeight = 60f, CyanHeight = 45f;
+        const float SunHeight = 10f, MagentaHeight = 60f, CyanHeight = 45f;
         const float MagentaBearing = -120f, CyanBearing = 120f; // from the main light
         static readonly Color SunColor = new Color(1f, 0.95f, 0.82f);
         static readonly Color MagentaColor = new Color(1f, 0.1f, 1f);
         static readonly Color CyanColor = new Color(0.1f, 1f, 1f);
-        const float SunPower = 0.6f, MagentaPower = 0.05f, CyanPower = 0.05f;
-        const float SecondsBetweenUpdates = 5f; // the hour hand turns a twenty-fourth of a degree in this time
+        const float SunPower = 0.6f, MagentaPower = 0.025f, CyanPower = 0.025f;
 
         static float[] heights; // meters, 0 where you start
 
+        static MoonBase moonBase;
+
         Material material;
-        float nextUpdate;
 
         public static void Create()
         {
@@ -69,16 +73,16 @@ namespace Enso.UnityApp
             moon.material.SetTexture("_Dust", BuildDust());
             moon.material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
             go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
+            moonBase = MoonBase.Create(go.transform);
         }
 
         void Update()
         {
-            if (Time.unscaledTime < nextUpdate) return;
-            nextUpdate = Time.unscaledTime + SecondsBetweenUpdates;
-            float hand = HourHand(DateTime.Now);
-            SetLight("_Sun", hand, SunHeight, SunColor, SunPower);
-            SetLight("_Magenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
-            SetLight("_Cyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
+            float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
+            moonBase.Light(hand, SunHeight);
+            SetLight("_MoonSun", hand, SunHeight, SunColor, SunPower);
+            SetLight("_MoonMagenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
+            SetLight("_MoonCyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
         }
 
         void OnDestroy()
@@ -86,8 +90,8 @@ namespace Enso.UnityApp
             if (material != null) Destroy(material);
         }
 
-        /// <summary>Degrees clockwise from 12.</summary>
-        public static float HourHand(DateTime time) => (float)(time.TimeOfDay.TotalHours % 12 * 30);
+        /// <summary>Degrees clockwise from 12. Creeps along with the seconds instead of ticking.</summary>
+        public static float MinuteHand(DateTime time) => (float)(time.TimeOfDay.TotalMinutes % 60 * 6);
 
         /// <summary>Points toward something at this bearing (0 = straight ahead, 90 = right) and height above the horizon.</summary>
         public static Vector3 Toward(float bearing, float height)
@@ -96,17 +100,20 @@ namespace Enso.UnityApp
             return new Vector3(Mathf.Sin(b) * Mathf.Cos(h), Mathf.Sin(h), Mathf.Cos(b) * Mathf.Cos(h));
         }
 
-        void SetLight(string name, float bearing, float height, Color color, float power)
+        static void SetLight(string name, float bearing, float height, Color color, float power)
         {
-            material.SetVector(name + "Dir", Toward(bearing, height));
+            Shader.SetGlobalVector(name + "Dir", Toward(bearing, height));
             Color c = color.linear * power;
-            material.SetVector(name + "Color", new Vector4(c.r, c.g, c.b, 1));
+            Shader.SetGlobalVector(name + "Color", new Vector4(c.r, c.g, c.b, 1));
         }
 
         // ---------------- the land ----------------
 
-        /// <summary>Height of the ground at a spot in the room, meters. 0 where you start.</summary>
-        public static float HeightAt(float x, float z)
+        /// <summary>Height of whatever is underfoot at a spot in the room, meters: the base, or the ground around it.</summary>
+        public static float HeightAt(float x, float z) => LandAt(x, z) + (moonBase != null ? moonBase.HeightAt(x, z) : 0);
+
+        /// <summary>Height of the bare ground at a spot in the room, meters. 0 around where you start.</summary>
+        public static float LandAt(float x, float z)
         {
             if (heights == null) return 0;
             float cx = Mathf.Clamp(x / Cell + StartX, 0, Size - 1.001f), cz = Mathf.Clamp(z / Cell + StartZ, 0, Size - 1.001f);
@@ -122,7 +129,11 @@ namespace Enso.UnityApp
             const float scale = ModelHeight / 65535f * (Width / ModelWidth) * HeightScale;
             for (int i = 0; i < h.Length; i++) h[i] = (data[i * 2] | data[i * 2 + 1] << 8) * scale;
             float start = h[StartZ * Size + StartX];
-            for (int i = 0; i < h.Length; i++) h[i] -= start;
+            for (int i = 0; i < h.Length; i++)
+            {
+                float x = (i % Size - StartX) * Cell, z = (i / Size - StartZ) * Cell;
+                h[i] = (h[i] - start) * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(MoonBase.LevelRadius, SlopeBackBy, Mathf.Sqrt(x * x + z * z)));
+            }
             return h;
         }
 
@@ -192,12 +203,15 @@ namespace Enso.UnityApp
         {
             var h = new float[DustSize * DustSize];
             var rnd = new System.Random(15);
-            for (int k = 0; k < 600; k++)
+            int big = 0;
+            for (int k = 0; k < Craters; k++)
             {
-                // Many small craters, few large ones: 2 to 25 pixels in radius.
-                float r = 2f / Mathf.Sqrt(0.0064f + 0.9936f * (float)rnd.NextDouble());
+                // Many small craters, few large ones: 5 to 50 pixels in radius.
+                float r = 5f / Mathf.Sqrt(0.01f + 0.99f * (float)rnd.NextDouble());
                 float cx = (float)rnd.NextDouble() * DustSize, cy = (float)rnd.NextDouble() * DustSize;
                 float depth = r * (0.12f + 0.2f * (float)rnd.NextDouble()); // some fresh, some worn
+                // Every other crater that is big enough gets creases.
+                float[] creases = r >= SmallestCrease && big++ % 2 == 0 ? Creases(rnd) : null;
                 int reach = Mathf.CeilToInt(r * 1.8f);
                 for (int y = -reach; y <= reach; y++)
                     for (int x = -reach; x <= reach; x++)
@@ -208,6 +222,7 @@ namespace Enso.UnityApp
                         // A bowl up to the rim, then a low bank easing back to level ground.
                         float bank = (1.8f - d) / 0.8f;
                         float shape = d < 1f ? d * d * 1.25f - 1f : 0.25f * bank * bank;
+                        if (creases != null) shape -= CreaseDepth(creases, dx, dy, d);
                         h[Wrap(py) * DustSize + Wrap(px)] += shape * depth;
                     }
             }
@@ -226,6 +241,36 @@ namespace Enso.UnityApp
             tex.SetPixels32(colors);
             tex.Apply(true, true);
             return tex;
+        }
+
+        /// <summary>Directions of the creases around one crater, in radians: evenly spread, but not too neatly.</summary>
+        static float[] Creases(System.Random rnd)
+        {
+            var angles = new float[rnd.Next(9, 15)];
+            float turn = (float)rnd.NextDouble();
+            for (int i = 0; i < angles.Length; i++)
+                angles[i] = (i + turn + 0.5f * (float)rnd.NextDouble()) * Mathf.PI * 2 / angles.Length;
+            return angles;
+        }
+
+        /// <summary>
+        /// Creases start a third of the way out from the middle, get wider and deeper up to the
+        /// rim, and run out down the bank. Everything is relative to the crater's radius and depth.
+        /// </summary>
+        static float CreaseDepth(float[] angles, float dx, float dy, float d)
+        {
+            float grow = (d - 1f / 3f) * 1.5f;
+            if (grow <= 0) return 0;
+            float strength = d < 1f ? grow : (1.8f - d) / 0.8f, width = 0.025f + 0.055f * Mathf.Min(grow, 1f);
+            float deepest = 0, length = Mathf.Sqrt(dx * dx + dy * dy);
+            foreach (float a in angles)
+            {
+                float cos = Mathf.Cos(a), sin = Mathf.Sin(a);
+                if (dx * cos + dy * sin <= 0) continue; // on the other side of the crater
+                float off = (dx * sin - dy * cos) / length * d / width;
+                deepest = Mathf.Max(deepest, 1f - off * off);
+            }
+            return deepest * strength * 0.16f;
         }
 
         static int Wrap(int i) => i & (DustSize - 1);
