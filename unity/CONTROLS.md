@@ -34,6 +34,11 @@ by itself when its tempo orb comes near one on another ring.
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
 **Reset layout** puts them back at 2.2 m.
 
+**Re-space** on a sound orb's panel is a circuit breaker for that instrument's ring. It is gray
+and does nothing until you change the spacing of the ring's tempo orbs. Then its text turns white and
+a black button pops out, showing red walls. Pull the trigger on it to push it back in and return
+the tempo orbs to even spacing. It stays out while you still hold one of them.
+
 **If your headset doesn't report bumpers,** the **A** or **X** button does the same
 job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.
 The bottom of the control panel shows what each controller reports: how hard the grip is
@@ -51,7 +56,8 @@ free if your hand strays too far above or below its ring.
 | Showing or hiding a sound orb's panel or a belt | One short knock |
 | Hiding the control panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
 | Bringing the control panel back | A knock, then a fine shimmer that fades |
-| Touching a belt with an empty hand | Faint, uneven crackle |
+| Pushing the Re-space breaker back in | One short knock |
+| Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |
 | Touching a tempo orb with an empty hand | Strong throb |
 
 The control panel's rumbles are in both hands, twice as strong in the one you used.

@@ -103,7 +103,8 @@ namespace Enso.UnityApp
                 () => IsMuted ? "Muted" : "Mute",
                 () => { var vs = conductor.Prob.Voice(VoiceId); vs.UserMuted = !vs.UserMuted; },
                 () => IsMuted, 0.02f);
-            Ui3D.Button(ui, new Vector2(0.09f, 0.04f), new Vector3(0.12f, -0.125f, 0), () => "Re-space", () => conductor.Prob.Voice(VoiceId).Orbit.Respace(), null, 0.02f);
+            BreakerButton.Create(ui, "Re-space", new Vector3(0.15f, -0.1225f, 0),
+                () => conductor.Prob.Voice(VoiceId).Orbit.Uneven, () => conductor.Prob.Voice(VoiceId).Orbit.Respace());
             Ui3D.Text(ui, "volume", 0.016f, Ui3D.MutedText, new Vector3(-0.06f, -0.12f, -0.004f));
             Ui3D.Button(ui, new Vector2(0.33f, 0.035f), new Vector3(0, -0.168f, 0),
                 () => inKeyOnly ? "Notes: only " + conductor.CurrentScale.KeyLabel : "Notes: all 12",

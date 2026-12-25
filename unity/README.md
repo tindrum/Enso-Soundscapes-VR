@@ -54,7 +54,8 @@ the mouse and keyboard.
     grows back from the middle, in lightning, once the planet returns.
   - Belts also fade in by themselves as planets on different rings come near each other. Where two belts
     overlap, an aurora and charged particles fill the space between the planets.
-  - The new spacing stays until you choose **Re-space** under that instrument's orb, **Reset layout**, or
+  - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel under that instrument's
+    orb: its text turns from gray to white, and a black button pops out on red walls. The new spacing stays until you push it back in, choose **Reset layout**, or
     quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
 - **Moving things**: point at the control panel or an orb's core, squeeze the grip

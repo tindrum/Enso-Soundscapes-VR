@@ -74,9 +74,23 @@ namespace Enso
             for (int m = 1; m < Count; m++)
             {
                 strayed[m] = At(lead + m) - (At(lead) - m);
-                if (Math.Abs(strayed[m]) > 0.02) Orbs[(lead + m) % Count].Whole = true; // seen all the way
+                if (Math.Abs(strayed[m]) > Moved) Orbs[(lead + m) % Count].Whole = true; // seen all the way
             }
             respacing = 0;
+        }
+
+        /// <summary>Farther from even spacing than this counts as moved, in loops.</summary>
+        const double Moved = 0.02;
+
+        /// <summary>Holding or dragging has changed the spacing, and nothing is putting it right yet.</summary>
+        public bool Uneven
+        {
+            get
+            {
+                if (strayed != null) return false;
+                for (int j = 1; j <= Count; j++) if (Math.Abs(Spacing(j) - 1) > Moved) return true;
+                return false;
+            }
         }
 
         void MoveToEven(double loops, double seconds)

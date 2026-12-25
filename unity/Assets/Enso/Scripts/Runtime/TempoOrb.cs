@@ -14,7 +14,7 @@ namespace Enso.UnityApp
     {
         // Rumble strength, 0 to 1.
         const float HoldRumble = 0.25f, BeltRumble = 0.55f, SlipRumble = 0.8f, SwitchRumble = 1f, SwitchSeconds = 0.12f;
-        const float BeltCrackle = 0.18f, PlanetThrob = 0.75f, ThrobsPerSecond = 5f, TouchMargin = 0.02f;
+        const float PlanetThrob = 0.75f, ThrobsPerSecond = 5f, TouchMargin = 0.02f;
         const float StickDeadzone = 0.15f;
         const float TouchDistance = 0.4f; // picked up closer than this, it follows your hand instead of the ray
 
@@ -27,6 +27,7 @@ namespace Enso.UnityApp
         /// <summary>The belt around it, while there is one to see.</summary>
         public OrbitBelt Belt;
 
+        readonly BeltTouch[] touches = new BeltTouch[2]; // one for each hand
         Transform center;
         SphereCollider ball;
         Pointer holder;
@@ -145,18 +146,19 @@ namespace Enso.UnityApp
         }
 
         /// <summary>
-        /// What an empty hand here feels: a faint, uneven crackle inside the belt, and a strong throb on the
-        /// planet itself. Neither is like the steady rumble of holding one. 0 = nothing.
+        /// What an empty hand feels, 0 to 1: a short punch as it goes into the belt and as it comes out, and a
+        /// strong throb on the planet itself. hand: 0 = left, 1 = right.
         /// </summary>
-        public float Feel(Vector3 hand)
+        public float Feel(int hand, Vector3 at)
         {
-            if (!ball.enabled) return 0;
-            var v = Ring.Views[Index];
-            Vector3 from = center.InverseTransformPoint(hand) - transform.localPosition;
-            float far = from.magnitude;
-            if (far < v.Size * 0.5f + TouchMargin) return Time.unscaledTime * ThrobsPerSecond % 1f < 0.5f ? PlanetThrob : PlanetThrob * 0.3f;
-            return Belt != null && Belt.Contains(from) ? Random.Range(0.3f, 1f) * BeltCrackle : 0;
+            Vector3 from = center.InverseTransformPoint(at) - transform.localPosition;
+            float edge = touches[hand].Feel(ball.enabled ? Belt : null, from, Time.unscaledTime);
+            if (!ball.enabled || from.magnitude >= Ring.Views[Index].Size * 0.5f + TouchMargin) return edge;
+            return Time.unscaledTime * ThrobsPerSecond % 1f < 0.5f ? PlanetThrob : PlanetThrob * 0.3f;
         }
+
+        /// <summary>Call instead of Feel while it isn't known where that hand is.</summary>
+        public void LoseHand(int hand) => touches[hand] = default;
 
         public void GripRelease(Pointer p) { if (holder == p) LetGo(); }
     }
