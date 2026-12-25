@@ -37,7 +37,7 @@ to the app scrolls up it, stopping at the end. Drag up to move ahead and down to
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
 The bumper also works on an orb or the control panel while you grip it. A belt that is switched off still shows
-by itself when its tempo orb comes near one on another ring.
+by itself while its tempo orb passes one on another of the outer three rings.
 
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
 **Reset layout** puts them back at 2.2 m.

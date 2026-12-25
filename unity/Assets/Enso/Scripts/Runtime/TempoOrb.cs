@@ -143,6 +143,7 @@ namespace Enso.UnityApp
         {
             ref var v = ref Ring.Views[Index];
             v.BeltOn = !v.BeltOn;
+            v.BeltSwitched = true;
         }
 
         /// <summary>
