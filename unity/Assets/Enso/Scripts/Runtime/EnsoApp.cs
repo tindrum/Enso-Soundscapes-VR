@@ -65,6 +65,8 @@ namespace Enso.UnityApp
             panel.Grab.OnMoved = SaveLayout;
             panel.ResetLayout = () => { foreach (var o in orbs) o.CardShown = true; PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.SetHeight(OrbitArray.StartHeight); };
 
+            PanelHatch.Create(world, panel);
+
             DefaultLayout();
             LoadLayout();
 

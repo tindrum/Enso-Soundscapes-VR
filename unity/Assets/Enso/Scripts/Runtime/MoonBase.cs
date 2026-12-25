@@ -29,6 +29,12 @@ namespace Enso.UnityApp
         /// <summary>The ground has to be level out to here for the base to sit on it.</summary>
         public const float LevelRadius = MapHalf * 1.42f;
 
+        // ---- Hatch 12, found by the name of its door so that it can be moved in Blender ----
+        const string HatchDoor = "Hatch 12 Door";
+        public static readonly Vector3 UsualHatch = new Vector3(0, 0.059f, 1.245f);
+        /// <summary>The middle of the top of the hatch's door.</summary>
+        public Vector3 Hatch { get; private set; } = UsualHatch;
+
         readonly float[] heights = new float[MapSize * MapSize];    // top of the base
         readonly float[] shadowTop = new float[MapSize * MapSize];
         readonly byte[] pixels = new byte[MapSize * MapSize];
@@ -133,6 +139,7 @@ namespace Enso.UnityApp
         void Add(GameObject model)
         {
             float top = 0, reach = 0;
+            bool hatchFound = false;
             foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
             {
                 var mesh = filter.sharedMesh;
@@ -145,6 +152,13 @@ namespace Enso.UnityApp
                 Matrix4x4 place = FromBlender * filter.transform.localToWorldMatrix, turn = place.inverse.transpose;
                 bool mirrored = place.determinant < 0;
                 Vector3[] from = mesh.vertices, fromNormals = mesh.normals;
+                if (filter.name == HatchDoor && from.Length > 0)
+                {
+                    var door = new Bounds(place.MultiplyPoint3x4(from[0]), Vector3.zero);
+                    foreach (var corner in from) door.Encapsulate(place.MultiplyPoint3x4(corner));
+                    Hatch = new Vector3(door.center.x, door.max.y, door.center.z);
+                    hatchFound = true;
+                }
                 Vector2[] fromUvs = mesh.uv; // empty if the part was never unwrapped
                 var renderer = filter.GetComponent<MeshRenderer>();
                 Material[] materials = renderer != null ? renderer.sharedMaterials : new Material[0];
@@ -180,6 +194,7 @@ namespace Enso.UnityApp
                     }
                 }
             }
+            if (!hatchFound) Debug.LogWarning("[Enso] The moon base has no part named " + HatchDoor + ", so the control panel hides at its usual place.");
             mapTop = Mathf.Max(LeastTop, top);
             if (reach > MapHalf) Debug.LogWarning("[Enso] Parts of the moon base are more than " + MapHalf + " m from the middle. They will cast no shadows.");
         }
