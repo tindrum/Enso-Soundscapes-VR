@@ -1,8 +1,8 @@
 // Enso Soundscapes (Unity port): stamps the latest pull request number on the app icon.
-// Runs by itself during every Android build. It draws AppIcon/app-icon.png with a "#12" badge
-// and puts that in the generated Gradle project, so nothing in the Unity project changes and
-// there is nothing to commit. Frame Control builds the Steam poster from the APK's icon.
-//
+// Runs by itself during every Android build. It draws the art with a "#12" badge and puts
+// that in the generated Gradle project, so nothing in the Unity project changes and there is
+// nothing to commit. The art is Assets/Enso/Resources/Icons/icon-1024.png, or the placeholder
+// AppIcon/app-icon.png if that's missing. Frame Control builds the Steam poster from the APK's icon.
 //   #12     the newest merged pull request in this copy of the code
 //   #12+3   the same, plus 3 commits made after it
 //   #?      Git couldn't be read, so the number is unknown
@@ -23,6 +23,11 @@ namespace Enso.EditorTools
     {
         const int Size = 512;
         const string Glyphs = "0123456789#+?"; // cells of AppIcon/digits.png, left to right
+
+        // Read straight from the files, so Unity's import settings for them don't matter.
+        const string ArtFile = "Assets/Enso/Resources/Icons/icon-1024.png";
+        const string PlaceholderFile = "AppIcon/app-icon.png";
+        const string DigitsFile = "AppIcon/digits.png";
 
         static string ProjectDir => Path.GetDirectoryName(Application.dataPath);
 
@@ -143,7 +148,7 @@ namespace Enso.EditorTools
         {
             var pixels = LoadArt();
             int digitsW, digitsH;
-            var digits = Load("digits.png", out digitsW, out digitsH);
+            var digits = Load(DigitsFile, out digitsW, out digitsH);
             if (digits != null) DrawBadge(pixels, label, digits, digitsW, digitsH);
 
             var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
@@ -156,7 +161,7 @@ namespace Enso.EditorTools
         static Color32[] Load(string file, out int width, out int height)
         {
             width = height = 0;
-            string path = Path.Combine(ProjectDir, "AppIcon", file);
+            string path = Path.Combine(ProjectDir, file);
             if (!File.Exists(path)) { Debug.LogWarning("[Enso] Missing " + path); return null; }
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             Color32[] pixels = null;
@@ -174,7 +179,7 @@ namespace Enso.EditorTools
         static Color32[] LoadArt()
         {
             int w, h;
-            var art = Load("app-icon.png", out w, out h);
+            var art = Load(ArtFile, out w, out h) ?? Load(PlaceholderFile, out w, out h);
             var result = new Color32[Size * Size];
             int side = Mathf.Min(w, h);
             for (int y = 0; y < Size; y++)

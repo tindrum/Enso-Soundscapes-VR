@@ -97,9 +97,10 @@ such as **#12**, and Frame Control puts that icon on the Steam poster. **#12+3**
 3 commits were made after pull request 12; **#?** means Unity couldn't find Git.
 **Enso → Preview App Icon** shows what a build made now would get.
 
-The art is `AppIcon/app-icon.png`. Replace that file to change it: a square PNG, 1024 × 1024,
-with nothing important in the bottom third, where the number goes. Don't set the poster
-by hand in Frame Control, because it then keeps that image for every later version.
+The art is `Assets/Enso/Resources/Icons/icon-1024.png`. Replace that file to change it: a
+square PNG, 1024 × 1024, with nothing important in the bottom third, where the number goes.
+If it's missing, builds use the placeholder in `AppIcon`. Don't set the poster by hand in
+Frame Control, because it then keeps that image for every later version.
 
 ## Better 3D audio: Steam Audio (recommended)
 
