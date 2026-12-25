@@ -31,7 +31,9 @@ namespace Enso.UnityApp
         const float Cell = Width / (Size - 1);
 
         // ---- fine dust and pebble-sized craters, invented because the model has nothing smaller than a step ----
-        const int DustSize = 512;
+        const int DustSize = 1024;                          // pixels: 3 mm each in the first layer, 7 mm in the second
+        const int Craters = 170;                            // in each repeat
+        const float SmallestCrease = 9f;                    // craters below this radius in pixels stay plain; creases wouldn't show
         const float DustMeters = 3.1f, DustMeters2 = 7.3f;  // size of one repeat of each layer
         const float DustSteepness = 0.35f;                  // 0 = perfectly smooth ground
 
@@ -188,12 +190,15 @@ namespace Enso.UnityApp
         {
             var h = new float[DustSize * DustSize];
             var rnd = new System.Random(15);
-            for (int k = 0; k < 60; k++)
+            int big = 0;
+            for (int k = 0; k < Craters; k++)
             {
-                // Many small craters, few large ones: 2 to 25 pixels in radius.
-                float r = 2f / Mathf.Sqrt(0.0064f + 0.9936f * (float)rnd.NextDouble());
+                // Many small craters, few large ones: 5 to 50 pixels in radius.
+                float r = 5f / Mathf.Sqrt(0.01f + 0.99f * (float)rnd.NextDouble());
                 float cx = (float)rnd.NextDouble() * DustSize, cy = (float)rnd.NextDouble() * DustSize;
                 float depth = r * (0.12f + 0.2f * (float)rnd.NextDouble()); // some fresh, some worn
+                // Every other crater that is big enough gets creases.
+                float[] creases = r >= SmallestCrease && big++ % 2 == 0 ? Creases(rnd) : null;
                 int reach = Mathf.CeilToInt(r * 1.8f);
                 for (int y = -reach; y <= reach; y++)
                     for (int x = -reach; x <= reach; x++)
@@ -204,6 +209,7 @@ namespace Enso.UnityApp
                         // A bowl up to the rim, then a low bank easing back to level ground.
                         float bank = (1.8f - d) / 0.8f;
                         float shape = d < 1f ? d * d * 1.25f - 1f : 0.25f * bank * bank;
+                        if (creases != null) shape -= CreaseDepth(creases, dx, dy, d);
                         h[Wrap(py) * DustSize + Wrap(px)] += shape * depth;
                     }
             }
@@ -222,6 +228,36 @@ namespace Enso.UnityApp
             tex.SetPixels32(colors);
             tex.Apply(true, true);
             return tex;
+        }
+
+        /// <summary>Directions of the creases around one crater, in radians: evenly spread, but not too neatly.</summary>
+        static float[] Creases(System.Random rnd)
+        {
+            var angles = new float[rnd.Next(9, 15)];
+            float turn = (float)rnd.NextDouble();
+            for (int i = 0; i < angles.Length; i++)
+                angles[i] = (i + turn + 0.5f * (float)rnd.NextDouble()) * Mathf.PI * 2 / angles.Length;
+            return angles;
+        }
+
+        /// <summary>
+        /// Creases start a third of the way out from the middle, get wider and deeper up to the
+        /// rim, and run out down the bank. Everything is relative to the crater's radius and depth.
+        /// </summary>
+        static float CreaseDepth(float[] angles, float dx, float dy, float d)
+        {
+            float grow = (d - 1f / 3f) * 1.5f;
+            if (grow <= 0) return 0;
+            float strength = d < 1f ? grow : (1.8f - d) / 0.8f, width = 0.025f + 0.055f * Mathf.Min(grow, 1f);
+            float deepest = 0, length = Mathf.Sqrt(dx * dx + dy * dy);
+            foreach (float a in angles)
+            {
+                float cos = Mathf.Cos(a), sin = Mathf.Sin(a);
+                if (dx * cos + dy * sin <= 0) continue; // on the other side of the crater
+                float off = (dx * sin - dy * cos) / length * d / width;
+                deepest = Mathf.Max(deepest, 1f - off * off);
+            }
+            return deepest * strength * 0.16f;
         }
 
         static int Wrap(int i) => i & (DustSize - 1);
