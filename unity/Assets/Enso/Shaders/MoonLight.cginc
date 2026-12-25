@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — the light on the moon, shared by the ground and
 // the base. MoonGround.cs sets the lights; MoonBase.cs and OrbShadows.cs draw the
-// shadow maps. The lights exist only here, so they light nothing else and can't be seen.
-// All three are added up in one pass to stay cheap on the headset.
+// shadow maps. The lights exist only here, so they light nothing else. All three
+// are added up in one pass to stay cheap on the headset.
 #ifndef ENSO_MOON_LIGHT
 #define ENSO_MOON_LIGHT
 

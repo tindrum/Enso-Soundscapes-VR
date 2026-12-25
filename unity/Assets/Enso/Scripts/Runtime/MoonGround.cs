@@ -7,6 +7,7 @@
 // Three lights infinitely far away light the ground and the base, nothing else. The main
 // one stands where the minute hand points on a clock lying on the floor, with 12
 // straight ahead of where you start; the other two keep their places beside it.
+// MoonSuns.cs shows them in the sky.
 using System;
 using UnityEngine;
 
@@ -84,6 +85,7 @@ namespace Enso.UnityApp
             go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
             moonBase = MoonBase.Create(go.transform);
             OrbShadows.Create();
+            MoonSuns.Create(go.transform);
             ground = moon;
         }
 
