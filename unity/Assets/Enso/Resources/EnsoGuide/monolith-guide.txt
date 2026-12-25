@@ -36,7 +36,7 @@
 
 - **You can bend time.** Hold a planet back and its instrument waits.
 
-- **Notes live on a clock.** The halo around each sound orb is one octave, with C at 12, rising counterclockwise. The white line stands between the lowest note and the highest, and the arrows on the orb's panel move it. The music's own notes glow as they play.
+- **Notes live on a clock.** The halo around each sound orb is one octave, tinted from dark red to light purple. The white line marks where it starts, and the arrows on the orb's panel move it. The music's own notes glow as they play.
 
 - **The Moon is real.** The ground is the Apollo 15 landing site, and the yellow sun follows the minute hand.
 

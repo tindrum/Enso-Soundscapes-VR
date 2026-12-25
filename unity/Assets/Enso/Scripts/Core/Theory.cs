@@ -25,21 +25,22 @@ namespace Enso
 
         public static float MidiToFreq(float midi) => 440f * (float)Math.Pow(2.0, (midi - 69f) / 12.0);
 
-        // Semitones from one hour of the clock face to the next: 11 goes down one at a time, so pitch rises
-        // counterclockwise. 7 would make it the circle of fifths. Both put A at 3, F# at 6 and Eb at 9.
-        const int ClockStep = 11;
+        // Semitones from one note of the clock face to the next. All twelve go down one at a time, so pitch
+        // rises counterclockwise. The notes of a key go up by fifths, so neighbors sound good together.
+        const int Chromatic = 11, Fifths = 7;
 
         /// <summary>
         /// Notes laid out round a clock face, clockwise from 12 o'clock (0 = C .. 11 = B).
-        /// All twelve start at C: C, B, Bb, A (3 o'clock), Ab, G, F# (6), F, E, Eb (9), D, Db.
-        /// Given a scale, only its notes, starting at its tonic.
+        /// All twelve are in order of pitch: C, B, Bb, A (3 o'clock), Ab, G, F# (6), F, E, Eb (9), D, Db.
+        /// Given a scale, only its notes, in the order of the circle of fifths, starting at its tonic.
         /// </summary>
         public static int[] ClockNotes(ScaleDef inKey = null)
         {
             var notes = new List<int>();
+            int step = inKey == null ? Chromatic : Fifths;
             for (int i = 0; i < 12; i++)
             {
-                int fromTonic = i * ClockStep % 12;
+                int fromTonic = i * step % 12;
                 if (inKey == null) notes.Add(fromTonic);
                 else if (Array.IndexOf(inKey.Intervals, fromTonic) >= 0) notes.Add(Js.Mod(inKey.RootMidi + fromTonic, 12));
             }
@@ -51,14 +52,15 @@ namespace Enso
 
         /// <summary>
         /// Where the octave splits on a clock face of notes that starts from a lowest MIDI note, as a part of
-        /// a turn clockwise from 12 o'clock: the edge of the lowest note's region, with the highest just past it.
+        /// a turn clockwise from 12 o'clock. In order of pitch, that is between the lowest note and the highest. In
+        /// fifths they aren't neighbors, so it is the edge that the lowest note's region starts from.
         /// </summary>
-        public static float ClockSplit(int[] notes, int lowest)
+        public static float ClockSplit(int[] notes, int lowest, bool fifths)
         {
             int at = 0;
             for (int i = 1; i < notes.Length; i++)
                 if (AtOrAbove(lowest, notes[i]) < AtOrAbove(lowest, notes[at])) at = i;
-            return (at + (ClockStep == 11 ? 0.5f : -0.5f)) / notes.Length;
+            return (at + (fifths ? -0.5f : 0.5f)) / notes.Length;
         }
 
         /// <summary>Which of a clock face's equal regions a position is in, the first one centered on 12 o'clock.</summary>

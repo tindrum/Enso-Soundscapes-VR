@@ -76,17 +76,25 @@ Touching means the controller itself, not its ray.
 
 ## Notes on the halo
 
-The halo around a sound orb is a clock face of one octave. Pitch rises counterclockwise:
+The halo around a sound orb is a clock face of one octave. **Notes** on the orb's panel chooses between two views:
 
-| 12 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| C | B | B♭ | A | A♭ | G | F♯ | F | E | E♭ | D | D♭ |
+- **All 12:** the chromatic scale in order of pitch, rising counterclockwise, with C at 12:
 
-**Notes** on the orb's panel limits it to the current key. Those notes keep the same
-order in equal slices, with the key's tonic at 12.
+  | 12 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | C | B | B♭ | A | A♭ | G | F♯ | F | E | E♭ | D | D♭ |
 
-The **white line** is where the octave splits: the lowest note is on its counterclockwise side and
-the highest on its clockwise side. The **<** and **>** arrows on the orb's panel move the notes you play
+- **Only the key:** the notes of the current key in equal slices, in the order of the circle of fifths,
+  clockwise from the key's tonic at 12. Neighbors sound good together, but the pitch jumps up and down.
+
+**Colors** run from dark red through orange, yellow, green and blue to light purple. With all 12 notes, dark red is
+the lowest note and light purple the highest, and the colors move round with the octave. In the key, every note
+keeps its own color, whatever the octave or key: C is always dark red and B always light purple.
+
+The **white line** is where the octave starts. With all 12 notes it stands between the lowest and the
+highest. In the key it stands just before the lowest, going clockwise.
+
+The **<** and **>** arrows on the orb's panel move the notes you play
 down or up by half an octave, and the line swings round to its new place. The panel names the lowest and
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. The arrows
 don't change the notes the music plays.

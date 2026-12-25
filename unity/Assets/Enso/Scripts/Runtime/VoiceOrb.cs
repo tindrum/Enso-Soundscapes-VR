@@ -1,10 +1,12 @@
 // Enso Soundscapes (Unity port) — one instrument as a glowing orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
 // channels), so moving the orb moves the instrument. Pull the trigger on the halo
-// around its core to play a note, or hold it and drag to play each one you cross. The halo is a clock face of one octave, rising
-// counterclockwise: all twelve notes with C at 12, or only the notes in the current key
-// with its tonic at 12, as set on the card under the orb. A white line stands between the
-// lowest note and the highest, and swings round when the arrows on the card move the octave.
+// around its core to play a note, or hold it and drag to play each one you cross. The
+// halo is a clock face of one octave, as set on the card under the orb: all twelve notes
+// in order of pitch, rising counterclockwise with C at 12, or only the notes in the current
+// key in the order of the circle of fifths, with its tonic at 12. The notes are tinted from
+// dark red to light purple: from the lowest to the highest in order of pitch, and always from
+// C to B in fifths. A white line marks where the octave starts, and swings round when the arrows on the card move it.
 // The notes that the music plays glow softly there for as long as they sound; yours flash.
 // The core itself is silent and just flashes. Grip the core or the card to move the orb.
 // Press the bumper anywhere on the orb to show or hide the card.
@@ -32,7 +34,10 @@ namespace Enso.UnityApp
         int hotRegion = -1, hotFrame = -1;
         float[] sounding;                             // by pitch class: how strongly the music's notes sound
         readonly float[] played = new float[12];      // by pitch class: 1 when you play it, then fading
-        readonly Vector4[] glows = new Vector4[12];   // by region, for the shader
+        readonly Vector4[] glows = new Vector4[12], tints = new Vector4[12]; // by region, for the shader
+        readonly float[] heights = new float[12];     // by region: where its note is in the spectrum, 0 to 1
+        int low, high;                                // the MIDI notes at the two ends
+        bool freshNotes;
         float split, splitFrom, splitTo, splitMove = 1f; // where the white line is, in turns, and its latest swing
         int splitWay;                                 // the way round it must swing next, or 0 for the shorter
         TextMesh rangeLabel;
@@ -164,8 +169,9 @@ namespace Enso.UnityApp
                 notesScale = scale;
                 notes = Theory.ClockNotes(scale);
                 strokes.Clear(); // the regions have moved
+                freshNotes = true;
             }
-            float to = Theory.ClockSplit(notes, conductor.LowestByHand(VoiceId));
+            float to = Theory.ClockSplit(notes, conductor.LowestByHand(VoiceId), scale != null);
             if (Mathf.Abs(Mathf.DeltaAngle(to * 360f, splitTo * 360f)) > 0.1f)
             {
                 splitFrom = split;
@@ -180,22 +186,48 @@ namespace Enso.UnityApp
         void ShiftOctave(int way)
         {
             conductor.ShiftHand(VoiceId, way);
-            splitWay = -way; // pitch rises counterclockwise, so the line goes that way for higher notes
+            splitWay = inKeyOnly ? way : -way; // higher is counterclockwise in order of pitch, and clockwise in fifths
             PlayerPrefs.SetInt(ShiftPref, conductor.Prob.Voice(VoiceId).HandShift);
             PlayerPrefs.Save();
         }
 
-        string RangeText()
+        /// <summary>
+        /// Colors each region by its note. In order of pitch, the colors run from the lowest note to the highest,
+        /// and glide round with them when the octave moves. In fifths, every note keeps its own color.
+        /// </summary>
+        void TintNotes()
         {
-            int lowest = conductor.LowestByHand(VoiceId), low = int.MaxValue, high = 0;
+            int lowest = conductor.LowestByHand(VoiceId);
+            low = int.MaxValue;
+            high = 0;
             foreach (int n in notes)
             {
                 int midi = Theory.AtOrAbove(lowest, n);
                 low = Mathf.Min(low, midi);
                 high = Mathf.Max(high, midi);
             }
-            return "You play " + Theory.MidiToNoteName(low) + " to " + Theory.MidiToNoteName(high);
+            for (int i = 0; i < notes.Length; i++)
+            {
+                float height = notesScale != null ? notes[i] / 11f : Mathf.InverseLerp(low, high, Theory.AtOrAbove(lowest, notes[i]));
+                heights[i] = freshNotes ? height : Mathf.MoveTowards(heights[i], height, Time.deltaTime / SwingSeconds);
+                Color c = PitchColor(heights[i]);
+                tints[i] = QualitySettings.activeColorSpace == ColorSpace.Linear ? c.linear : c;
+            }
+            freshNotes = false;
         }
+
+        /// <summary>
+        /// Round the spectrum from red for the longest sound waves to purple for the shortest, and steadily
+        /// lighter on the way. The hues themselves aren't equally light, so each is darkened or whitened to fit.
+        /// </summary>
+        static Color PitchColor(float height)
+        {
+            Color c = Color.HSVToRGB(height * PurpleHue, 1f, 1f);
+            float light = c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+            float want = Mathf.Lerp(Darkest, Lightest, Mathf.Pow(height, 0.75f));
+            return want < light ? c * (want / light) : Color.Lerp(c, Color.white, (want - light) / (1f - light));
+        }
+        const float PurpleHue = 0.79f, Darkest = 0.2f, Lightest = 0.72f;
 
         void OnDestroy() { if (conductor != null) conductor.Prob.NotePlayed -= OnNote; }
 
@@ -323,9 +355,10 @@ namespace Enso.UnityApp
             split = Mathf.Lerp(splitFrom, splitTo, Mathf.SmoothStep(0, 1, splitMove));
             for (int i = 0; i < 12; i++) played[i] = Mathf.MoveTowards(played[i], 0, Time.deltaTime / PlayedSeconds);
             for (int i = 0; i < notes.Length; i++) glows[i] = new Vector4(sounding[notes[i]], played[notes[i]], 0, 0);
+            TintNotes();
             if (CardShown)
             {
-                string range = RangeText();
+                string range = "You play " + Theory.MidiToNoteName(low) + " to " + Theory.MidiToNoteName(high);
                 if (rangeLabel.text != range) rangeLabel.text = range;
             }
             bool muted = IsMuted;
@@ -347,6 +380,8 @@ namespace Enso.UnityApp
             glowMat.SetFloat("_Count", notes.Length);
             glowMat.SetFloat("_Hot", pointedAt ? hotRegion : -1);
             glowMat.SetVectorArray("_Notes", glows);
+            glowMat.SetVectorArray("_Tints", tints);
+            glowMat.SetFloat("_Tinted", muted ? 0.35f : 1f);
             glowMat.SetFloat("_Split", split);
             glowMat.SetFloat("_SplitGlow", Mathf.Sin(splitMove * Mathf.PI)); // brighter while it swings
             glowMat.SetFloat("_White", flash);

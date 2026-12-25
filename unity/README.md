@@ -22,10 +22,11 @@ the mouse and keyboard.
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
   - Pull the trigger on the halo around an orb's core to play one note in that
-    instrument's sound. The halo is a clock face of one octave, rising
-    counterclockwise: C at 12, A at 3, F# at 6, Eb at 9. A white line stands between the lowest note and the
-    highest. **Notes** on the orb's card limits it to the current key: its notes in the same
-    order, in equal slices, starting with the key's tonic at 12.
+    instrument's sound. The halo is a clock face of one octave. **Notes** on the
+    orb's card chooses all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
+    or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
+    The notes are tinted from dark red to light purple: from the lowest to the highest with all 12, and always from
+    C to B in the key. A white line marks where the octave starts.
   - Hold the trigger and drag round the halo to play every note you cross.
   - The arrows on the card move the notes you play by half an octave, between C1 and B6, and the white line swings round.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
