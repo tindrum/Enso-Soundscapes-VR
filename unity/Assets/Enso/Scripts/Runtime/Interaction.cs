@@ -21,6 +21,9 @@ namespace Enso.UnityApp
     /// <summary>A target you can also use with the controller inside it, where its ray would miss it.</summary>
     public interface ITouchable : IPointerTarget { }
 
+    /// <summary>A target that looks different depending on where you point at it. HoverAt comes every frame.</summary>
+    public interface IHoverPoint : IPointerTarget { void HoverAt(RaycastHit hit); }
+
     /// <summary>
     /// Something the grip can hold. Every hold starts with Grip and ends with GripRelease. In between,
     /// GripMove comes every frame, and GripFull each time the grip is squeezed all the way. While
@@ -151,6 +154,7 @@ namespace Enso.UnityApp
                     Hovered = target;
                     Hovered?.Hover(true);
                 }
+                if (target is IHoverPoint spot) spot.HoverAt(hit);
                 if (down && target != null)
                 {
                     Active = target;

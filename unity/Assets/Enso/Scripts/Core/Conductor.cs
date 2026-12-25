@@ -143,9 +143,6 @@ namespace Enso
             }
         }
 
-        /// <summary>Play one generated note (or phrase/chord) on a voice right now.</summary>
-        public void PluckVoice(string voiceId) => ByHand(() => Prob.TriggerVoiceManual(voiceId));
-
         /// <summary>Play exactly this note (0 = C .. 11 = B) on a voice right now, in the voice's usual octave, whatever the key.</summary>
         public void PlayPitchClass(string voiceId, int pitchClass)
         {
@@ -153,14 +150,9 @@ namespace Enso
             if (v == null) return;
             // Same register as the scales: their roots sit between MIDI 48 (C3) and 59 (B3).
             int midi = 48 + Js.Mod(pitchClass, 12) + 12 * v.OctaveOffset;
-            // The key's own fifth could be a tritone, or belong to a neighboring note, so use a perfect one.
-            ByHand(() => Prob.PlayNote(voiceId, midi, 0.75f, 0f, v.Gain, 0f, midi + 7));
-        }
-
-        void ByHand(Action play)
-        {
             Synth.PlayingByHand = true;
-            try { play(); }
+            // The key's own fifth could be a tritone, or belong to a neighboring note, so use a perfect one.
+            try { Prob.PlayNote(voiceId, midi, 0.75f, 0f, v.Gain, 0f, midi + 7); }
             finally { Synth.PlayingByHand = false; }
         }
 
