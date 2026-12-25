@@ -12,7 +12,7 @@
 //   anything else     plain text
 //
 // Each line here starts a new line on the monolith. Long lines wrap by themselves,
-// at about 45 letters. An empty line leaves a gap.
+// at about 38 letters. An empty line leaves a gap.
 //
 // The three lines that start with @ stay still at the foot of the monolith:
 //   @playing          while the text is moving

@@ -32,8 +32,9 @@ green dome is always there. It pulses while the control panel is hidden, and glo
 usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the dome also shows in the real room. The app always starts with the panel out.
 
 **Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome works the same way: it pulses while the
-monolith is inside. The monolith stands behind the hatch and faces the middle of the room, and a short guide
-to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
+monolith is inside. The monolith arrives in a barrier of blue light, 4 m behind where you start and
+turned a little to one side, and leaves the same way. That takes about 5 seconds each way, and the dome doesn't
+respond meanwhile. A short guide to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
 The bumper also works on an orb or the control panel while you grip it. A belt that is switched off still shows
@@ -64,7 +65,7 @@ free if your hand strays too far above or below its ring.
 | Showing or hiding a sound orb's panel or a belt | One short knock |
 | Hiding the control panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
 | Bringing the control panel back | A knock, then a fine shimmer that fades |
-| The monolith coming out or going in | A knock, a rumble that grows with it, and a knock as it lands or the hatch shuts |
+| The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
 | Pushing the Re-space breaker back in | One short knock |
 | Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |

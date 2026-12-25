@@ -29,7 +29,7 @@ namespace Enso
         /// <summary>From the top of the text to its bottom, meters.</summary>
         public float Height { get; private set; }
 
-        const float TitleSize = 1.75f, HeadingSize = 1.35f, SmallSize = 0.8f;   // compared with plain text
+        const float TitleSize = 1.5f, HeadingSize = 1.35f, SmallSize = 0.8f;   // compared with plain text
         const float Leading = 1.28f, Gap = 0.55f, Indent = 0.9f;                // line height, empty line and bullet, in letter sizes
         const char Bullet = '\u2022';
 
