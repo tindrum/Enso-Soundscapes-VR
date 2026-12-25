@@ -2,14 +2,14 @@
 // Its sound plays from two sources placed either side of it (left and right
 // channels), so moving the orb moves the instrument. Pull the trigger on its core
 // to play its usual sound, or on the halo around it to play one note: the halo is
-// a clock face laid out as the circle of fifths, with C at 12. Hold and drag to
-// move it, and use the volume slider and Mute button under it.
+// a clock face laid out as the circle of fifths, with C at 12. Grip the core
+// or the card to move it, and use the volume slider and Mute button under it.
 using Enso.Audio;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public sealed class VoiceOrb : MonoBehaviour
+    public sealed class VoiceOrb : MonoBehaviour, IPointerTarget
     {
         public string VoiceId;
         public Color Color;
@@ -20,7 +20,7 @@ namespace Enso.UnityApp
         Conductor conductor;
         AudioSource srcL, srcR;
         Transform core, glow, haloHit, ui;
-        bool playedOnPress;
+        Collider coreHit, haloBox;
         Material coreMat, glowMat;
         TextMesh noteLabel;
         float level, pulse;
@@ -59,8 +59,9 @@ namespace Enso.UnityApp
             core = sphere.transform;
             // Its collider is what you point at. Naming the type here matters: a build leaves out parts of
             // Unity that no script mentions, and CreatePrimitive then makes a sphere without a collider.
-            if (!sphere.TryGetComponent(out SphereCollider coreHit)) coreHit = sphere.AddComponent<SphereCollider>();
-            coreHit.radius = 0.5f;
+            if (!sphere.TryGetComponent(out SphereCollider ball)) ball = sphere.AddComponent<SphereCollider>();
+            ball.radius = 0.5f;
+            coreHit = ball;
 
             var halo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             halo.name = "Glow";
@@ -74,24 +75,13 @@ namespace Enso.UnityApp
             haloHit = new GameObject("Halo Hit").transform;
             haloHit.SetParent(transform, false);
             haloHit.localPosition = new Vector3(0, 0, 0.02f);
-            var haloBox = haloHit.gameObject.AddComponent<BoxCollider>();
-            haloBox.size = new Vector3(1, 1, 0.01f);
+            var box = haloHit.gameObject.AddComponent<BoxCollider>();
+            box.size = new Vector3(1, 1, 0.01f);
+            haloBox = box;
 
             Grab = gameObject.AddComponent<Grabbable>();
             Grab.HoldStill = true;
-            Grab.OnPress = hit =>
-            {
-                playedOnPress = true;
-                if (hit.collider == coreHit) conductor.PluckVoice(VoiceId);
-                else if (hit.collider == haloBox)
-                {
-                    Vector3 at = haloHit.InverseTransformPoint(hit.point);
-                    conductor.PlayPitchClass(VoiceId, Theory.ClockPitchClass(at.x, at.y));
-                }
-                else playedOnPress = false; // the card: hold it to move the orb, tap it to play
-            };
-            Grab.OnTap = () => { if (!playedOnPress) conductor.PluckVoice(VoiceId); };
-            Grab.OnHoverChanged = on => hover = on;
+            Grab.Handle = hit => hit.collider != haloBox;
 
             // Label and controls on a small card under the orb.
             ui = new GameObject("Card").transform;
@@ -124,6 +114,23 @@ namespace Enso.UnityApp
             noteLabel.text = Theory.MidiToNoteName(midi);
             pulse = 1f;
         }
+
+        // ---------------- the trigger ----------------
+
+        public void Hover(bool on) => hover = on;
+
+        public void Press(Pointer p, RaycastHit hit)
+        {
+            if (hit.collider == coreHit) conductor.PluckVoice(VoiceId);
+            else if (hit.collider == haloBox)
+            {
+                Vector3 at = haloHit.InverseTransformPoint(hit.point);
+                conductor.PlayPitchClass(VoiceId, Theory.ClockPitchClass(at.x, at.y));
+            }
+        }
+
+        public void Drag(Pointer p) { }
+        public void Release(Pointer p) { }
 
         public void StartAudio(double dspTime)
         {

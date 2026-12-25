@@ -28,12 +28,11 @@ namespace Enso.UnityApp
         void Build()
         {
             var t = transform;
-            Ui3D.Quad(t, "Background", new Vector2(W, H), Ui3D.PanelColor, new Vector3(0, 0, 0.004f), false);
+            Ui3D.Quad(t, "Background", new Vector2(W, H), Ui3D.PanelColor, new Vector3(0, 0, 0.016f), true);
 
-            // Header = grab handle
-            Ui3D.Quad(t, "Header", new Vector2(W, 0.07f), Ui3D.HeaderColor, new Vector3(0, H / 2 - 0.035f, 0), true);
+            Ui3D.Quad(t, "Header", new Vector2(W, 0.07f), Ui3D.HeaderColor, new Vector3(0, H / 2 - 0.035f, 0), false);
             Ui3D.Text(t, "Enso Soundscapes", 0.034f, Ui3D.TextColor, new Vector3(-W / 2 + 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleLeft);
-            Ui3D.Text(t, "drag here to move", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
+            Ui3D.Text(t, "grip to move", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
             Grab = gameObject.AddComponent<Grabbable>();
 
             float y = H / 2 - 0.13f;
