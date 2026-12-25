@@ -9,6 +9,9 @@ using UnityEngine.XR;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
+// The Input System has its own InputDevice and CommonUsages; this file means the XR ones.
+using CommonUsages = UnityEngine.XR.CommonUsages;
+using InputDevice = UnityEngine.XR.InputDevice;
 
 namespace Enso.UnityApp
 {
