@@ -113,6 +113,14 @@ namespace Enso
 
         public void Grab(int i) { Orbs[i].Held = Orbs[i].Whole = true; Orbs[i].Target = Orbs[i].X; strayed = null; }
         public void Drag(int i, double loops) => Orbs[i].Target += loops;
+        /// <summary>Steers a held orb. Unlike Drag, pushing against the orb ahead doesn't build up a lead for it to catch up with.</summary>
+        public void Drive(int i, double loops)
+        {
+            var o = Orbs[i];
+            if (loops > 0 && o.Target > o.X + 0.02) return;
+            if (loops < 0 && o.Target < o.X - 0.02) return;
+            o.Target += loops;
+        }
         public void Release(int i) => Orbs[i].Held = false;
 
         public void Rolled(bool played) { Rolls++; LastRollPlayed = played; }

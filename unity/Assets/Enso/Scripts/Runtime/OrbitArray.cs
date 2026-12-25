@@ -58,6 +58,8 @@ namespace Enso.UnityApp
         public float Tail;
         /// <summary>How much of the belt around it shows.</summary>
         public float Belt;
+        /// <summary>Set by hand to show or hide the belt. Null leaves it to come and go by itself.</summary>
+        public bool? BeltSwitch;
         public bool Hovered;
         /// <summary>How close the hand is to losing its grip, 0 to 1.</summary>
         public float Strain;
@@ -117,6 +119,13 @@ namespace Enso.UnityApp
 
         /// <summary>Clockwise from straight ahead, in degrees: the opposite of PointAt.</summary>
         public static float AngleOf(Vector3 p) => Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg;
+
+        /// <summary>How much of a push goes clockwise along a ring at this angle: 1 = all of it, -1 = straight against.</summary>
+        public static float Along(Vector3 push, float degrees)
+        {
+            float a = degrees * Mathf.Deg2Rad;
+            return push.x * Mathf.Cos(a) - push.z * Mathf.Sin(a);
+        }
 
         /// <summary>
         /// Where a ray meets the upright wall through a ring. Of two such places, the one nearer to where
@@ -200,6 +209,8 @@ namespace Enso.UnityApp
             v.Tail = Mathf.MoveTowards(v.Tail, orb.Held || orb.Waiting ? 0f : 1f, dt * 2f);
             // The belt shows once another planet is within two gaps, or when you are about to lose your grip.
             float belt = orb.Held ? Mathf.Max(Mathf.InverseLerp(2f, 1.1f, (float)(orbit.Nearest(k) / orbit.Gap)), Mathf.InverseLerp(0.4f, 0.8f, v.Strain)) : 0f;
+            if (!orb.Held && v.BeltSwitch == false) v.BeltSwitch = null; // hiding it lasts for one hold
+            if (v.BeltSwitch.HasValue) belt = v.BeltSwitch.Value ? 1f : 0f;
             v.Belt = Mathf.MoveTowards(v.Belt, belt, dt * 2.5f);
         }
 
@@ -288,7 +299,8 @@ namespace Enso.UnityApp
         TempoOrb[] orbs;
         MeshRenderer[] balls; // one for each of the orbs, or empty if the surface's shader is missing
         Material[] ballMats;
-        readonly OrbitBelt[] belts = new OrbitBelt[4]; // one per hand, and spares to finish fading out
+        readonly List<OrbitBelt> belts = new List<OrbitBelt>(); // made when first needed
+        Mesh beltMesh;
         readonly List<Object> owned = new List<Object>();
 
         public static OrbitArray Create(Transform parent, Conductor conductor)
@@ -325,10 +337,8 @@ namespace Enso.UnityApp
             for (int i = 0; i < orbs.Length; i++)
                 orbs[i] = TempoOrb.Create(transform, model.Rings[i / OrbitModel.MaxPlanets], i % OrbitModel.MaxPlanets);
             BuildBalls();
-            var beltMesh = OrbitBelt.BuildMesh();
+            beltMesh = OrbitBelt.BuildMesh();
             owned.Add(beltMesh);
-            for (int i = 0; i < belts.Length; i++)
-                belts[i] = new OrbitBelt(Shape("Belt", beltMesh, Color.white, 1, out var beltMat), beltMat);
 
             var go = new GameObject("Planets");
             go.transform.SetParent(transform, false);
@@ -445,12 +455,13 @@ namespace Enso.UnityApp
             foreach (var o in orbs)
             {
                 float alpha = o.Ring.Views[o.Index].Belt * o.Ring.Shown;
-                if (alpha <= 0f || o.Index >= o.Ring.Voice.Orbit.Count || o.Ring.Muted || used == belts.Length) continue;
+                if (alpha <= 0f || o.Index >= o.Ring.Voice.Orbit.Count || o.Ring.Muted) continue;
+                if (used == belts.Count) belts.Add(new OrbitBelt(Shape("Belt", beltMesh, Color.white, 3, out var mat), mat));
                 // Reaches to where the next planet's edge stops.
                 float width = OrbitModel.PlanetSize(o.Ring) * (OrbitModel.BeltGap - 0.6f);
                 belts[used++].Show(OrbitModel.PointAt(OrbitModel.StartAngle + o.Ring.PastDegrees(o.Index), o.Ring.Radius), width, o.GripHeight, o.Ring.Color, alpha);
             }
-            for (; used < belts.Length; used++) belts[used].Hide();
+            for (; used < belts.Count; used++) belts[used].Hide();
         }
 
         // ---------------- shapes ----------------
