@@ -17,6 +17,11 @@ are gone; each track keeps its own sound settings.
   you as the room.
   - Tap an orb to play a note on it. Grab it to move it.
   - Under each orb: volume slider and Mute.
+- **Orbits on the floor**: each instrument has a planet in its color. One lap is
+  one loop of that instrument. When the planet reaches the start line straight
+  ahead of where you began, the app rolls dice: a wide colored ripple means the
+  instrument plays, a small gray one means it rests until the next lap. Bigger
+  planets are more likely to play.
 - **Moving things**: point and hold the trigger on a panel header or orb, then
   move. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it.
@@ -99,7 +104,7 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (voice cycles and dice rolls), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitFloor`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
 | `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Tools` | Scripts that regenerate `EnsoData.cs` from the web version's JavaScript. |

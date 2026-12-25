@@ -59,6 +59,7 @@ namespace Enso.UnityApp
                 orbs.Add(orb);
             }
             room = EnsoAudio.RoomChannel(world, Synth);
+            OrbitFloor.Create(world, Conductor, RingRadius - 0.2f); // just inside the instrument ring
 
             panel = ControlPanel.Create(world, Conductor);
             panel.Grab.OnMoved = SaveLayout;
