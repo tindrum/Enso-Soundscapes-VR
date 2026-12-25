@@ -86,6 +86,13 @@ namespace Enso.UnityApp
             return m;
         }
 
+        /// <summary>The pearly haze around a sound orb (see PearlHalo.shader).</summary>
+        public static Material PearlHalo()
+        {
+            var template = Resources.Load<Material>("EnsoMaterials/EnsoHalo");
+            return template != null ? new Material(template) : new Material(Shader.Find("Enso/Pearl Halo"));
+        }
+
         public static void SetColor(Material m, Color c)
         {
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);

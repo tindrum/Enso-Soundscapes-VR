@@ -15,11 +15,14 @@ are gone; each track keeps its own sound settings.
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
-  - Pull the trigger on an orb's core to play its usual sound.
-  - Pull it on the halo around the core to play one note in that instrument's
-    sound. The halo is a clock face laid out as the circle of fifths: C at 12,
+  - Pull the trigger on the halo around an orb's core to play one note in that
+    instrument's sound. The halo is a clock face laid out as the circle of fifths: C at 12,
     then G, D, A (3 o'clock), E, B, F# (6), Db, Ab, Eb (9), Bb, F.
+    **Notes** on the orb's card limits it to the current key: its notes in the same
+    order, in equal slices, starting with the key's tonic at 12.
+  - The core is silent and just flashes when you pull the trigger on it.
   - Grip an orb's core, or the card under it, to move it.
+  - Squeeze the grip fully to hide or show the card. **Reset layout** shows them all.
   - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits around you**, at waist height: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that

@@ -26,14 +26,25 @@ namespace Enso
         public static float MidiToFreq(float midi) => 440f * (float)Math.Pow(2.0, (midi - 69f) / 12.0);
 
         /// <summary>
-        /// The note (0 = C .. 11 = B) at a position on a clock face laid out as the circle of fifths:
-        /// C at 12 o'clock, then G, D, A (3 o'clock), E, B, F# (6), Db, Ab, Eb (9), Bb, F.
+        /// Notes laid out round a clock face as the circle of fifths, clockwise from 12 o'clock (0 = C .. 11 = B).
+        /// All twelve start at C: C, G, D, A (3 o'clock), E, B, F# (6), Db, Ab, Eb (9), Bb, F.
+        /// Given a scale, only its notes, starting at its tonic.
         /// </summary>
-        public static int ClockPitchClass(float right, float up)
+        public static int[] ClockNotes(ScaleDef inKey = null)
         {
-            int hour = (int)Math.Round(Math.Atan2(right, up) * 6 / Math.PI);
-            return Js.Mod(hour * 7, 12);
+            var notes = new List<int>();
+            for (int i = 0; i < 12; i++)
+            {
+                int fromTonic = i * 7 % 12;
+                if (inKey == null) notes.Add(fromTonic);
+                else if (Array.IndexOf(inKey.Intervals, fromTonic) >= 0) notes.Add(Js.Mod(inKey.RootMidi + fromTonic, 12));
+            }
+            return notes.ToArray();
         }
+
+        /// <summary>Which of a clock face's equal regions a position is in, the first one centered on 12 o'clock.</summary>
+        public static int ClockRegion(float right, float up, int count) =>
+            Js.Mod((int)Math.Round(Math.Atan2(right, up) * count / (2 * Math.PI)), count);
 
         /// <summary>The seven church modes offered by the key/mode picker.</summary>
         public static readonly string[] ModeNames = { "Ionian (Major)", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian (Minor)", "Locrian" };
