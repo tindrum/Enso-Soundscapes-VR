@@ -1,10 +1,10 @@
-// Enso Soundscapes (Unity port) — the monolith: black, with just enough sheen from the moon's
-// lights and along its edges to show its shape. Monolith.cs moves it.
+// Enso Soundscapes (Unity port) — the solid monolith. Its look is in Monolith.cginc, shared
+// with the barrier that brings it (EnsoMonolithBarrier.shader).
 Shader "Enso/Monolith"
 {
     Properties
     {
-        _Size ("Width, height and depth, meters", Vector) = (1, 2.25, 0.25, 0)
+        _Size ("Width, height and depth, meters", Vector) = (1.46, 3.28, 0.36, 0)
     }
     SubShader
     {
@@ -16,9 +16,7 @@ Shader "Enso/Monolith"
             #pragma fragment frag
             #pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON
             #include "UnityCG.cginc"
-
-            float4 _Size;
-            float4 _MoonSunDir, _MoonMagentaDir, _MoonCyanDir, _MoonSunColor; // see MoonLight.cginc
+            #include "Monolith.cginc"
 
             struct appdata
             {
@@ -49,27 +47,9 @@ Shader "Enso/Monolith"
                 return o;
             }
 
-            float Glint(float3 n, float3 v, float3 toward)
-            {
-                return pow(saturate(dot(n, normalize(v + toward))), 60);
-            }
-
             float4 frag(v2f i) : SV_Target
             {
-                float3 n = normalize(i.normal), v = normalize(i.view);
-                float3 c = float3(0.0015, 0.0016, 0.002);
-                c += saturate(dot(n, _MoonSunDir.xyz)) * _MoonSunColor.rgb * 0.005;
-                c += Glint(n, v, _MoonSunDir.xyz) * float3(0.05, 0.047, 0.04);
-                c += Glint(n, v, _MoonMagentaDir.xyz) * float3(0.02, 0.002, 0.02);
-                c += Glint(n, v, _MoonCyanDir.xyz) * float3(0.002, 0.02, 0.02);
-                float grazing = 1 - saturate(dot(n, v));
-                c += grazing * grazing * grazing * grazing * grazing * float3(0.05, 0.055, 0.07);
-                // How far this spot is from the nearest edge. On a face, one of the three distances is 0.
-                float3 d = _Size.xyz * 0.5 - abs(i.place);
-                float edge = max(min(d.x, d.y), min(max(d.x, d.y), d.z));
-                float width = max(0.003, fwidth(edge));
-                c += saturate(1 - edge / width) * float3(0.05, 0.055, 0.065);
-                return float4(c, 1);
+                return float4(MonolithColor(i.place, normalize(i.normal), normalize(i.view)), 1);
             }
             ENDCG
         }

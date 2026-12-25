@@ -90,8 +90,9 @@ the mouse and keyboard.
   from straight overhead, so that they stay round and near their orbs. North on the plan is straight ahead of where
   you start, marked by Hatch 12. The base is a Blender model; see *Editing Moonbase Alpha* below.
 
-- **The monolith** comes out of Hatch 6, behind where you start, with a guide to the app scrolling up it. It is
-  1 × 2.25 × 0.25 m, the 1 : 4 : 9 of the novel *2001*. See *Editing the guide on the monolith* below.
+- **The monolith** arrives beyond Hatch 6, behind where you start, with a guide to the app scrolling up it. It is
+  3.28 m tall like the film's, and 1 : 4 : 9 like the novel's. It comes and goes in a blue barrier, one square to a unit.
+  Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
 
 ## Editing the guide on the monolith
 
