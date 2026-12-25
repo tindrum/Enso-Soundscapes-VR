@@ -17,6 +17,9 @@ namespace Enso.UnityApp
         void Release(Pointer p);
     }
 
+    /// <summary>A target you can also use with the controller inside it, where its ray would miss it.</summary>
+    public interface ITouchable : IPointerTarget { }
+
     /// <summary>One ray: a controller, or the mouse in the desktop preview.</summary>
     public sealed class Pointer
     {
@@ -26,11 +29,13 @@ namespace Enso.UnityApp
         public bool StickFree;        // the stick has been let go since the trigger was last held, so it may move you
         public bool Aiming;           // showing a warp arc instead of the ray
         public float WheelDelta;      // mouse wheel in the desktop preview
+        public float Rumble;          // set by the thing being held, every frame it should be felt: 0..1
         public bool Pressed;
         public IPointerTarget Hovered, Active;
         public bool HasHit;
         public Vector3 HitPoint;
         bool wasPressed;
+        static readonly Collider[] touching = new Collider[8];
 
         LineRenderer line;
         Transform cursor;
@@ -61,8 +66,25 @@ namespace Enso.UnityApp
             if (cursor.gameObject.activeSelf != on) cursor.gameObject.SetActive(on);
         }
 
+        /// <summary>The touchable thing that the controller is inside, as a hit at no distance.</summary>
+        bool Touch(out RaycastHit hit)
+        {
+            int n = Physics.OverlapSphereNonAlloc(Origin, 0.02f, touching, ~0, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < n; i++)
+                if (touching[i].GetComponentInParent<IPointerTarget>() is ITouchable &&
+                    touching[i].Raycast(new Ray(Origin - Direction * 5f, Direction), out hit, 6f))
+                {
+                    hit.distance = 0;
+                    hit.point = Origin;
+                    return true;
+                }
+            hit = default;
+            return false;
+        }
+
         public void Update(float maxDistance = 25f)
         {
+            Rumble = 0;
             bool down = Pressed && !wasPressed;
             if (Active != null)
             {
@@ -71,7 +93,7 @@ namespace Enso.UnityApp
             }
 
             IPointerTarget target = null;
-            HasHit = Physics.Raycast(Origin, Direction, out RaycastHit hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
+            HasHit = Touch(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
             if (HasHit)
             {
                 HitPoint = hit.point;

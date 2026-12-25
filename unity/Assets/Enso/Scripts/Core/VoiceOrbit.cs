@@ -1,0 +1,174 @@
+// Enso Soundscapes (Unity port) — one instrument's timing, as orbs going round a
+// ring. Each time an orb reaches the start line, the instrument rolls its dice.
+// Left alone, the orbs are evenly spaced and one arrives per loop, exactly like
+// the web version's phase counter. You can also hold an orb back or push it on
+// by hand, which really does delay or advance the notes it brings.
+//
+// Positions are measured in loops: an orb moves 1 every loop, and a whole turn
+// of the ring is Count. They keep counting up, so orbs never change order.
+using System;
+
+namespace Enso
+{
+    public sealed class VoiceOrbit
+    {
+        public sealed class Orb
+        {
+            internal double X, Target;
+            internal long NextLine;
+            public bool Held { get; internal set; }
+            /// <summary>Slowed or stopped by the belt around a held orb farther along.</summary>
+            public bool Waiting { get; internal set; }
+            /// <summary>Stays in one piece after the start line, because a hand has it or had it there.</summary>
+            public bool Whole { get; internal set; }
+        }
+
+        /// <summary>How far back past the line an orb must go before it can sound again there, so a trembling hand doesn't repeat it.</summary>
+        const double Rearm = 0.04;
+        /// <summary>The belt starts slowing an approaching orb this many gaps before stopping it.</summary>
+        const double SoftEdge = 0.6;
+        /// <summary>How fast the belt pushes back orbs that were already inside it, in gaps per second.</summary>
+        const double PushBack = 2;
+
+        /// <summary>From the front backward: Orbs[1] follows Orbs[0], and Orbs[0] follows the last one.</summary>
+        public Orb[] Orbs { get; private set; } = Array.Empty<Orb>();
+        public int Count => Orbs.Length;
+        /// <summary>The closest that the belt lets another orb come to a held one, in loops.</summary>
+        public double Gap = 0.2;
+        /// <summary>Loops traveled by an orb that nothing held up.</summary>
+        public double Travel { get; private set; }
+        /// <summary>How often an orb has rolled the dice at the start line, and whether the latest one played.</summary>
+        public int Rolls { get; private set; }
+        public bool LastRollPlayed { get; private set; }
+
+        public VoiceOrbit(double phase) => Spread(1, 1 - phase);
+
+        /// <summary>Changes how many orbs share the ring. Spaces them evenly; the next one arrives when it would have.</summary>
+        public void SetCount(int count) { if (count != Count) Spread(count, LoopsToNext()); }
+
+        /// <summary>Undoes any holding and dragging.</summary>
+        public void SpreadEvenly() => Spread(Count, LoopsToNext());
+
+        double LoopsToNext()
+        {
+            double wait = 1;
+            foreach (var o in Orbs) wait = Math.Min(wait, o.NextLine * Count - o.X);
+            return Math.Max(0, wait);
+        }
+
+        void Spread(int count, double wait)
+        {
+            var orbs = new Orb[count];
+            for (int i = 0; i < count; i++) orbs[i] = new Orb { X = count - wait - i, NextLine = 1 };
+            Orbs = orbs;
+        }
+
+        /// <summary>Loops since this orb was last at the start line: 0 up to Count.</summary>
+        public double Past(int i)
+        {
+            double past = Orbs[i].X % Count;
+            return past < 0 ? past + Count : past;
+        }
+
+        /// <summary>Loops from this orb to the nearest other one, ahead or behind.</summary>
+        public double Nearest(int i) => Math.Min(Spacing(i + 1), Spacing(i + Count));
+
+        public void Grab(int i) { Orbs[i].Held = Orbs[i].Whole = true; Orbs[i].Target = Orbs[i].X; }
+        public void Drag(int i, double loops) => Orbs[i].Target += loops;
+        public void Release(int i) => Orbs[i].Held = false;
+
+        public void Rolled(bool played) { Rolls++; LastRollPlayed = played; }
+
+        // Orbs counted on past the last one: At(i + Count) is orb i again, one turn behind itself.
+        double At(int j) => Orbs[j % Count].X - (double)(j / Count) * Count;
+        void Put(int j, double x) => Orbs[j % Count].X = x + (double)(j / Count) * Count;
+        double Spacing(int j) => At(j - 1) - At(j);
+
+        /// <summary>The first held orb behind orb h. That is h itself, a turn behind, when it's the only one.</summary>
+        int NextHeld(int h)
+        {
+            int j = h + 1;
+            while (!Orbs[j % Count].Held) j++;
+            return j;
+        }
+
+        /// <summary>Moves every orb on by this many loops, apart from held and waiting ones. Returns how many reached the start line.</summary>
+        public int Advance(double loops, double seconds)
+        {
+            Travel += loops;
+            bool anyHeld = false;
+            foreach (var o in Orbs) { anyHeld |= o.Held; o.Waiting = false; }
+            if (anyHeld)
+            {
+                for (int h = 0; h < Count; h++) if (Orbs[h].Held) FollowHand(h);
+                for (int h = 0; h < Count; h++) if (Orbs[h].Held) MoveFollowers(h, loops, seconds);
+            }
+            else foreach (var o in Orbs) o.X += loops;
+
+            int arrived = 0;
+            foreach (var o in Orbs)
+            {
+                while (o.X < (o.NextLine - 1) * Count - Rearm) o.NextLine--;
+                while (o.X >= o.NextLine * Count) { o.NextLine++; o.Whole = o.Held; arrived++; }
+            }
+            return arrived;
+        }
+
+        /// <summary>Takes a held orb where the hand wants it: up to the orb ahead, or back, pushing the ones behind.</summary>
+        void FollowHand(int h)
+        {
+            int end = NextHeld(h);
+            double forward = Math.Max(0, Spacing(h + Count) - Gap), back = double.MaxValue;
+            if (end < h + Count) // another hand holds an orb behind, and that one won't budge
+            {
+                back = 0;
+                for (int j = h + 1; j <= end; j++) back += Math.Max(0, Spacing(j) - Gap);
+            }
+            double aheadWas = At(h), ahead = aheadWas + Math.Max(-back, Math.Min(forward, Orbs[h].Target - aheadWas));
+            Put(h, ahead);
+            for (int j = h + 1; j < end; j++)
+            {
+                double x = At(j), limit = ahead - Math.Min(Gap, aheadWas - x);
+                if (x <= limit) break;
+                Put(j, limit);
+                aheadWas = x;
+                ahead = limit;
+            }
+        }
+
+        /// <summary>Moves the orbs behind a held one, which queue up at the belt.</summary>
+        void MoveFollowers(int h, double loops, double seconds)
+        {
+            int end = NextHeld(h);
+            double aheadWas = At(h), ahead = aheadWas;
+            bool queue = true;
+            for (int j = h + 1; j < end; j++)
+            {
+                double x = At(j), spacing = aheadWas - x, next = x + loops;
+                if (queue)
+                {
+                    double slow = (spacing - Gap) / (SoftEdge * Gap);
+                    queue = slow < 1;
+                    if (queue)
+                    {
+                        next = x + loops * Math.Max(0, slow);
+                        double limit = ahead - Math.Min(Gap, spacing + PushBack * Gap * seconds);
+                        if (next > limit) next = Math.Max(limit, Math.Min(x, BackStop(j, end)));
+                        Orbs[j % Count].Waiting = true;
+                    }
+                }
+                Put(j, next);
+                aheadWas = x;
+                ahead = next;
+            }
+        }
+
+        /// <summary>As far back as orb j can be pushed before the ones behind it are squeezed against the next held orb.</summary>
+        double BackStop(int j, int end)
+        {
+            double stop = At(end);
+            for (int k = j + 1; k <= end; k++) stop += Math.Min(Gap, Spacing(k));
+            return stop;
+        }
+    }
+}

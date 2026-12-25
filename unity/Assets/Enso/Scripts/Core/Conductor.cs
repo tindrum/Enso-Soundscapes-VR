@@ -196,9 +196,8 @@ namespace Enso
             if (dt <= 0) return;
             dt = Math.Min(dt, 0.25f);
             Timers.Advance(dt);
-            if (!Prob.IsRunning) return;
             Prob.Tick(dt);
-            Cycler.Tick(dt);
+            if (Prob.IsRunning) Cycler.Tick(dt);
         }
     }
 }
