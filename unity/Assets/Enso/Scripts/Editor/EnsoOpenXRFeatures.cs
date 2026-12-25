@@ -1,5 +1,7 @@
-// Enso Soundscapes (Unity port) — keeps the two OpenXR features that the controller
-// models need switched on, for PC and Android, so there is nothing to tick by hand.
+// Enso Soundscapes (Unity port) — keeps the OpenXR features that Enso needs from Valve's
+// package switched on, for PC and Android, so there is nothing to tick by hand: two for
+// the controller models, and the Steam Frame's own controller profile. Without that profile
+// the headset poses as Oculus Touch controllers, which have no bumpers.
 using UnityEditor;
 using UnityEditor.XR.OpenXR.Features;
 using UnityEngine;
@@ -9,7 +11,7 @@ namespace Enso.EditorTools
 {
     public static class EnsoOpenXRFeatures
     {
-        static readonly string[] Needed = { ValveOpenXRDisplayTimeFeature.featureId, ValveOpenXRRenderModelFeature.featureId };
+        static readonly string[] Needed = { ValveOpenXRDisplayTimeFeature.featureId, ValveOpenXRRenderModelFeature.featureId, SteamFrameControllerProfile.featureId };
 
         [InitializeOnLoadMethod]
         static void OnLoad() => EditorApplication.delayCall += Enable; // the settings can't be read until Unity has finished loading
@@ -32,7 +34,7 @@ namespace Enso.EditorTools
                     feature.enabled = true;
                     EditorUtility.SetDirty(feature);
                     AssetDatabase.SaveAssetIfDirty(feature);
-                    Debug.Log("[Enso] Switched on " + feature.name + ", for the controller models.");
+                    Debug.Log("[Enso] Switched on " + feature.name + ".");
                 }
             }
         }

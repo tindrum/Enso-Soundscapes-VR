@@ -4,14 +4,14 @@
 // around its core to play one note. The halo is a clock face laid out as the circle
 // of fifths: all twelve notes with C at 12, or only the notes in the current key with
 // its tonic at 12, as set on the card under the orb. The core itself is silent and just
-// flashes. Grip the core or the card to move the orb, or squeeze it
-// quickly to show or hide the card.
+// flashes. Grip the core or the card to move the orb.
+// Press the bumper anywhere on the orb to show or hide the card.
 using Enso.Audio;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public sealed class VoiceOrb : MonoBehaviour, IHoverPoint
+    public sealed class VoiceOrb : MonoBehaviour, IHoverPoint, ISwitchable
     {
         public string VoiceId;
         public Color Color;
@@ -85,9 +85,7 @@ namespace Enso.UnityApp
             haloBox = box;
 
             Grab = gameObject.AddComponent<Grabbable>();
-            Grab.HoldStill = true;
             Grab.Handle = hit => hit.collider != haloBox;
-            Grab.OnAction = () => CardShown = !CardShown;
             inKeyOnly = PlayerPrefs.GetInt(InKeyPref, 0) != 0;
             LayOutNotes();
 
@@ -158,6 +156,17 @@ namespace Enso.UnityApp
             if (voiceId != VoiceId) return;
             noteLabel.text = Theory.MidiToNoteName(midi);
             pulse = 1f;
+        }
+
+        // ---------------- the bumper ----------------
+
+        const float SwitchRumble = 0.6f;
+
+        public void Switch(Pointer p)
+        {
+            if (Grab.Marker.Hiding) return; // the orb is under the ground, and only its circle can be seen
+            CardShown = !CardShown;
+            p.Rumble = SwitchRumble;
         }
 
         // ---------------- the trigger ----------------

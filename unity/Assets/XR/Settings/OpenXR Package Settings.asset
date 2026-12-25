@@ -184,7 +184,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4075384ac7e6264886a63ca34890d36, type: 3}
   m_Name: SteamFrameControllerProfile Standalone
   m_EditorClassIdentifier: Valve.OpenXR.Utils::Valve.OpenXR.Utils.SteamFrameControllerProfile
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Steam Frame Controller Profile
   version: 0.0.4
   featureIdInternal: com.valvesoftware.openxr.utils.frame_controller
@@ -1251,7 +1251,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4075384ac7e6264886a63ca34890d36, type: 3}
   m_Name: SteamFrameControllerProfile Android
   m_EditorClassIdentifier: Valve.OpenXR.Utils::Valve.OpenXR.Utils.SteamFrameControllerProfile
-  m_enabled: 0
+  m_enabled: 1
   nameUi: Steam Frame Controller Profile
   version: 0.0.4
   featureIdInternal: com.valvesoftware.openxr.utils.frame_controller

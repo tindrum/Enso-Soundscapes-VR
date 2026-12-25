@@ -5,29 +5,33 @@
 > `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs` and `ControlPanel.cs`, under
 > `Assets/Enso/Scripts/Runtime`.
 
-Both controllers work the same way. Point with the ray, then use the trigger to
-work controls and play notes, and the grip to hold and move things.
+Both controllers work the same way. Point with the ray, then use one of three
+controls. Each has one job:
 
-## Trigger and grip
+- **Trigger:** press buttons, slide sliders and play notes. It never moves anything.
+- **Grip:** move things. It does nothing else.
+- **Bumper** (above the trigger): show or hide an orb's panel or belt. It never moves anything.
 
-| Point at | Trigger | Grip and hold | Second grip action |
+## Trigger, grip and bumper
+
+| Point at | Trigger | Grip and hold | Bumper |
 |---|---|---|---|
-| Buttons and sliders | Press or slide | Move the panel they are on | On a sound orb's panel, hide it |
-| Control panel | – | Move it | – |
+| Control panel | Its buttons and sliders | Move it | – |
 | Sound orb: core | Flash, no sound | Move the orb | Show or hide its panel |
-| Sound orb: halo | Play that note | – | – |
+| Sound orb: halo | Play that note | – | Show or hide its panel |
 | Sound orb: panel | Its buttons and slider | Move the orb | Hide the panel |
+| Tempo orb | – | Hold it and drag it along its ring | Show or hide its belt |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
-| Tempo orb | Hold and drag | Hold and drag | Show or hide its belt |
 
-**The second grip action** works in two ways. Keep your hand still for both:
+The bumper also works on an orb while you grip it.
 
-- **Quick squeeze:** squeeze the grip and release it within about a third of a second.
-- **Hard squeeze:** hold lightly for about half a second, then squeeze hard. This needs
-  a controller that senses how hard you squeeze. The bottom of the control panel shows
-  what yours reports, from 0 to 1: light starts at 0.25 and hard at 0.9.
+**If your headset doesn't report bumpers,** the **A** or **X** button does the same
+job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.
+The bottom of the control panel shows what each controller reports: how hard the grip is
+squeezed, from 0 to 1 (it takes hold at 0.25), whether the bumper is pressed, and the
+controller's name.
 
-You can also reach into a tempo orb and hold it directly, without the ray. It slips
+You can also reach into a tempo orb and grip it directly, without the ray. It slips
 free if your hand strays too far above or below its ring.
 
 ## What you feel
@@ -35,7 +39,7 @@ free if your hand strays too far above or below its ring.
 | When | Rumble |
 |---|---|
 | Holding a tempo orb | Steady; stronger while its belt shows, strongest just before it slips free |
-| Showing or hiding a belt | One short knock |
+| Showing or hiding a panel or a belt | One short knock |
 | Touching a belt with an empty hand | Faint, uneven crackle |
 | Touching a tempo orb with an empty hand | Strong throb |
 
@@ -66,7 +70,7 @@ order in equal slices, with the key's tonic at 12.
 Choose the mode on the control panel. After you let go of something, let the
 thumbstick spring back to the middle before it moves you again.
 
-The face buttons, shoulder buttons and thumbstick clicks aren't used.
+The other buttons and the thumbstick clicks aren't used.
 
 ## Mouse and keyboard, in the Unity Editor
 
@@ -76,8 +80,8 @@ These work when you press Play without a headset.
 |---|---|
 | Move the mouse | Pointing the ray |
 | Left button | Trigger |
-| **G** or the middle button | Light grip |
-| **F** | Hard grip; tap it for a quick squeeze |
+| **G** or the middle button | Grip |
+| **F** | Bumper |
 | Mouse wheel while gripping | Push away or pull closer |
 | **Space**, **X**, **Q**, **E** | Thumbstick forward, back, left, right |
 | Right button and drag | Look around |

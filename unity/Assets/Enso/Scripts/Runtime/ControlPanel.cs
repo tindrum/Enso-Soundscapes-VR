@@ -13,7 +13,7 @@ namespace Enso.UnityApp
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
 
-        const float W = 0.84f, H = 0.81f;
+        const float W = 0.84f, H = 0.86f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -99,8 +99,8 @@ namespace Enso.UnityApp
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
                 () => "Real room", () => room.Set(true), () => room.On, 0.024f);
 
-            // For working out how the grip behaves on a headset: see Pointer.UpdateGrip.
-            gripText = Ui3D.Text(t, "", 0.024f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.07f, -0.004f));
+            // For working out what a headset's controllers report.
+            gripText = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.09f, -0.004f));
             status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
         }
 
@@ -140,7 +140,7 @@ namespace Enso.UnityApp
             }
             else s = conductor.IsPlaying ? "Playing " + conductor.ActivePreset.Name : "Press Play to start";
             status.text = s;
-            gripText.text = EnsoRig.Instance.GripReadout;
+            gripText.text = EnsoRig.Instance.ControllerReadout;
         }
     }
 }
