@@ -1,7 +1,8 @@
 // Enso Soundscapes (Unity port) — makes the orbs that go round the rings
 // something you can hold. Grip one to stop it, move along the ring to drag it
 // forward or back, or steer it with the thumbstick, and let go to set it off again
-// from there. Press the bumper on one to show or hide its belt.
+// from there. Press the bumper on one to show or hide its belt, and the trigger for a
+// menu to add or delete orbs, or space them evenly (OrbitMenu.cs).
 // Stray too far above or below its ring and it slips out of your grip. While
 // you hold one, a thin belt shaped like the Van Allen belts fades in to keep
 // the next orbs at a distance.
@@ -18,6 +19,10 @@ namespace Enso.UnityApp
         const float StickDeadzone = 0.15f;
         const float TouchDistance = 0.4f; // picked up closer than this, it follows your hand instead of the ray
 
+        const float MenuByHand = 0.15f; // opened closer than this, the menu follows your hand likewise
+
+        public OrbitMenu Menu;
+        public System.Action<TempoOrb, Pointer, bool> OpenMenu;
         public OrbitRing Ring;
         public int Index;
         public bool Hovered { get; private set; }
@@ -55,7 +60,7 @@ namespace Enso.UnityApp
         /// <summary>Call every frame. Orbs that can't be seen can't be held.</summary>
         public void Follow()
         {
-            bool exists = Index < Orbit.Count && !Ring.Muted && !Ring.Moving;
+            bool exists = Index < Orbit.Count && !Orbit.Orbs[Index].Leaving && !Ring.Muted && !Ring.Moving;
             if (Held && !(exists && Orbit.Orbs[Index].Held)) LetGo();
             bool on = exists && (Held || Ring.Views[Index].Alpha > 0.3f);
             if (ball.enabled != on) ball.enabled = on;
@@ -68,7 +73,8 @@ namespace Enso.UnityApp
 
         void OnDestroy() => LetGo();
 
-        void LetGo()
+        /// <summary>Slips out of the hand that holds it, if there is one.</summary>
+        public void LetGo()
         {
             if (holder == null) return;
             holder = null;
@@ -78,10 +84,10 @@ namespace Enso.UnityApp
 
         public void Hover(bool on) => Hovered = on;
 
-        // The trigger does nothing here: only the grip moves things.
-        public void Press(Pointer p, RaycastHit hit) { }
-        public void Drag(Pointer p) { }
-        public void Release(Pointer p) { }
+        // The trigger opens a menu, which then follows that pointer until the trigger is let go.
+        public void Press(Pointer p, RaycastHit hit) => OpenMenu(this, p, hit.distance < MenuByHand);
+        public void Drag(Pointer p) => Menu.DragBy(p);
+        public void Release(Pointer p) => Menu.LetGo(p);
 
         public bool CanGrip(RaycastHit hit) => !Held && ball.enabled;
 

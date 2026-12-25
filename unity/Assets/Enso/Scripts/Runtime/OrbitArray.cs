@@ -29,7 +29,7 @@ namespace Enso.UnityApp
         public bool Moving;
         public float Pulse;
         public int LastRolls;
-        public double BurstTravel;
+        public double BurstTurns; // how many times round an undisturbed planet had been by then
         public float BurstAge = float.MaxValue;
         public bool BurstPlayed;
         public Vector3[] SparkDirs;
@@ -46,7 +46,11 @@ namespace Enso.UnityApp
     /// <summary>How one planet looks right now. Everything eases, so nothing jumps when you drag it.</summary>
     public struct OrbView
     {
+        /// <summary>Which of the many surfaces it has. It keeps that for good, even when its number changes.</summary>
+        public int Seed;
         public float Alpha;
+        /// <summary>It is new, and still fading in.</summary>
+        public bool Forming;
         /// <summary>Width in meters and whitening, as last drawn.</summary>
         public float Size, Bright;
         /// <summary>Degrees the planet has turned around itself. It stops turning while it's held up.</summary>
@@ -103,7 +107,7 @@ namespace Enso.UnityApp
         /// belts can touch need different numbers, or else all their planets pass each other at the same moment.
         /// </summary>
         static readonly int[] PlanetsPerRing = { 3, 4, 5, 5, 6, 5 };
-        public const int MaxPlanets = 6;
+        public const int MaxPlanets = VoiceOrbit.Most;
         /// <summary>How close another planet may come to one you hold, center to center, in planet widths.</summary>
         public const float BeltGap = 4f;
 
@@ -116,11 +120,13 @@ namespace Enso.UnityApp
         const float GrowTo = 2.2f, GiantGrowTo = 1.5f;  // size on reaching the start line, times normal
         const float GiantSize = 0.2f;                   // planets wider than this are giants. They grow less, to stay clear of heads
         const float ReturnAngle = 30f, ReturnFade = 12f; // where a planet starts to fade back in, and over how far
+        const float FormSpeed = 2f;  // how much faster a new planet forms than one that returns
         const float SpinSpeed = 14f; // degrees per second
         const float RingFadeSeconds = 0.8f;
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
         const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
         const float BeltReleaseSeconds = 2.4f, BeltRegrowSeconds = 3f;
+        const float FoldSeconds = 0.3f, UnfoldSeconds = 0.8f;
         const float BeltFade = 0.4f, QuickBeltFade = 2.5f; // per second: by itself, and when you switch it or need it
         const float GlowInSeconds = 1.2f, GlowOutSeconds = 1.8f;
         public const int MaxMeetings = 12;
@@ -135,6 +141,10 @@ namespace Enso.UnityApp
         /// <summary>The belts that overlap now: the first MeetingCount of these.</summary>
         public readonly BeltMeeting[] Meetings = new BeltMeeting[MaxMeetings];
         public int MeetingCount { get; private set; }
+        /// <summary>Set to fold all belts into their planets, out of the way of the menu.</summary>
+        public bool FoldBelts;
+        /// <summary>How far they are folded away: 0 = not at all, 1 = gone.</summary>
+        public float Fold { get; private set; }
         /// <summary>Seconds since the start, for things that move by themselves.</summary>
         public float Clock { get; private set; }
         float[] glows; // for each pair of planets on different rings
@@ -153,6 +163,7 @@ namespace Enso.UnityApp
                     float y = 1f - 2f * (i + 0.5f) / Sparks, a = i * 2.4f + (float)rnd.NextDouble() * 0.8f, r = Mathf.Sqrt(1f - y * y);
                     ring.SparkDirs[i] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r) * (0.55f + 0.45f * (float)rnd.NextDouble());
                 }
+                for (int i = 0; i < MaxPlanets; i++) ring.Views[i].Seed = Rings.Count * MaxPlanets + i;
                 Rings.Add(ring);
                 bySpeed.Add(ring);
             }
@@ -207,6 +218,39 @@ namespace Enso.UnityApp
         public static float PlanetSize(OrbitRing r) => PlanetWidths[r.Rank];
         public static float BeltSize(OrbitRing r) => BeltSizes[r.Rank];
 
+        /// <summary>Adds a planet this far round from the start line, 0 up to 1. It forms like one that returns, but faster.</summary>
+        public static void Add(OrbitRing r, double turn)
+        {
+            if (r.Voice.Orbit.Count >= MaxPlanets) return;
+            int at = r.Voice.Orbit.Add(turn);
+            int seed = r.Views[MaxPlanets - 1].Seed;
+            System.Array.Copy(r.Views, at, r.Views, at + 1, MaxPlanets - 1 - at);
+            r.Views[at] = new OrbView { Seed = seed, Forming = true };
+        }
+
+        /// <summary>Brings back the usual number of planets. Added ones go first, and new ones come where there is most room.</summary>
+        public static void ResetCount(OrbitRing r)
+        {
+            var orbit = r.Voice.Orbit;
+            while (orbit.Staying > orbit.Usual) orbit.Leave(orbit.MostSpare());
+            for (int k = 0; k < orbit.Count && orbit.Staying < orbit.Usual; k++) // first any that are only just leaving
+            {
+                if (!orbit.Orbs[k].Leaving) continue;
+                orbit.Stay(k);
+                r.Views[k].Forming = true;
+            }
+            while (orbit.Staying < orbit.Usual && orbit.Count < MaxPlanets) Add(r, orbit.WidestGap());
+        }
+
+        static void Remove(OrbitRing r, int k)
+        {
+            if (r.Voice.Orbit.Count < 2) return;
+            r.Voice.Orbit.Remove(k);
+            int seed = r.Views[k].Seed;
+            System.Array.Copy(r.Views, k + 1, r.Views, k, MaxPlanets - 1 - k);
+            r.Views[MaxPlanets - 1] = new OrbView { Seed = seed };
+        }
+
         /// <summary>Insertion sort: six rings, nearly always in order already, and equal loops never swap.</summary>
         void SortBySpeed()
         {
@@ -218,6 +262,7 @@ namespace Enso.UnityApp
         public void Tick(float dt)
         {
             Clock += dt;
+            Fold = Mathf.MoveTowards(Fold, FoldBelts ? 1f : 0f, dt / (FoldBelts ? FoldSeconds : UnfoldSeconds));
             SortBySpeed();
             for (int i = 0; i < bySpeed.Count; i++)
             {
@@ -236,12 +281,17 @@ namespace Enso.UnityApp
                     r.LastRolls = orbit.Rolls;
                     r.BurstAge = 0;
                     r.BurstPlayed = orbit.LastRollPlayed;
-                    r.BurstTravel = orbit.Travel;
+                    r.BurstTurns = orbit.Travel / orbit.Count;
                 }
             }
             MeetBelts(dt);
             foreach (var r in Rings)
-                for (int k = 0; k < r.Voice.Orbit.Count; k++) Look(r, k, dt);
+                for (int k = r.Voice.Orbit.Count - 1; k >= 0; k--)
+                {
+                    Look(r, k, dt);
+                    // While a hand holds one of this ring's planets, their numbers mustn't change.
+                    if (r.Voice.Orbit.Orbs[k].Leaving && r.Views[k].Alpha <= 0f && !AnyHeld(r)) Remove(r, k);
+                }
         }
 
         /// <summary>How much of a planet there is to see: 0 = nothing, or only its pieces.</summary>
@@ -266,6 +316,12 @@ namespace Enso.UnityApp
                         float here = Presence(Rings[i], k);
                         for (int l = 0; l < MaxPlanets; l++) Meet(Rings[i], k, here, Rings[j], l, pair++, dt);
                     }
+        }
+
+        static bool AnyHeld(OrbitRing r)
+        {
+            foreach (var o in r.Voice.Orbit.Orbs) if (o.Held) return true;
+            return false;
         }
 
         static bool IsHeld(OrbitRing r, int k) => k < r.Voice.Orbit.Count && r.Voice.Orbit.Orbs[k].Held;
@@ -297,16 +353,28 @@ namespace Enso.UnityApp
             {
                 Middle = va.At + along * ((from + to) * 0.5f), Along = along,
                 Length = Mathf.Max(to - from, PlanetSize(a)), Width = Mathf.Min(reachA, reachB),
-                Color = Color.Lerp(a.Color, b.Color, 0.5f), Glow = glows[pair], Seed = pair
+                Color = Color.Lerp(a.Color, b.Color, 0.5f), Glow = glows[pair] * (1f - Fold), Seed = pair
             };
         }
 
-        static void Look(OrbitRing r, int k, float dt)
+        /// <summary>How long a new planet takes to form, and a deleted one to go: half as long as one that returns after the line.</summary>
+        static float FormSeconds(OrbitRing r) =>
+            Mathf.Max(0.3f, ReturnFade / 360f * r.Voice.Orbit.Usual * Mathf.Max(1.5f, r.Voice.Cycle) / FormSpeed);
+
+        void Look(OrbitRing r, int k, float dt)
         {
             var orbit = r.Voice.Orbit;
             var orb = orbit.Orbs[k];
             ref var v = ref r.Views[k];
             float past = r.PastDegrees(k);
+            if (orb.Leaving) // forming backward: the belt draws in, in lightning, and the planet shrinks and fades
+            {
+                v.Alpha = Mathf.MoveTowards(v.Alpha, 0f, dt / FormSeconds(r));
+                v.BeltReach = Mathf.Min(Mathf.Min(Mathf.MoveTowards(v.BeltReach, 0f, dt * FormSpeed / BeltRegrowSeconds), 1f - Fold), v.Alpha);
+                v.BeltZap = 1f - 0.6f * v.BeltReach;
+                v.Spin = (v.Spin + dt * SpinSpeed * v.Tail) % 360f;
+                return;
+            }
             if (past < ReturnAngle + ReturnFade && !orb.Whole) // just passed the line: breaks up, then returns farther round
             {
                 v.Alpha = Mathf.MoveTowards(v.Alpha, Mathf.Clamp01((past - ReturnAngle) / ReturnFade), dt / VanishSeconds);
@@ -314,7 +382,8 @@ namespace Enso.UnityApp
             }
             else
             {
-                v.Alpha = Mathf.MoveTowards(v.Alpha, 1f, dt / VanishSeconds);
+                v.Alpha = Mathf.MoveTowards(v.Alpha, 1f, dt / (v.Forming ? FormSeconds(r) : VanishSeconds));
+                v.Forming &= v.Alpha < 1f;
                 // Grows and brightens over the last loop before the line.
                 float near = Mathf.Clamp01((float)orbit.Past(k) - (orbit.Count - 1));
                 v.Grow = Mathf.MoveTowards(v.Grow, near * near, dt * 4f);
@@ -360,11 +429,11 @@ namespace Enso.UnityApp
 
         /// <summary>Where the remains of the latest planet have drifted to: carried on by its motion.</summary>
         public static Vector3 BurstCenter(OrbitRing r) =>
-            PointAt(StartAngle + (float)(r.Voice.Orbit.Travel - r.BurstTravel) * r.StepDegrees, r.Radius);
+            PointAt(StartAngle + (float)(r.Voice.Orbit.Travel / r.Voice.Orbit.Count - r.BurstTurns) * 360f, r.Radius);
 
         /// <summary>How far gone the remains are: 0 = just broken, 1 or more = nothing left. Always over before the next planet arrives.</summary>
         public static float BurstProgress(OrbitRing r) =>
-            r.BurstAge / Mathf.Min(r.BurstPlayed ? ShatterSeconds : CrumbleSeconds, Mathf.Max(1.5f, r.Voice.Cycle) * 0.9f);
+            r.BurstAge / Mathf.Min(r.BurstPlayed ? ShatterSeconds : CrumbleSeconds, Mathf.Max(1.5f, r.Voice.Cycle) / (float)r.Voice.Orbit.PerLoop * 0.9f);
 
         /// <summary>Planet k is in pieces, or hasn't returned yet.</summary>
         public static bool Broken(OrbitRing r, int k) => r.PastDegrees(k) < ReturnAngle && !r.Voice.Orbit.Orbs[k].Whole;
@@ -475,6 +544,10 @@ namespace Enso.UnityApp
         TempoOrb[] orbs;
         MeshRenderer[] balls; // one for each of the orbs, or empty if the surface's shader is missing
         Material[] ballMats;
+        OrbitMenu menu;
+        OrbitRing menuRing; // the one it was opened on, and how far round
+        double menuTurn;
+        const int DeleteSlice = 2;
         PlanetShatter[] shatters; // one for each ring, or empty likewise
         int[] shownRolls;
         readonly List<OrbitBelt> belts = new List<OrbitBelt>(); // made when first needed
@@ -552,6 +625,8 @@ namespace Enso.UnityApp
                 orbs[i] = TempoOrb.Create(transform, model.Rings[i / OrbitModel.MaxPlanets], i % OrbitModel.MaxPlanets);
             BuildBalls();
             shatters = PlanetShatter.CreateAll(transform, model.Rings.Count);
+            menu = OrbitMenu.Create(transform.parent);
+            foreach (var o in orbs) { o.Menu = menu; o.OpenMenu = OpenMenu; }
             shownRolls = new int[model.Rings.Count];
             beltMesh = OrbitBelt.BuildMesh();
             owned.Add(beltMesh);
@@ -602,12 +677,15 @@ namespace Enso.UnityApp
             GlideToHeight(Time.unscaledDeltaTime);
             transform.localPosition = new Vector3(0, Height, 0);
             if (Time.unscaledTime > saveHeightAt) { saveHeightAt = float.MaxValue; PlayerPrefs.Save(); }
+            // While you point at Delete, the orb that would go lights up.
+            int doomed = menu.IsOpen && menu.PointedAt == DeleteSlice ? menuRing.Voice.Orbit.Behind(menuTurn) : -1;
             foreach (var o in orbs)
             {
                 ref var v = ref o.Ring.Views[o.Index];
-                v.Hovered = o.Hovered;
+                v.Hovered = o.Hovered || o.Ring == menuRing && o.Index == doomed;
                 if (o.Held) v.Strain = o.Strain;
             }
+            model.FoldBelts = menu.IsOpen;
             model.Tick(Time.deltaTime);
             foreach (var o in orbs) o.Follow();
             ShowBelts();
@@ -649,7 +727,6 @@ namespace Enso.UnityApp
                 if (go.TryGetComponent(out Collider solid)) Destroy(solid);
                 go.transform.SetParent(orbs[i].transform, false);
                 ballMats[i] = new Material(shader);
-                ballMats[i].SetFloat("_Seed", i); // PlanetShatter is given the same number
                 owned.Add(ballMats[i]);
                 balls[i] = go.GetComponent<MeshRenderer>();
                 balls[i].sharedMaterial = ballMats[i];
@@ -672,12 +749,35 @@ namespace Enso.UnityApp
                     int k = orbit.LastArrived;
                     // One you carry over the line by hand stays in one piece, and so has no pieces to show.
                     if (orbit.Orbs[k].Whole || r.Muted) shatters[i].Hide();
-                    else shatters[i].Break(i * OrbitModel.MaxPlanets + k, r.Color, r.Views[k].Bright, r.Views[k].Size, Turned(r.Views[k]), r.BurstPlayed);
+                    else shatters[i].Break(r.Views[k].Seed, r.Color, r.Views[k].Bright, r.Views[k].Size, Turned(r.Views[k]), r.BurstPlayed);
                 }
                 float age = OrbitModel.BurstProgress(r);
                 if (age >= 1f || r.Muted) shatters[i].Hide();
                 else shatters[i].Show(OrbitModel.BurstCenter(r), age, r.BurstAge, r.Shown);
             }
+        }
+
+        // ---------------- the menu ----------------
+
+        void OpenMenu(TempoOrb o, Pointer p, bool byHand)
+        {
+            if (menu.Takes(p)) return;
+            var ring = o.Ring;
+            var orbit = ring.Voice.Orbit;
+            double turn = orbit.Past(o.Index) / orbit.Count; // new orbs come here, although this one moves on
+            menuRing = ring;
+            menuTurn = turn;
+            menu.Open(p, byHand, o.transform.position, ring.Views[o.Index].Size * 0.5f, ring.Color,
+                new OrbitMenu.Item("Add\nan orb", () => orbit.Count < OrbitModel.MaxPlanets, () => { DropAll(ring); OrbitModel.Add(ring, turn); }),
+                new OrbitMenu.Item("Space\nevenly", () => orbit.Uneven, () => { DropAll(ring); orbit.Respace(); }),
+                new OrbitMenu.Item("Delete\nan orb", () => orbit.Staying > 1, () => orbit.Leave(orbit.Behind(turn))),
+                new OrbitMenu.Item("Reset\norb\ncount", () => orbit.Staying != orbit.Usual, () => { DropAll(ring); OrbitModel.ResetCount(ring); }));
+        }
+
+        /// <summary>Hands lose their hold on this ring's planets, because their numbers are about to change.</summary>
+        void DropAll(OrbitRing ring)
+        {
+            foreach (var o in orbs) if (o.Ring == ring) o.LetGo();
         }
 
         void ShowBalls()
@@ -696,6 +796,7 @@ namespace Enso.UnityApp
                 balls[i].transform.localRotation = Turned(v);
                 ballMats[i].SetColor("_Color", c);
                 ballMats[i].SetFloat("_Bright", v.Bright);
+                ballMats[i].SetFloat("_Seed", v.Seed); // PlanetShatter is given the same number
             }
         }
 
@@ -716,7 +817,7 @@ namespace Enso.UnityApp
                 var r = o.Ring;
                 var v = r.Views[o.Index];
                 o.Belt = null;
-                if (v.Belt * r.Shown <= 0.01f || o.Index >= r.Voice.Orbit.Count || r.Muted || beltShader == null) continue;
+                if (v.Belt * r.Shown <= 0.01f || model.Fold >= 1f || o.Index >= r.Voice.Orbit.Count || r.Muted || beltShader == null) continue;
                 if (used == belts.Count) belts.Add(NewBelt());
                 var belt = belts[used++];
                 // Its height follows from its width, so it always has the same shape.
@@ -727,7 +828,7 @@ namespace Enso.UnityApp
                     if (other != o && other.Index < other.Ring.Voice.Orbit.Count && !other.Ring.Muted && !OrbitModel.Broken(other.Ring, other.Index))
                         belt.PressedBy(ov.At, ov.Size * 0.5f * ov.Alpha * other.Ring.Shown);
                 }
-                belt.Show(r.Color, r.Shown, v);
+                belt.Show(r.Color, r.Shown, v, model.Fold);
                 o.Belt = belt;
             }
             for (; used < belts.Count; used++) belts[used].Hide();

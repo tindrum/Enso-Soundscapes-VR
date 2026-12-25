@@ -26,6 +26,8 @@ namespace Enso.UnityApp
         public Locomotion Locomotion { get; private set; }
         public Pointer Left => left;
         public Pointer Right => right;
+        /// <summary>Only in the desktop preview.</summary>
+        public Pointer MousePointer => mouse;
         public PassThrough PassThrough { get; private set; }
 
         /// <summary>

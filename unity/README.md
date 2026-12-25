@@ -62,6 +62,9 @@ the mouse and keyboard.
   - Belts also fade in by themselves while planets on the outer three rings pass close to
     each other, gradually, and are fully visible at the closest point. Where two belts overlap, an aurora and charged particles fill the space between the
     planets. None show at the start: planets that begin side by side have to part and meet again first.
+  - Pull the trigger on a planet for a round menu: add a planet there, delete the next one behind it, space them evenly, or reset their number. Drag
+    outward through a slice, or let go and click one. To cancel, point back at the black hole in the middle, or click anywhere else. The menu stays where it opened, and the belts fold away meanwhile.
+    The ring keeps its speed, so more planets give that instrument more turns to play, and fewer give it fewer. A ring holds 1 to 8.
   - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel beside that instrument's
     orb: its text turns from gray to white, and a black button pops out on red walls. The new spacing stays until you push it back in, choose **Reset layout**, or
     quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
@@ -69,7 +72,7 @@ the mouse and keyboard.
 - **Moving things**: point at the control panel or an orb's core, squeeze the grip
   and move. The bottom of the control panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
-  puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again and fits the height of the rings to you.
+  puts you back in the middle of the room, facing the way you started. It also brings back the usual number of planets, evenly spaced, and fits the height of the rings to you.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
   and a circle appears on the floor where that controller points. Let go to warp
   there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
@@ -302,9 +305,11 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `ArrowButton`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `ArrowButton`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
+| `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
+| `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples and the moon base. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
