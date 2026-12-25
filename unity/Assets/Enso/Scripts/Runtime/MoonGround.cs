@@ -12,6 +12,7 @@ using UnityEngine;
 
 namespace Enso.UnityApp
 {
+    [DefaultExecutionOrder(100)] // after the tempo orbs have moved, so their shadows keep up
     public sealed class MoonGround : MonoBehaviour
     {
         /// <summary>Radius of the space the app uses, meters. The land carries on well past it.</summary>
@@ -82,13 +83,15 @@ namespace Enso.UnityApp
             moon.material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
             go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
             moonBase = MoonBase.Create(go.transform);
+            OrbShadows.Create();
             ground = moon;
         }
 
-        void Update()
+        void LateUpdate()
         {
             float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
             moonBase.Light(hand, SunHeight);
+            OrbShadows.Draw(hand, SunHeight);
             SetLight("_MoonSun", hand, SunHeight, SunColor, SunPower);
             SetLight("_MoonMagenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
             SetLight("_MoonCyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);

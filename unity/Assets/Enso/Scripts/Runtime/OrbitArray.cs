@@ -236,6 +236,7 @@ namespace Enso.UnityApp
                         Put(dots, n++, PointAt(StartAngle + past - behind, radius), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
                     }
                     Put(dots, n++, PointAt(StartAngle + past, radius), size, c, alpha);
+                    OrbShadows.Add(PointAt(StartAngle + past, radius), size, alpha);
                 }
 
                 // Fragments: carried on by the planet's motion, spreading, whitening and fading away.
@@ -265,7 +266,7 @@ namespace Enso.UnityApp
 
     public sealed class OrbitArray : MonoBehaviour
     {
-        const float WaistHeight = 0.95f;
+        public const float WaistHeight = 0.95f;
         /// <summary>The dot texture is a round planet with a soft halo; the whole picture is this much wider than the planet.</summary>
         public const float HaloScale = 2f;
 

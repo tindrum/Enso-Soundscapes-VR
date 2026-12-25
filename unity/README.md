@@ -57,7 +57,7 @@ are gone; each track keeps its own sound settings.
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
-  light casts their shadows. The shapes and heights are listed in `MoonBase.cs`.
+  light casts their shadows, and those of the tempo orbs. The shapes and heights are listed in `MoonBase.cs`.
 
 ## Setting up the project
 
@@ -151,7 +151,7 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
 | `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
