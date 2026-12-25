@@ -4,6 +4,7 @@ Shader "Enso/Moon Base"
 {
     Properties
     {
+        _Color ("Tint", Color) = (1, 1, 1, 1)
         _Brightness ("Brightness compared with the ground", Float) = 1.5
     }
     SubShader
@@ -18,11 +19,13 @@ Shader "Enso/Moon Base"
             #include "MoonLight.cginc"
 
             float _Brightness;
+            float4 _Color;
 
             struct appdata
             {
                 float4 vertex : POSITION;
                 float3 normal : NORMAL;
+                float3 color : COLOR; // the materials' base colors, linear
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -31,6 +34,7 @@ Shader "Enso/Moon Base"
                 float4 pos : SV_POSITION;
                 float3 world : TEXCOORD0;
                 float3 normal : TEXCOORD1;
+                float3 color : TEXCOORD2;
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -43,12 +47,13 @@ Shader "Enso/Moon Base"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.world = v.vertex.xyz; // the base is built in room coordinates
                 o.normal = v.normal;
+                o.color = v.color * _Color.rgb;
                 return o;
             }
 
             float4 frag(v2f i) : SV_Target
             {
-                return float4(MoonLight(i.world, normalize(i.normal)) * _Brightness, 1);
+                return float4(MoonLight(i.world, normalize(i.normal)) * i.color * _Brightness, 1);
             }
             ENDCG
         }

@@ -66,9 +66,58 @@ are gone; each track keeps its own sound settings.
   a third of a turn to either side. Each shows in the sky as a small sun, half as wide as the real one,
   with the colored ones much fainter. Sizes, light angles and strengths are at the top of
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.
+  Around the base the craters are filled level and show only as slightly darker patches.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
-  light casts their shadows, and those of the tempo orbs. The shapes and heights are listed in `MoonBase.cs`.
+  light casts their shadows, and those of the tempo orbs. North on the plan is straight ahead of where
+  you start, marked by Hatch 12. The base is a Blender model; see *Editing Moonbase Alpha* below.
+
+## Editing Moonbase Alpha
+
+The model to edit is `Models/moonbase-alpha.blend` in this `unity` folder. It was made with **Blender 5.3**;
+use that or a later version.
+
+1. Open the file in Blender. Each building is its own object, named and numbered as on the plan, such as
+   `11 Accommodation Unit`. The boxes on a roof move with their building. The plan itself lies
+   underneath for reference, and is not exported.
+2. Change what you like, then save (**Ctrl+S**, or **Cmd+S** on a Mac).
+3. Open the **Scripting** tab at the top of the window. *Export to Enso* should be showing; if not, pick it
+   from the list at the top of the text area. Press the **▶** button. It writes
+   `Assets/Enso/Resources/EnsoMoon/moonbase-alpha.fbx`, and says so.
+4. Switch back to Unity, which imports the new file by itself. Press **Play**, or build. The look, the
+   shadows and the heights the warp circle rests on all come from that file.
+5. Commit both files, `moonbase-alpha.blend` and `moonbase-alpha.fbx`.
+
+- **By hand instead of step 3:** **File → Export → FBX (.fbx)**, leaving every setting as it comes
+  (Scale 1.00, Apply Scalings *All Local*, Forward *-Z Forward*, Up *Y Up*), and save over the `.fbx` above.
+- **If the `.blend` is not inside the project**, for example on the Mac, step 3 saves the `.fbx` beside it.
+  Copy both files into the project.
+- **Directions and size:** +Y (the green axis) is north, straight ahead. +X is your right. +Z is up, and the
+  ground is at 0. 1 m in Blender is 1 m in the headset, and you start at the origin.
+- **Limits:** parts more than 3.3 m from the middle, to the side or ahead, cast no shadow. Whatever is under a
+  roof or an overhang counts as solid for the shadows.
+- **Colors:** a material's *Base Color* tints the part. White is the usual moon gray. Textures are not used.
+- **Hiding:** the script leaves out objects hidden with the eye icon; Shift-click the eye to include the boxes on
+  a roof. The export menu ignores hiding.
+
+## Painting the moon
+
+Two ordinary PNG pictures color the ground. They are in `Assets/Enso/Resources/EnsoMoon`, 2048 × 2048 each:
+
+| Picture | Covers | One pixel |
+|---|---|---|
+| `moon-color-base.png` | 12 × 12 m, with the base in the middle. The outermost 30 cm fades out. | 6 mm |
+| `moon-color-land.png` | All 120 × 120 m of land. You start a little right of and above the middle. | 6 cm |
+
+- **Which way is up:** both are seen from above. The top is straight ahead of where you start, and the right is your right.
+- **Neutral** is middle gray, RGB 128, 128, 128 (`#808080`): the ground keeps its own color. Darker
+  darkens it, lighter lightens it, and a tint tints it. Where the pictures overlap, both count.
+- **Leave out light and shadow.** The app adds those, and they move with the clock.
+- **Save over the same file**, as an 8-bit RGB PNG in the sRGB color space, square, with no
+  transparency. Unity picks it up when you switch back to it, and the next build includes it. Up to
+  4096 × 4096 works.
+- **To line things up**, put a picture from `images/moon-guides` on a layer above, and hide that layer
+  before you save. `base-guide.png` shows the base and a 1 m grid; `land-guide.png` shows the hills.
 
 ## Setting up the project
 
@@ -174,10 +223,11 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
+| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha. |
 | `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `PlanetShatter`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
-| `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the sample import settings. |
+| `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples and the moon base. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
 | `Tools` | Scripts that regenerate `EnsoData.cs` from the web version's JavaScript, and `moon_heights.py`, which makes the height map from `images/Apollo_15-Landing_Site.stl`. |
