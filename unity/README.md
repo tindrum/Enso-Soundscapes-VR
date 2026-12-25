@@ -30,9 +30,15 @@ are gone; each track keeps its own sound settings.
 - **Moving yourself**: with the trigger released, push either **thumbstick** and
   a circle appears on the floor where that controller points. Let go to warp
   there, or pull the trigger to cancel. To glide around instead, choose
-  **Push to move** on the control panel; your choice is saved. The floor has a grid
-  of 1 m squares, and you can go up to 9 m from the middle. The app always starts
+  **Push to move** on the control panel; your choice is saved. You can go up to 9 m from the middle. The app always starts
   with you in the middle, wherever you stand in your play space.
+
+- **The ground** is NASA's model of the Apollo 15 landing site, 120 m across, with heights
+  cut by 60%. Where you can go, it is within about 13 cm of level. The light on it follows
+  the real time: it comes from where the hour hand points on a clock lying on the floor, with 12
+  straight ahead of where you start. A weaker magenta and a weaker cyan light keep their places
+  a third of a turn to either side. Sizes, light angles and strengths are at the top of
+  `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.
 
 ## Setting up the project
 
@@ -125,10 +131,11 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (voice cycles and dice rolls), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `MoonGround`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
 | `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
-| `Tools` | Scripts that regenerate `EnsoData.cs` from the web version's JavaScript. |
+| `Resources/EnsoMoon`, `Shaders` | The ground's height map and the shader that lights it. |
+| `Tools` | Scripts that regenerate `EnsoData.cs` from the web version's JavaScript, and `moon_heights.py`, which makes the height map from `images/Apollo_15-Landing_Site.stl`. |
 
 `EnsoData.cs` is generated so the presets, scales, phrases and synth recipes
 stay identical to the web version. To regenerate after changing the JS:
