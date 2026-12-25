@@ -1,9 +1,10 @@
 // Enso Soundscapes (Unity port) — the ground: NASA's model of the Apollo 15
 // landing site (Hadley Rille and the mountains around it), with you standing on
 // the plain beside the rille. Heights are squashed so there is nothing to fall
-// off, and the part you can move around in is close to flat.
+// off, and the part you can move around in is close to flat. Moonbase Alpha
+// (MoonBase.cs) stands in the middle, on ground leveled for it.
 //
-// Three lights infinitely far away light the ground and nothing else. The main
+// Three lights infinitely far away light the ground and the base, nothing else. The main
 // one stands where the minute hand points on a clock lying on the floor, with 12
 // straight ahead of where you start; the other two keep their places beside it.
 using System;
@@ -23,6 +24,7 @@ namespace Enso.UnityApp
         /// <summary>The light falls as if the land still had its full height, which keeps the shadows stark.</summary>
         const float LitHeightScale = 1f;
         const int StartX = 280, StartZ = 275;           // where you stand, in height map cells from the southwest corner
+        const float SlopeBackBy = 6f;                   // the leveled middle eases back to the real land by here, meters
         const int DetailCells = 51, FarStep = 3;        // full detail out to 12 m, every third height beyond
 
         // ---- the height map, made by Tools/moon_heights.py ----
@@ -47,6 +49,8 @@ namespace Enso.UnityApp
 
         static float[] heights; // meters, 0 where you start
 
+        static MoonBase moonBase;
+
         Material material;
 
         public static void Create()
@@ -69,14 +73,16 @@ namespace Enso.UnityApp
             moon.material.SetTexture("_Dust", BuildDust());
             moon.material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
             go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
+            moonBase = MoonBase.Create(go.transform);
         }
 
         void Update()
         {
             float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
-            SetLight("_Sun", hand, SunHeight, SunColor, SunPower);
-            SetLight("_Magenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
-            SetLight("_Cyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
+            moonBase.Light(hand, SunHeight);
+            SetLight("_MoonSun", hand, SunHeight, SunColor, SunPower);
+            SetLight("_MoonMagenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
+            SetLight("_MoonCyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
         }
 
         void OnDestroy()
@@ -94,17 +100,20 @@ namespace Enso.UnityApp
             return new Vector3(Mathf.Sin(b) * Mathf.Cos(h), Mathf.Sin(h), Mathf.Cos(b) * Mathf.Cos(h));
         }
 
-        void SetLight(string name, float bearing, float height, Color color, float power)
+        static void SetLight(string name, float bearing, float height, Color color, float power)
         {
-            material.SetVector(name + "Dir", Toward(bearing, height));
+            Shader.SetGlobalVector(name + "Dir", Toward(bearing, height));
             Color c = color.linear * power;
-            material.SetVector(name + "Color", new Vector4(c.r, c.g, c.b, 1));
+            Shader.SetGlobalVector(name + "Color", new Vector4(c.r, c.g, c.b, 1));
         }
 
         // ---------------- the land ----------------
 
-        /// <summary>Height of the ground at a spot in the room, meters. 0 where you start.</summary>
-        public static float HeightAt(float x, float z)
+        /// <summary>Height of whatever is underfoot at a spot in the room, meters: the base, or the ground around it.</summary>
+        public static float HeightAt(float x, float z) => LandAt(x, z) + (moonBase != null ? moonBase.HeightAt(x, z) : 0);
+
+        /// <summary>Height of the bare ground at a spot in the room, meters. 0 around where you start.</summary>
+        public static float LandAt(float x, float z)
         {
             if (heights == null) return 0;
             float cx = Mathf.Clamp(x / Cell + StartX, 0, Size - 1.001f), cz = Mathf.Clamp(z / Cell + StartZ, 0, Size - 1.001f);
@@ -120,7 +129,11 @@ namespace Enso.UnityApp
             const float scale = ModelHeight / 65535f * (Width / ModelWidth) * HeightScale;
             for (int i = 0; i < h.Length; i++) h[i] = (data[i * 2] | data[i * 2 + 1] << 8) * scale;
             float start = h[StartZ * Size + StartX];
-            for (int i = 0; i < h.Length; i++) h[i] -= start;
+            for (int i = 0; i < h.Length; i++)
+            {
+                float x = (i % Size - StartX) * Cell, z = (i / Size - StartZ) * Cell;
+                h[i] = (h[i] - start) * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(MoonBase.LevelRadius, SlopeBackBy, Mathf.Sqrt(x * x + z * z)));
+            }
             return h;
         }
 

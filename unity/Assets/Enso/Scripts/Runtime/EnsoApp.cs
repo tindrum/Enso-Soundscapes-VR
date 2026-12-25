@@ -102,7 +102,7 @@ namespace Enso.UnityApp
             {
                 float a = i * Mathf.PI * 2 / seg;
                 float x = Mathf.Sin(a) * RingRadius, z = Mathf.Cos(a) * RingRadius;
-                lr.SetPosition(i, new Vector3(x, MoonGround.HeightAt(x, z) + 0.015f, z));
+                lr.SetPosition(i, new Vector3(x, MoonGround.LandAt(x, z) + 0.015f, z));
             }
         }
 
