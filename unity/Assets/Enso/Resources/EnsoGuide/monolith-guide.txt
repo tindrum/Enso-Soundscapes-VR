@@ -44,7 +44,7 @@
 
 ## The controls
 
-- **Trigger:** plays notes on a sound orb's halo, and works buttons and sliders.
+- **Trigger:** plays notes on a sound orb's halo, one at a time or by dragging, and works buttons and sliders.
 
 - **Grip:** moves things. Hold a planet to stop it, or drag it along its ring.
 

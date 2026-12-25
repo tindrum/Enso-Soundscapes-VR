@@ -19,7 +19,7 @@ namespace Enso.Audio
         public const int RoomLeft = 12, RoomRight = 13;
         const int Block = 256;
         const int RingSize = 1 << 16;
-        const int MaxNotesPerVoice = 32;
+        const int MaxNotesPerVoice = 32, MaxNotesByHand = 12;
 
         // Defaults from audio-engine.js
         static readonly float[] DefaultCutoff = { 5200, 12000, 9500, 6400, 4200, 1800 };
@@ -262,11 +262,19 @@ namespace Enso.Audio
                 foreach (var n in list) if (note.StartSample - n.StartSample < window) recent++;
                 note.Headroom = 1f / (float)Math.Pow(Math.Max(1, recent + 1), 0.16);
             }
-            if (list.Count >= MaxNotesPerVoice)
+            // Too many overlapping notes: let the oldest that isn't already on its way out fade quickly. Yours make
+            // room for each other sooner, so that dragging over many doesn't cut off the music or overload the headset.
+            int yours = 0;
+            foreach (var n in list) if (n.ByHand && !n.CutShort) yours++;
+            bool own = note.ByHand && yours >= MaxNotesByHand;
+            if (own || list.Count >= MaxNotesPerVoice)
             {
-                // too many overlapping notes: let the oldest fade out quickly
-                var oldest = list[0];
-                oldest.RescheduleRelease(NoteTime(oldest), 0.3f);
+                var oldest = list.Find(n => !n.CutShort && (n.ByHand || !own));
+                if (oldest != null)
+                {
+                    oldest.CutShort = true;
+                    oldest.RescheduleRelease(NoteTime(oldest), 0.3f);
+                }
             }
             list.Add(note);
         }

@@ -1,13 +1,14 @@
 // Enso Soundscapes (Unity port) — one instrument as a glowing orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
 // channels), so moving the orb moves the instrument. Pull the trigger on the halo
-// around its core to play one note. The halo is a clock face of one octave, rising
+// around its core to play a note, or hold it and drag to play each one you cross. The halo is a clock face of one octave, rising
 // counterclockwise: all twelve notes with C at 12, or only the notes in the current key
 // with its tonic at 12, as set on the card under the orb. A white line stands between the
 // lowest note and the highest, and swings round when the arrows on the card move the octave.
 // The notes that the music plays glow softly there for as long as they sound; yours flash.
 // The core itself is silent and just flashes. Grip the core or the card to move the orb.
 // Press the bumper anywhere on the orb to show or hide the card.
+using System.Collections.Generic;
 using Enso.Audio;
 using UnityEngine;
 
@@ -39,7 +40,7 @@ namespace Enso.UnityApp
         int[] notes;          // clockwise from 12 o'clock
         ScaleDef notesScale;  // the key they were laid out for, or null for all twelve
 
-        public static readonly System.Collections.Generic.Dictionary<string, Color> Hues = new System.Collections.Generic.Dictionary<string, Color>
+        public static readonly Dictionary<string, Color> Hues = new Dictionary<string, Color>
         {
             { "blue", new Color(0.541f, 0.706f, 0.973f) }, { "teal", new Color(0.310f, 0.820f, 0.773f) },
             { "purple", new Color(0.773f, 0.541f, 0.976f) }, { "green", new Color(0.506f, 0.788f, 0.584f) },
@@ -162,6 +163,7 @@ namespace Enso.UnityApp
             {
                 notesScale = scale;
                 notes = Theory.ClockNotes(scale);
+                strokes.Clear(); // the regions have moved
             }
             float to = Theory.ClockSplit(notes, conductor.LowestByHand(VoiceId));
             if (Mathf.Abs(Mathf.DeltaAngle(to * 360f, splitTo * 360f)) > 0.1f)
@@ -239,14 +241,55 @@ namespace Enso.UnityApp
             if (hit.collider == coreHit) flash = 1f;
             else if (hit.collider == haloBox)
             {
-                int note = notes[RegionAt(hit)];
-                played[note] = 1f;
-                conductor.PlayPitchClass(VoiceId, note);
+                strokes[p] = new Stroke { At = haloHit.InverseTransformPoint(hit.point), Region = RegionAt(hit) };
+                PlayNow(notes[RegionAt(hit)]);
             }
         }
 
-        public void Drag(Pointer p) { }
-        public void Release(Pointer p) { }
+        // Dragging plays each region you cross, even those passed between two frames. A fast sweep is
+        // spread out a little so that it can be heard as separate notes. If you get too far ahead of the
+        // sound, it skips some, but always plays the one you end on.
+        const float NoteGap = 0.045f;  // seconds between notes at the fastest
+        const int MostWaiting = 4;
+        const float PastSeam = 0.1f;   // of a region: how far past a seam counts, so a shaky hand doesn't trill
+        const int PathSteps = 24;
+
+        struct Stroke { public Vector2 At; public int Region; } // Region: the last one played, or -1
+        readonly Dictionary<Pointer, Stroke> strokes = new Dictionary<Pointer, Stroke>();
+        readonly List<int> waiting = new List<int>();
+        float nextNote;
+
+        void PlayNow(int note)
+        {
+            played[note] = 1f;
+            conductor.PlayPitchClass(VoiceId, note);
+            nextNote = Time.unscaledTime + NoteGap;
+        }
+
+        public void Drag(Pointer p)
+        {
+            if (!Physics.Raycast(p.Origin, p.Direction, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Collide) || hit.collider != haloBox)
+            {
+                strokes.Remove(p); // over the core, the card or nothing: silent until you are back on the halo
+                return;
+            }
+            Vector2 to = haloHit.InverseTransformPoint(hit.point);
+            bool going = strokes.TryGetValue(p, out Stroke s);
+            if (!going) s = new Stroke { At = to, Region = -1 };
+            for (int i = 1; i <= PathSteps; i++)
+            {
+                Vector2 at = Vector2.Lerp(s.At, to, i / (float)PathSteps);
+                int next = Theory.ClockRegion(at.x, at.y, notes.Length, s.Region, PastSeam);
+                if (next == s.Region) continue;
+                s.Region = next;
+                if (waiting.Count >= MostWaiting) waiting.RemoveAt(waiting.Count - 1);
+                waiting.Add(notes[next]);
+            }
+            s.At = to;
+            strokes[p] = s;
+        }
+
+        public void Release(Pointer p) => strokes.Remove(p);
 
         public void StartAudio(double dspTime)
         {
@@ -271,6 +314,11 @@ namespace Enso.UnityApp
             pulse = Mathf.MoveTowards(pulse, 0, Time.deltaTime * 1.5f);
             flash = Mathf.MoveTowards(flash, 0, Time.deltaTime * 4f);
             LayOutNotes();
+            if (waiting.Count > 0 && Time.unscaledTime >= nextNote)
+            {
+                PlayNow(waiting[0]);
+                waiting.RemoveAt(0);
+            }
             splitMove = Mathf.MoveTowards(splitMove, 1f, Time.deltaTime / SwingSeconds);
             split = Mathf.Lerp(splitFrom, splitTo, Mathf.SmoothStep(0, 1, splitMove));
             for (int i = 0; i < 12; i++) played[i] = Mathf.MoveTowards(played[i], 0, Time.deltaTime / PlayedSeconds);

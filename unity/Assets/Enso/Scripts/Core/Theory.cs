@@ -65,6 +65,18 @@ namespace Enso
         public static int ClockRegion(float right, float up, int count) =>
             Js.Mod((int)Math.Round(Math.Atan2(right, up) * count / (2 * Math.PI)), count);
 
+        /// <summary>The same, but staying in the region you were in (-1 for none) until you are some way past its edge.</summary>
+        public static int ClockRegion(float right, float up, int count, int from, float past)
+        {
+            if (from >= 0)
+            {
+                double off = Math.Atan2(right, up) * count / (2 * Math.PI) - from;
+                off -= count * Math.Round(off / count);
+                if (Math.Abs(off) < 0.5 + past) return from;
+            }
+            return ClockRegion(right, up, count);
+        }
+
         /// <summary>The seven church modes offered by the key/mode picker.</summary>
         public static readonly string[] ModeNames = { "Ionian (Major)", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian (Minor)", "Locrian" };
         public static readonly int[][] ModeIntervals =

@@ -26,6 +26,7 @@ the mouse and keyboard.
     counterclockwise: C at 12, A at 3, F# at 6, Eb at 9. A white line stands between the lowest note and the
     highest. **Notes** on the orb's card limits it to the current key: its notes in the same
     order, in equal slices, starting with the key's tonic at 12.
+  - Hold the trigger and drag round the halo to play every note you cross.
   - The arrows on the card move the notes you play by half an octave, between C1 and B6, and the white line swings round.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - The core is silent and just flashes when you pull the trigger on it.

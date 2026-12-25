@@ -23,7 +23,7 @@ controls. Each has one job:
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
 | Hatch 6, while the monolith is out | Put the monolith away | – | Put the monolith away |
 | Sound orb: core | Flash, no sound | Move the orb | Show or hide its panel |
-| Sound orb: halo | Play that note | – | Show or hide its panel |
+| Sound orb: halo | Play that note; hold and drag to play every note you cross | – | Show or hide its panel |
 | Sound orb: panel | Its buttons and slider | Move the orb | Hide the panel |
 | Tempo orb | – | Hold it and drag it along its ring | Show or hide its belt |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
@@ -90,6 +90,10 @@ the highest on its clockwise side. The **<** and **>** arrows on the orb's panel
 down or up by half an octave, and the line swings round to its new place. The panel names the lowest and
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. The arrows
 don't change the notes the music plays.
+
+**Dragging** with the trigger held plays each note you cross. A fast sweep is spread out to about
+22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
+plays. The core and the panel are silent, and the notes start again when you are back on the halo.
 
 What lights up:
 

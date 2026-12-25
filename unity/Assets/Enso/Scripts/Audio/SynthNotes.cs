@@ -27,6 +27,7 @@ namespace Enso.Audio
         public int PitchClass;       // 0 = C .. 11 = B
         protected float peak;        // of Env
         public bool Done;
+        public bool CutShort;        // fading out early to make room for newer notes
         public bool ByHand;          // you played it, so blends between tracks leave its release alone
         public double StopTime;      // seconds after start when the note's sources stop
         public float Headroom = 1f;  // piano polyphony headroom, set when the note starts
