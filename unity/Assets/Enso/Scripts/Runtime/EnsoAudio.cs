@@ -1,7 +1,10 @@
 // Enso Soundscapes (Unity port) — connects the synth to Unity's audio system.
 //
-// Each synth channel plays through its own AudioSource, fed by a streaming
-// AudioClip. A voice uses two mono sources, one either side of its orb, so a
+// Each synth channel plays through its own AudioSource. The source's clip is just a
+// steady 1, which Unity fades and pans by position, and SynthChannel multiplies the
+// result by the synth's sound. (A streaming AudioClip would be simpler, but Unity
+// fills those about half a second ahead, so notes you play would come that late.)
+// A voice uses two mono sources, one either side of its orb, so a
 // stereo voice keeps its width but still sounds like it comes from the orb.
 // The room (delay/reverb/shimmer) plays as a non-spatial stereo source.
 //
@@ -36,6 +39,17 @@ namespace Enso.UnityApp
             }
         }
 
+        static AudioClip ones;
+        static AudioClip Ones(int sampleRate)
+        {
+            if (ones != null) return ones;
+            var data = new float[sampleRate];
+            for (int i = 0; i < data.Length; i++) data[i] = 1f;
+            ones = AudioClip.Create("enso-ones", data.Length, 1, sampleRate, false);
+            ones.SetData(data, 0);
+            return ones;
+        }
+
         public static bool HasSpatializer => !string.IsNullOrEmpty(AudioSettings.GetSpatializerPluginName());
 
         /// <summary>A mono, positioned source that plays one synth channel.</summary>
@@ -44,8 +58,8 @@ namespace Enso.UnityApp
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var src = go.AddComponent<AudioSource>();
-            int sr = synth.SampleRate;
-            src.clip = AudioClip.Create("enso-" + name, sr * 10, 1, sr, true, data => synth.Read(channel, data));
+            src.clip = Ones(synth.SampleRate);
+            go.AddComponent<SynthChannel>().Play(synth, channel, channel);
             src.loop = true;
             src.playOnAwake = false;
             src.spatialBlend = 1f;
@@ -55,6 +69,7 @@ namespace Enso.UnityApp
             src.maxDistance = MaxDistance;
             src.SetCustomCurve(AudioSourceCurveType.CustomRolloff, RolloffCurve);
             src.spatialize = HasSpatializer;
+            src.spatializePostEffects = HasSpatializer; // after SynthChannel has put the sound in
             return src;
         }
 
@@ -64,21 +79,46 @@ namespace Enso.UnityApp
             var go = new GameObject("Room (reverb + delay)");
             go.transform.SetParent(parent, false);
             var src = go.AddComponent<AudioSource>();
-            int sr = synth.SampleRate;
-            float[] l = new float[4096], r = new float[4096];
-            src.clip = AudioClip.Create("enso-room", sr * 10, 2, sr, true, data =>
-            {
-                int frames = data.Length / 2;
-                if (l.Length != frames) { l = new float[frames]; r = new float[frames]; }
-                synth.Read(EnsoSynth.RoomLeft, l);
-                synth.Read(EnsoSynth.RoomRight, r);
-                for (int i = 0; i < frames; i++) { data[i * 2] = l[i]; data[i * 2 + 1] = r[i]; }
-            });
+            src.clip = Ones(synth.SampleRate);
+            go.AddComponent<SynthChannel>().Play(synth, EnsoSynth.RoomLeft, EnsoSynth.RoomRight);
             src.loop = true;
             src.playOnAwake = false;
             src.spatialBlend = 0f;
             src.dopplerLevel = 0f;
             return src;
+        }
+    }
+
+    /// <summary>
+    /// Puts one or two of the synth's channels into the AudioSource beside it, by multiplying what the
+    /// source plays. Runs on Unity's audio thread.
+    /// </summary>
+    public sealed class SynthChannel : MonoBehaviour
+    {
+        EnsoSynth synth;
+        int left, right;
+        float[] l = new float[2048], r = new float[2048];
+
+        /// <summary>The same channel twice plays it in both ears.</summary>
+        public void Play(EnsoSynth s, int leftChannel, int rightChannel)
+        {
+            left = leftChannel;
+            right = rightChannel;
+            synth = s; // last, because the audio thread starts when it sees this
+        }
+
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            if (synth == null) return;
+            int frames = data.Length / channels;
+            if (l.Length < frames) { l = new float[frames]; r = new float[frames]; }
+            double now = AudioSettings.dspTime; // the same for every source in one round of mixing
+            synth.ReadAt(now, left, l, frames);
+            if (right != left) synth.ReadAt(now, right, r, frames);
+            var second = right != left ? r : l;
+            for (int i = 0; i < frames; i++)
+                for (int c = 0; c < channels; c++)
+                    data[i * channels + c] *= channels == 1 ? 0.5f * (l[i] + second[i]) : (c & 1) == 0 ? l[i] : second[i];
         }
     }
 

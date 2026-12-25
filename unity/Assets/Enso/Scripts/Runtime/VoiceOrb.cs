@@ -1,10 +1,12 @@
 // Enso Soundscapes (Unity port) — one instrument as a glowing orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
 // channels), so moving the orb moves the instrument. Pull the trigger on the halo
-// around its core to play one note. The halo is a clock face laid out as the circle
-// of fifths: all twelve notes with C at 12, or only the notes in the current key with
-// its tonic at 12, as set on the card under the orb. The core itself is silent and just
-// flashes. Grip the core or the card to move the orb.
+// around its core to play one note. The halo is a clock face of one octave, rising
+// counterclockwise: all twelve notes with C at 12, or only the notes in the current key
+// with its tonic at 12, as set on the card under the orb. A white line stands between the
+// lowest note and the highest, and swings round when the arrows on the card move the octave.
+// The notes that the music plays glow softly there for as long as they sound; yours flash.
+// The core itself is silent and just flashes. Grip the core or the card to move the orb.
 // Press the bumper anywhere on the orb to show or hide the card.
 using Enso.Audio;
 using UnityEngine;
@@ -25,8 +27,14 @@ namespace Enso.UnityApp
         Collider coreHit, haloBox;
         Material coreMat, glowMat;
         TextMesh noteLabel;
-        float level, pulse, flash, lit;
-        int litRegion = -1, hotRegion = -1, hotFrame = -1;
+        float level, pulse, flash;
+        int hotRegion = -1, hotFrame = -1;
+        float[] sounding;                             // by pitch class: how strongly the music's notes sound
+        readonly float[] played = new float[12];      // by pitch class: 1 when you play it, then fading
+        readonly Vector4[] glows = new Vector4[12];   // by region, for the shader
+        float split, splitFrom, splitTo, splitMove = 1f; // where the white line is, in turns, and its latest swing
+        int splitWay;                                 // the way round it must swing next, or 0 for the shorter
+        TextMesh rangeLabel;
         bool coreHover, inKeyOnly;
         int[] notes;          // clockwise from 12 o'clock
         ScaleDef notesScale;  // the key they were laid out for, or null for all twelve
@@ -86,14 +94,18 @@ namespace Enso.UnityApp
 
             Grab = gameObject.AddComponent<Grabbable>();
             Grab.Handle = hit => hit.collider != haloBox;
+            sounding = synth.GetSounding(VoiceId);
+            conductor.Prob.Voice(VoiceId).HandShift = PlayerPrefs.GetInt(ShiftPref, 0);
             inKeyOnly = PlayerPrefs.GetInt(InKeyPref, 0) != 0;
             LayOutNotes();
+            split = splitFrom = splitTo;
+            splitMove = 1f; // no swing at the start
 
             // Label and controls on a small card under the orb.
             ui = new GameObject("Card").transform;
             ui.SetParent(transform, false);
             ui.localPosition = new Vector3(0, -0.2f, 0);
-            Ui3D.Quad(ui, "Card", new Vector2(0.36f, 0.23f), Ui3D.PanelColor, new Vector3(0, -0.08f, 0.002f), true);
+            Ui3D.Quad(ui, "Card", new Vector2(0.36f, 0.275f), Ui3D.PanelColor, new Vector3(0, -0.1025f, 0.002f), true);
             Ui3D.Text(ui, def.Name, 0.03f, Ui3D.TextColor, new Vector3(0, 0.012f, -0.004f));
             noteLabel = Ui3D.Text(ui, "", 0.022f, Ui3D.MutedText, new Vector3(0, -0.022f, -0.004f));
             Ui3D.Slider(ui, 0.2f, new Vector3(-0.06f, -0.075f, 0),
@@ -115,8 +127,11 @@ namespace Enso.UnityApp
                     PlayerPrefs.Save();
                 },
                 () => inKeyOnly, 0.02f);
+            ArrowButton.Create(ui, -1, new Vector3(-0.14f, -0.212f, 0), () => conductor.CanShiftHand(VoiceId, -1), () => ShiftOctave(-1));
+            rangeLabel = Ui3D.Text(ui, "", 0.02f, Ui3D.TextColor, new Vector3(0, -0.212f, -0.004f));
+            ArrowButton.Create(ui, 1, new Vector3(0.14f, -0.212f, 0), () => conductor.CanShiftHand(VoiceId, 1), () => ShiftOctave(1));
             ui.gameObject.SetActive(PlayerPrefs.GetInt(CardPref, 1) != 0);
-            BuriedMarker.Create(Grab, def.Name, Color, 0.08f, 0.45f); // comes up high enough to clear the card
+            BuriedMarker.Create(Grab, def.Name, Color, 0.08f, 0.5f); // comes up high enough to clear the card
 
             srcL = EnsoAudio.SpatialChannel(transform.parent, def.Name + " L", synth, channelBase);
             srcR = EnsoAudio.SpatialChannel(transform.parent, def.Name + " R", synth, channelBase + 1);
@@ -124,6 +139,7 @@ namespace Enso.UnityApp
         }
 
         string InKeyPref => "enso.inKeyOnly." + VoiceId;
+        string ShiftPref => "enso.handShift." + VoiceId;
         string CardPref => "enso.card." + VoiceId;
 
         /// <summary>The card with the name, volume and switches under the orb. Remembered between runs.</summary>
@@ -138,14 +154,45 @@ namespace Enso.UnityApp
             }
         }
 
-        /// <summary>Follows the switch on the card, and the key as it changes.</summary>
+        /// <summary>Follows the switch on the card, the key and the octave as they change.</summary>
         void LayOutNotes()
         {
             var scale = inKeyOnly ? conductor.CurrentScale : null;
-            if (notes != null && scale == notesScale) return;
-            notesScale = scale;
-            notes = Theory.ClockNotes(scale);
-            litRegion = -1;
+            if (notes == null || scale != notesScale)
+            {
+                notesScale = scale;
+                notes = Theory.ClockNotes(scale);
+            }
+            float to = Theory.ClockSplit(notes, conductor.LowestByHand(VoiceId));
+            if (Mathf.Abs(Mathf.DeltaAngle(to * 360f, splitTo * 360f)) > 0.1f)
+            {
+                splitFrom = split;
+                float way = Mathf.Repeat(to - split, 1f); // clockwise
+                splitTo = split + (splitWay > 0 || splitWay == 0 && way <= 0.5f ? way : way - 1f);
+                splitMove = 0;
+            }
+            splitWay = 0;
+        }
+
+        /// <summary>Moves the notes you play here by half an octave, up or down.</summary>
+        void ShiftOctave(int way)
+        {
+            conductor.ShiftHand(VoiceId, way);
+            splitWay = -way; // pitch rises counterclockwise, so the line goes that way for higher notes
+            PlayerPrefs.SetInt(ShiftPref, conductor.Prob.Voice(VoiceId).HandShift);
+            PlayerPrefs.Save();
+        }
+
+        string RangeText()
+        {
+            int lowest = conductor.LowestByHand(VoiceId), low = int.MaxValue, high = 0;
+            foreach (int n in notes)
+            {
+                int midi = Theory.AtOrAbove(lowest, n);
+                low = Mathf.Min(low, midi);
+                high = Mathf.Max(high, midi);
+            }
+            return "You play " + Theory.MidiToNoteName(low) + " to " + Theory.MidiToNoteName(high);
         }
 
         void OnDestroy() { if (conductor != null) conductor.Prob.NotePlayed -= OnNote; }
@@ -192,9 +239,9 @@ namespace Enso.UnityApp
             if (hit.collider == coreHit) flash = 1f;
             else if (hit.collider == haloBox)
             {
-                litRegion = RegionAt(hit);
-                lit = 1f;
-                conductor.PlayPitchClass(VoiceId, notes[litRegion]);
+                int note = notes[RegionAt(hit)];
+                played[note] = 1f;
+                conductor.PlayPitchClass(VoiceId, note);
             }
         }
 
@@ -206,6 +253,8 @@ namespace Enso.UnityApp
             srcL.PlayScheduled(dspTime);
             srcR.PlayScheduled(dspTime);
         }
+
+        const float SwingSeconds = 0.6f, PlayedSeconds = 1.3f;
 
         void LateUpdate()
         {
@@ -221,8 +270,16 @@ namespace Enso.UnityApp
             level = target > level ? Mathf.Lerp(level, target, 0.5f) : Mathf.Lerp(level, target, 0.05f);
             pulse = Mathf.MoveTowards(pulse, 0, Time.deltaTime * 1.5f);
             flash = Mathf.MoveTowards(flash, 0, Time.deltaTime * 4f);
-            lit = Mathf.MoveTowards(lit, 0, Time.deltaTime * 1.5f);
             LayOutNotes();
+            splitMove = Mathf.MoveTowards(splitMove, 1f, Time.deltaTime / SwingSeconds);
+            split = Mathf.Lerp(splitFrom, splitTo, Mathf.SmoothStep(0, 1, splitMove));
+            for (int i = 0; i < 12; i++) played[i] = Mathf.MoveTowards(played[i], 0, Time.deltaTime / PlayedSeconds);
+            for (int i = 0; i < notes.Length; i++) glows[i] = new Vector4(sounding[notes[i]], played[notes[i]], 0, 0);
+            if (CardShown)
+            {
+                string range = RangeText();
+                if (rangeLabel.text != range) rangeLabel.text = range;
+            }
             bool muted = IsMuted;
             float s = 0.16f * (1f + level * 0.5f + pulse * 0.12f);
             core.localScale = Vector3.one * s;
@@ -241,8 +298,9 @@ namespace Enso.UnityApp
             glowMat.SetFloat("_Core", s / haloSize);
             glowMat.SetFloat("_Count", notes.Length);
             glowMat.SetFloat("_Hot", pointedAt ? hotRegion : -1);
-            glowMat.SetFloat("_Lit", litRegion);
-            glowMat.SetFloat("_LitAmount", lit);
+            glowMat.SetVectorArray("_Notes", glows);
+            glowMat.SetFloat("_Split", split);
+            glowMat.SetFloat("_SplitGlow", Mathf.Sin(splitMove * Mathf.PI)); // brighter while it swings
             glowMat.SetFloat("_White", flash);
             glowMat.SetVector("_Facing", view);
         }

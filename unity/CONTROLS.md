@@ -76,14 +76,25 @@ Touching means the controller itself, not its ray.
 
 ## Notes on the halo
 
-The halo around a sound orb is a clock face laid out as the circle of fifths:
+The halo around a sound orb is a clock face of one octave. Pitch rises counterclockwise:
 
 | 12 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| C | G | D | A | E | B | F♯ | D♭ | A♭ | E♭ | B♭ | F |
+| C | B | B♭ | A | A♭ | G | F♯ | F | E | E♭ | D | D♭ |
 
 **Notes** on the orb's panel limits it to the current key. Those notes keep the same
 order in equal slices, with the key's tonic at 12.
+
+The **white line** is where the octave splits: the lowest note is on its counterclockwise side and
+the highest on its clockwise side. The **<** and **>** arrows on the orb's panel move the notes you play
+down or up by half an octave, and the line swings round to its new place. The panel names the lowest and
+highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. The arrows
+don't change the notes the music plays.
+
+What lights up:
+
+- **A note you play** flashes nearly white, then fades through a brighter, shifted color.
+- **A note the music plays** glows softly for as long as it sounds, whatever octave it is in.
 
 ## Thumbstick
 

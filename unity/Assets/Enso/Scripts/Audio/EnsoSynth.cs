@@ -5,7 +5,7 @@
 // Output is split into 14 mono channels so Unity can place them in space:
 //   channel 2v / 2v+1  = left / right of voice v (dry), played from either side of its orb
 //   channel 12 / 13    = left / right of the room (delay + reverb + shimmer), played non-spatially
-// Each channel is read by its own AudioSource; Read() renders ahead as needed.
+// Each channel is read by its own AudioSource; ReadAt() renders as needed.
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -61,13 +61,14 @@ namespace Enso.Audio
             public Biquad FiltL, FiltR;
             public readonly float[] L = new float[Block], R = new float[Block];
             public volatile float Level;
+            public readonly float[] Sounding = new float[12];
         }
         readonly Voice[] voices = new Voice[6];
         readonly ConcurrentQueue<Action> commands = new ConcurrentQueue<Action>();
         readonly float[] roomInL = new float[Block], roomInR = new float[Block], shim = new float[Block], voiceShim = new float[Block];
         readonly float[] roomOutL = new float[Block], roomOutR = new float[Block];
         readonly float[][] ring = new float[ChannelCount][];
-        readonly long[] readPos = new long[ChannelCount];
+        readonly float[] sounding = new float[12];
         long rendered;
         readonly object renderLock = new object();
 
@@ -183,8 +184,14 @@ namespace Enso.Audio
             return v >= 0 ? voices[v].Level : 0f;
         }
 
+        /// <summary>
+        /// How strongly each note (0 = C .. 11 = B) of a voice is sounding, 0 to 1, whatever its octave and
+        /// volume. Follows the notes the music plays through their swell and fade, and leaves out yours.
+        /// </summary>
+        public float[] GetSounding(string voiceId) => voices[IndexOf(voiceId)].Sounding;
+
         public bool PlayingByHand { get; set; }
-        const float ByHandAttack = 0.12f; // seconds
+        const float ByHandAttack = 0.03f; // seconds: sounds at once, without a click
 
         public void TriggerVoice(string voiceId, int midi, float velocity, float pan, float voiceGain, float delaySec = 0f, int fifthMidi = -1)
         {
@@ -286,6 +293,11 @@ namespace Enso.Audio
                     n.Render(vc.L, vc.R, voiceShim, Block, rendered);
                     if (n.Done) vc.Notes.RemoveAt(k);
                 }
+                Array.Clear(sounding, 0, 12);
+                foreach (var n in vc.Notes)
+                    if (!n.ByHand) sounding[n.PitchClass] = Math.Max(sounding[n.PitchClass], n.Loudness(rendered));
+                Array.Copy(sounding, vc.Sounding, 12);
+
                 float vol = userVolume[v];
                 float bus = BaseGain[v] * vol;
                 // The shimmer follows the volume down, but never goes above the track's level.
@@ -312,23 +324,27 @@ namespace Enso.Audio
             rendered += Block;
         }
 
+        double clockStart = double.NaN;
+
         /// <summary>
-        /// Fill data with the next samples of one channel. Safe to call from Unity's audio thread(s).
-        /// Channels are rendered together, so they stay in sync as long as their sources play together.
+        /// Fill data with one channel's sound from this moment on Unity's audio clock. Called from Unity's
+        /// audio thread. Going by the clock keeps the channels in step, whichever of them are asked for.
         /// </summary>
-        public void Read(int channel, float[] data)
+        public void ReadAt(double dspTime, int channel, float[] data, int frames)
         {
-            int n = data.Length;
             lock (renderLock)
             {
-                long need = readPos[channel] + n;
-                while (rendered < need) RenderBlock();
-                // A reader that fell too far behind (e.g. its source was paused) jumps forward.
-                if (rendered - readPos[channel] > RingSize - Block) readPos[channel] = rendered - n;
-                long pos = readPos[channel];
+                if (double.IsNaN(clockStart)) clockStart = dspTime;
+                long pos = (long)Math.Round((dspTime - clockStart) * SampleRate);
+                // After a pause, or if the clock was set back, carry on from here instead of catching up.
+                if (pos - rendered > RingSize / 2 || pos < rendered - RingSize + Block)
+                {
+                    pos = rendered;
+                    clockStart = dspTime - rendered / (double)SampleRate;
+                }
+                while (rendered < pos + frames) RenderBlock();
                 var src = ring[channel];
-                for (int i = 0; i < n; i++) data[i] = src[(int)((pos + i) & (RingSize - 1))];
-                readPos[channel] = pos + n;
+                for (int i = 0; i < frames; i++) data[i] = src[(int)((pos + i) & (RingSize - 1))];
             }
         }
     }

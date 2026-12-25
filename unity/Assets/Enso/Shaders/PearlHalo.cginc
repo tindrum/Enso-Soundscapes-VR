@@ -33,7 +33,19 @@ float4 PearlHalo(float3 eye, float3 dir, float3 facing, float time)
     float outside = toCore > 0.0 ? 0.0 : 1.0; // the haze in front of the core plays nothing, so it isn't marked
     float seam = outside * (1.0 - smoothstep(0.0, 0.035, fromSeam));
     float hot = _Hot >= 0.0 && abs(region - _Hot) < 0.5 ? outside : 0.0;
-    float lit = _Lit >= 0.0 && abs(region - _Lit) < 0.5 ? _LitAmount * outside : 0.0;
+    float2 note = _Notes[(int)clamp(region + 0.5, 0.0, 11.0)].xy * outside;
+    float lit = note.x;
+    float played = note.y * note.y;       // a note of yours: bright at once, then fading
+    float strike = played * played * played; // and nearly white for the first moment
+
+    // The line where the octave starts over stands out from the core to the rim.
+    float2 lineWay = float2(sin(_Split * TAU), cos(_Split * TAU));
+    float2 flat2 = float2(dot(flatAt, right), dot(flatAt, up));
+    float across = abs(flat2.x * lineWay.y - flat2.y * lineWay.x);
+    float along = dot(flat2, lineWay);
+    float wide = 1.0 + _SplitGlow;
+    float split = exp(-pow(across / (0.022 * wide), 2.0)) + 0.35 * wide * exp(-pow(across / (0.075 * wide), 2.0));
+    split = saturate(split) * outside * step(0.0, along) * (1.0 - smoothstep(0.9, 1.0, along));
 
     // Swirls on three shells, the outermost first.
     float haze = 0.0, film = 0.0;
@@ -54,10 +66,17 @@ float4 PearlHalo(float3 eye, float3 dir, float3 facing, float time)
     float light = 1.0 + 0.16 * haze + 0.13 * outside * sin(region * 2.4) - 0.22 * seam;
     float3 c = _Color.rgb * light * lerp(float3(1, 1, 1), 0.55 + 0.9 * pearl, 0.32);
     c += pow(max(0.0, haze), 3.0) * 0.6;
+    // Your notes turn a little way round the color wheel, about 50 degrees, and get much lighter.
+    const float3 gray = float3(0.57735, 0.57735, 0.57735);
+    float3 turned = c * 0.643 + cross(gray, c) * 0.766 + gray * dot(gray, c) * 0.357;
+    turned = lerp(turned * 1.7, float3(1, 1, 1), 0.3 + 0.6 * strike);
     c = lerp(c, float3(1, 1, 1), saturate(0.18 * edge + 0.25 * hot + 0.6 * lit + _White));
+    c = lerp(c, turned, saturate(played * 1.6));
+    c = lerp(c, float3(1, 1, 1), split);
 
-    float density = _Strength * (1.0 + 0.45 * haze) * (1.0 + 0.7 * hot + 1.8 * lit + 0.8 * _White);
+    float density = _Strength * (1.0 + 0.45 * haze) * (1.0 + 0.7 * hot + 1.8 * lit + 7.0 * played + 0.8 * _White);
     float a = 1.0 - exp(-density * (thick * 0.4 + 0.35 * edge * edge));
     a *= smoothstep(0.0, 0.22, halfWay); // no hard outline
+    a = max(a, 0.95 * split);
     return float4(c, saturate(a));
 }
