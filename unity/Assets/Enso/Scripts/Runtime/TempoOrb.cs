@@ -60,7 +60,7 @@ namespace Enso.UnityApp
             transform.localPosition = OrbitModel.PointAt(OrbitModel.StartAngle + Ring.PastDegrees(Index), Ring.Radius);
             // Easier to point at than it looks: never less than about 3 degrees wide.
             float far = Vector3.Distance(transform.position, EnsoRig.HeadPosition);
-            ball.radius = Mathf.Max(OrbitModel.PlanetSize(Ring) * 0.7f, far * 0.025f);
+            ball.radius = Mathf.Max(OrbitModel.PlanetSize(Ring) * 0.7f, Ring.Views[Index].Size * 0.5f, far * 0.025f);
         }
 
         void OnDestroy() => LetGo();
@@ -136,6 +136,7 @@ namespace Enso.UnityApp
             ref var v = ref Ring.Views[Index];
             v.BeltSwitch = !(v.BeltSwitch ?? v.Belt > 0.3f);
             switchedAt = Time.unscaledTime;
+            p.Rumble = SwitchRumble; // a quick squeeze is already over, so Drag won't come to do this
         }
 
         public void GripRelease(Pointer p) => Release(p);

@@ -43,6 +43,8 @@ namespace Enso
         /// <summary>How often an orb has rolled the dice at the start line, and whether the latest one played.</summary>
         public int Rolls { get; private set; }
         public bool LastRollPlayed { get; private set; }
+        /// <summary>The orb that reached the start line most recently.</summary>
+        public int LastArrived { get; private set; }
 
         public VoiceOrbit(double phase) => Spread(1, 1 - phase);
 
@@ -98,6 +100,7 @@ namespace Enso
             var orbs = new Orb[count];
             for (int i = 0; i < count; i++) orbs[i] = new Orb { X = count - wait - i, NextLine = 1 };
             Orbs = orbs;
+            LastArrived = 0;
             strayed = null;
         }
 
@@ -153,10 +156,11 @@ namespace Enso
             else foreach (var o in Orbs) o.X += loops;
 
             int arrived = 0;
-            foreach (var o in Orbs)
+            for (int i = 0; i < Count; i++)
             {
+                var o = Orbs[i];
                 while (o.X < (o.NextLine - 1) * Count - Rearm) o.NextLine--;
-                while (o.X >= o.NextLine * Count) { o.NextLine++; o.Whole = o.Held; arrived++; }
+                while (o.X >= o.NextLine * Count) { o.NextLine++; o.Whole = o.Held; LastArrived = i; arrived++; }
             }
             return arrived;
         }
