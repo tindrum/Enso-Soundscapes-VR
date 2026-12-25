@@ -62,8 +62,8 @@ the mouse and keyboard.
   - Belts also fade in by themselves while planets on the outer three rings pass close to
     each other, gradually, and are fully visible at the closest point. Where two belts overlap, an aurora and charged particles fill the space between the
     planets. None show at the start: planets that begin side by side have to part and meet again first.
-  - Pull the trigger on a planet for a round menu: add a planet there, delete the next one behind it, space them evenly, or cancel. Drag
-    outward through a slice, or let go and click one. The menu stays where it opened, and the belts fold away meanwhile.
+  - Pull the trigger on a planet for a round menu: add a planet there, delete the next one behind it, space them evenly, or reset their number. Drag
+    outward through a slice, or let go and click one. To cancel, point back at the black hole in the middle, or click anywhere else. The menu stays where it opened, and the belts fold away meanwhile.
     The ring keeps its speed, so more planets give that instrument more turns to play, and fewer give it fewer. A ring holds 1 to 8.
   - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel beside that instrument's
     orb: its text turns from gray to white, and a black button pops out on red walls. The new spacing stays until you push it back in, choose **Reset layout**, or
@@ -309,6 +309,7 @@ is selected. Headphones give the strongest effect.
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
+| `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples and the moon base. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |

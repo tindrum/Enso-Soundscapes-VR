@@ -24,6 +24,8 @@ namespace Enso
             public bool Waiting { get; internal set; }
             /// <summary>Stays in one piece after the start line, because a hand has it or had it there.</summary>
             public bool Whole { get; internal set; }
+            /// <summary>It came on top of the usual number.</summary>
+            internal bool Extra;
             /// <summary>On its way out: it fades, and its instrument no longer gets a turn from it.</summary>
             public bool Leaving { get; internal set; }
         }
@@ -96,7 +98,7 @@ namespace Enso
             double x = Orbs[ahead].X - far;
             int at = ahead + 1;
             var orbs = new List<Orb>(Orbs);
-            orbs.Insert(at, new Orb { X = x, Target = x, NextLine = (long)Math.Floor(x / Count) + 1, Whole = true });
+            orbs.Insert(at, new Orb { X = x, Target = x, NextLine = (long)Math.Floor(x / Count) + 1, Whole = true, Extra = Staying >= Usual });
             if (LastArrived >= at) LastArrived++;
             Resize(orbs);
             strayed = null;
@@ -125,8 +127,46 @@ namespace Enso
             get { int n = 0; foreach (var o in Orbs) if (!o.Leaving) n++; return n; }
         }
 
+        /// <summary>The orb to take away first when there are too many: one that was added, or else the most crowded one.</summary>
+        public int MostSpare()
+        {
+            int spare = -1;
+            double least = double.MaxValue;
+            for (int i = 0; i < Count; i++)
+            {
+                if (Orbs[i].Leaving) continue;
+                double room = Spacing(i + 1) + Spacing(i + Count) + (Orbs[i].Extra ? 0 : 2 * Count);
+                if (room < least) { least = room; spare = i; }
+            }
+            return spare;
+        }
+
+        /// <summary>The middle of the widest gap between orbs that stay: 0 up to 1 round from the start line.</summary>
+        public double WidestGap()
+        {
+            double widest = 0, middle = 0;
+            for (int i = 0; i < Count; i++)
+            {
+                if (Orbs[i].Leaving) continue;
+                int j = i + 1;
+                while (Orbs[j % Count].Leaving) j++;
+                double gap = At(i) - At(j);
+                if (gap <= widest) continue;
+                widest = gap;
+                middle = (Past(i) - gap / 2 + Count) % Count / Count;
+            }
+            return middle;
+        }
+
         /// <summary>This orb makes no more notes. Call Remove once it is out of sight.</summary>
         public void Leave(int i) { if (Staying > 1) Orbs[i].Leaving = true; }
+
+        /// <summary>Calls back an orb that is leaving.</summary>
+        public void Stay(int i)
+        {
+            if (Orbs[i].Leaving) Orbs[i].Whole = true;
+            Orbs[i].Leaving = false;
+        }
 
         /// <summary>Takes orb i away. The others stay where they are. A ring keeps at least one.</summary>
         public void Remove(int i)

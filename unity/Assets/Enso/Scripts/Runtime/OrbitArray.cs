@@ -228,6 +228,20 @@ namespace Enso.UnityApp
             r.Views[at] = new OrbView { Seed = seed, Forming = true };
         }
 
+        /// <summary>Brings back the usual number of planets. Added ones go first, and new ones come where there is most room.</summary>
+        public static void ResetCount(OrbitRing r)
+        {
+            var orbit = r.Voice.Orbit;
+            while (orbit.Staying > orbit.Usual) orbit.Leave(orbit.MostSpare());
+            for (int k = 0; k < orbit.Count && orbit.Staying < orbit.Usual; k++) // first any that are only just leaving
+            {
+                if (!orbit.Orbs[k].Leaving) continue;
+                orbit.Stay(k);
+                r.Views[k].Forming = true;
+            }
+            while (orbit.Staying < orbit.Usual && orbit.Count < MaxPlanets) Add(r, orbit.WidestGap());
+        }
+
         static void Remove(OrbitRing r, int k)
         {
             if (r.Voice.Orbit.Count < 2) return;
@@ -757,7 +771,7 @@ namespace Enso.UnityApp
                 new OrbitMenu.Item("Add\nan orb", () => orbit.Count < OrbitModel.MaxPlanets, () => { DropAll(ring); OrbitModel.Add(ring, turn); }),
                 new OrbitMenu.Item("Space\nevenly", () => orbit.Uneven, () => { DropAll(ring); orbit.Respace(); }),
                 new OrbitMenu.Item("Delete\nan orb", () => orbit.Staying > 1, () => orbit.Leave(orbit.Behind(turn))),
-                new OrbitMenu.Item("Cancel", null, null));
+                new OrbitMenu.Item("Reset\norb\ncount", () => orbit.Staying != orbit.Usual, () => { DropAll(ring); OrbitModel.ResetCount(ring); }));
         }
 
         /// <summary>Hands lose their hold on this ring's planets, because their numbers are about to change.</summary>
