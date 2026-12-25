@@ -67,7 +67,9 @@ namespace Enso.UnityApp
         public float BeltRelease;
         /// <summary>Switched on by hand. A belt that is off still shows by itself when it is needed.</summary>
         public bool BeltOn;
-        /// <summary>How near its belt is to one on another ring: 1 = they touch or overlap.</summary>
+        /// <summary>It was only just switched, so it answers quickly.</summary>
+        public bool BeltSwitched;
+        /// <summary>How far its belt overlaps one on another ring: 0 = they only touch, 1 = as far as they ever do.</summary>
         public float Near;
         /// <summary>Where it is, seen from the middle of the rings.</summary>
         public Vector3 At;
@@ -106,10 +108,10 @@ namespace Enso.UnityApp
         public const float BeltGap = 4f;
 
         /// <summary>
-        /// How far a belt reaches from its planet, in planet widths. Around the small planets that is where the
-        /// edge of the next planet stops. The giants' belts are smaller, so that they only overlap in passing.
+        /// How far the belts on each ring reach from their planets, in meters. Only the giants' belts are large
+        /// enough to touch one on another ring, and then only while the planets pass each other.
         /// </summary>
-        const float BeltSpan = BeltGap - 0.6f, GiantBeltSpan = 2.1f;
+        static readonly float[] BeltSizes = { 0.34f, 0.54f, 0.44f, 0.70f, 0.60f, 0.67f };
 
         const float GrowTo = 2.2f, GiantGrowTo = 1.5f;  // size on reaching the start line, times normal
         const float GiantSize = 0.2f;                   // planets wider than this are giants. They grow less, to stay clear of heads
@@ -119,8 +121,7 @@ namespace Enso.UnityApp
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
         const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
         const float BeltReleaseSeconds = 2.4f, BeltRegrowSeconds = 3f;
-        const float BeltsNotice = 1.1f; // belts begin to show at this distance, where 1 is the distance at which they touch
-        const float FullGlowAt = 0.9f; // and the glow between them is at its brightest at this one
+        const float BeltFade = 0.4f, QuickBeltFade = 2.5f; // per second: by itself, and when you switch it or need it
         const float GlowInSeconds = 1.2f, GlowOutSeconds = 1.8f;
         public const int MaxMeetings = 12;
         const int Motes = 12; // charged particles in each meeting
@@ -204,7 +205,7 @@ namespace Enso.UnityApp
         }
 
         public static float PlanetSize(OrbitRing r) => PlanetWidths[r.Rank];
-        public static float BeltSize(OrbitRing r) => PlanetSize(r) * (PlanetSize(r) > GiantSize ? GiantBeltSpan : BeltSpan);
+        public static float BeltSize(OrbitRing r) => BeltSizes[r.Rank];
 
         /// <summary>Insertion sort: six rings, nearly always in order already, and equal loops never swap.</summary>
         void SortBySpeed()
@@ -276,15 +277,16 @@ namespace Enso.UnityApp
             float reachA = BeltSize(a), reachB = BeltSize(b), touch = reachA + reachB;
             Vector3 between = vb.At - va.At;
             float far = between.magnitude, glow = 0f;
-            bool close = far < touch * BeltsNotice;
+            float closest = Mathf.Abs(a.Radius - b.Radius); // as they pass each other
+            bool close = far < touch;
             together[pair] &= close && !IsHeld(a, k) && !IsHeld(b, l);
             float both = close && !together[pair] ? hereA * Presence(b, l) : 0f;
             if (both > 0f)
             {
-                float near = Mathf.InverseLerp(BeltsNotice, 1f, far / touch) * both;
+                float near = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(touch, closest, far)) * both;
                 va.Near = Mathf.Max(va.Near, near);
                 vb.Near = Mathf.Max(vb.Near, near);
-                glow = Mathf.InverseLerp(1f, FullGlowAt, far / touch) * both * Mathf.Min(va.Belt, vb.Belt);
+                glow = near * Mathf.Min(va.Belt, vb.Belt);
             }
             glows[pair] = Mathf.MoveTowards(glows[pair], glow, dt / (glow > glows[pair] ? GlowInSeconds : GlowOutSeconds));
             if (glows[pair] <= 0.01f || far < 0.01f || MeetingCount == MaxMeetings) return;
@@ -322,7 +324,8 @@ namespace Enso.UnityApp
             v.Tail = Mathf.MoveTowards(v.Tail, orb.Held || orb.Waiting ? 0f : 1f, dt * 2f);
             // The belt shows once another planet is within two gaps, or when you are about to lose your grip.
             float belt = orb.Held ? Mathf.Max(Mathf.InverseLerp(2f, 1.1f, (float)(orbit.Nearest(k) / orbit.Gap)), Mathf.InverseLerp(0.4f, 0.8f, v.Strain)) : 0f;
-            // It also shows as it nears a belt on another ring.
+            bool quick = v.BeltOn || v.BeltSwitched || belt > 0f;
+            // It also shows while it overlaps a belt on another ring.
             belt = v.BeltOn ? 1f : Mathf.Max(belt, v.Near);
             bool gone = !orb.Whole && past < ReturnAngle + ReturnFade / 2; // exploded, or only just coming back
             if (v.BeltRelease > 0f || (gone && v.Belt > 0f)) // nothing holds the belt together now, so it drifts apart
@@ -336,7 +339,8 @@ namespace Enso.UnityApp
             if (gone) { v.BeltReach = 0f; return; }
             if (belt <= 0f && v.Belt <= 0f) v.BeltReach = 1f; // no belt to grow back
             v.BeltReach = Mathf.MoveTowards(v.BeltReach, 1f, dt / BeltRegrowSeconds);
-            v.Belt = Mathf.MoveTowards(v.Belt, belt, dt * (belt > v.Belt ? 2.5f : 1.2f));
+            v.Belt = Mathf.MoveTowards(v.Belt, belt, dt * (quick ? QuickBeltFade : BeltFade));
+            v.BeltSwitched &= v.Belt != belt;
             v.BeltZap = v.BeltReach < 1f ? 1f - 0.6f * v.BeltReach : Mathf.MoveTowards(v.BeltZap, 0f, dt);
         }
 

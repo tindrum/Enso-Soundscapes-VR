@@ -52,8 +52,8 @@ the mouse and keyboard.
   - Press the bumper on a planet to show or hide its belt. One you show stays after you let go.
     It dents where another planet presses on it, drifts apart when its planet shatters, and
     grows back from the middle, in lightning, once the planet returns.
-  - Belts also fade in by themselves as planets on neighboring rings pass close to each other, and fade out
-    again afterward. Where two belts overlap, an aurora and charged particles fill the space between the
+  - Belts also fade in by themselves while planets on the outer three rings pass close to
+    each other, gradually, and are fully visible at the closest point. Where two belts overlap, an aurora and charged particles fill the space between the
     planets. None show at the start: planets that begin side by side have to part and meet again first.
   - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel under that instrument's
     orb: its text turns from gray to white, and a black button pops out on red walls. The new spacing stays until you push it back in, choose **Reset layout**, or
