@@ -30,7 +30,8 @@ are gone; each track keeps its own sound settings.
   a circle appears on the floor where that controller points. Let go to warp
   there, or pull the trigger to cancel. To glide around instead, choose
   **Push to move** on the control panel; your choice is saved. The floor has a grid
-  of 1 m squares, and you can go up to 9 m from the middle.
+  of 1 m squares, and you can go up to 9 m from the middle. The app always starts
+  with you in the middle, wherever you stand in your play space.
 
 ## Setting up the project
 

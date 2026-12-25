@@ -27,7 +27,7 @@ namespace Enso.UnityApp
         Transform origin;
         Pointer left, right, mouse;
         float yaw, pitch;
-        bool floorChecked;
+        bool floorChecked, headTracked;
         static readonly List<XRInputSubsystem> subsystems = new List<XRInputSubsystem>();
         readonly Dictionary<InputDevice, (InputFeatureUsage<Vector3> pos, InputFeatureUsage<Quaternion> rot, bool aim)> poseUsages =
             new Dictionary<InputDevice, (InputFeatureUsage<Vector3>, InputFeatureUsage<Quaternion>, bool)>();
@@ -65,7 +65,13 @@ namespace Enso.UnityApp
             Application.onBeforeRender += UpdateHeadPose;
         }
 
-        void OnDestroy() => Application.onBeforeRender -= UpdateHeadPose;
+        void OnDestroy()
+        {
+            Application.onBeforeRender -= UpdateHeadPose;
+            foreach (var s in subsystems) s.trackingOriginUpdated -= OnTrackingOriginUpdated;
+        }
+
+        void OnTrackingOriginUpdated(XRInputSubsystem s) => Locomotion.TrackingOriginChanged();
 
         public static Vector3 HeadPosition => Instance != null ? Instance.Head.position : new Vector3(0, 1.6f, 0);
 
@@ -84,6 +90,7 @@ namespace Enso.UnityApp
             if (subsystems.Count == 0) return;
             floorChecked = true;
             bool floor = false;
+            foreach (var s in subsystems) s.trackingOriginUpdated += OnTrackingOriginUpdated;
             foreach (var s in subsystems)
                 if (s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor)) floor = true;
             // Without floor tracking, the origin is at your eyes: lift the rig to standing height.
@@ -92,6 +99,7 @@ namespace Enso.UnityApp
 
         void UpdateHeadPose()
         {
+            headTracked = false;
             if (!XrActive) return;
             var head = InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
             if (!head.isValid) head = InputDevices.GetDeviceAtXRNode(XRNode.Head);
@@ -99,7 +107,11 @@ namespace Enso.UnityApp
             {
                 if (head.TryGetFeatureValue(CommonUsages.centerEyePosition, out Vector3 p) ||
                     head.TryGetFeatureValue(CommonUsages.devicePosition, out p))
+                {
                     Cam.transform.localPosition = p;
+                    headTracked = !head.TryGetFeatureValue(CommonUsages.trackingState, out InputTrackingState state) ||
+                                  (state & InputTrackingState.Position) != 0;
+                }
                 if (head.TryGetFeatureValue(CommonUsages.centerEyeRotation, out Quaternion r) ||
                     head.TryGetFeatureValue(CommonUsages.deviceRotation, out r))
                     Cam.transform.localRotation = r;
@@ -163,6 +175,7 @@ namespace Enso.UnityApp
             {
                 EnsureFloorOrigin();
                 UpdateHeadPose();
+                Locomotion.CenterAtStart(headTracked, left.Tracked || right.Tracked);
                 mouse.SetVisible(false);
                 mouse.Tracked = false;
                 Locomotion.Tick(mouse, 0);
