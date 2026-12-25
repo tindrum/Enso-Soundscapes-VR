@@ -26,10 +26,11 @@ are gone; each track keeps its own sound settings.
 - **Moving things**: point and hold the trigger on a panel header or orb, then
   move. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
-  puts you back in the middle of the room.
-- **Moving yourself**: with the trigger released, push either **thumbstick** and
-  a circle appears on the floor where that controller points. Let go to warp
-  there, or pull the trigger to cancel. To glide around instead, choose
+  puts you back in the middle of the room, facing the way you started.
+- **Moving yourself**: with the trigger released, push either **thumbstick** forward
+  and a circle appears on the floor where that controller points. Let go to warp
+  there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
+  or pull it back to turn around; let it return to the middle before the next turn. To glide around instead, choose
   **Push to move** on the control panel; your choice is saved. You can go up to 9 m from the middle. The app always starts
   with you in the middle, wherever you stand in your play space.
 
@@ -64,7 +65,8 @@ and Android SDK & NDK Tools) to that Unity version in the Hub.
 4. **Try it without a headset:** press **Play**. Left-click to use things,
    right-drag to look around, WASD to walk, and use the mouse wheel while
    dragging to push or pull. **Space** stands in for pushing the thumbstick: hold
-   it to aim a warp with the mouse, let go to warp. Press Play on the panel to start the music.
+   it to aim a warp with the mouse, let go to warp. **Q** and **E** turn left and right, and **X** turns
+   around. Press Play on the panel to start the music.
 
 ### Turn on VR (OpenXR)
 
