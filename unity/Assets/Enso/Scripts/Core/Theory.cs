@@ -25,6 +25,16 @@ namespace Enso
 
         public static float MidiToFreq(float midi) => 440f * (float)Math.Pow(2.0, (midi - 69f) / 12.0);
 
+        /// <summary>
+        /// The note (0 = C .. 11 = B) at a position on a clock face laid out as the circle of fifths:
+        /// C at 12 o'clock, then G, D, A (3 o'clock), E, B, F# (6), Db, Ab, Eb (9), Bb, F.
+        /// </summary>
+        public static int ClockPitchClass(float right, float up)
+        {
+            int hour = (int)Math.Round(Math.Atan2(right, up) * 6 / Math.PI);
+            return Js.Mod(hour * 7, 12);
+        }
+
         /// <summary>The seven church modes offered by the key/mode picker.</summary>
         public static readonly string[] ModeNames = { "Ionian (Major)", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Aeolian (Minor)", "Locrian" };
         public static readonly int[][] ModeIntervals =

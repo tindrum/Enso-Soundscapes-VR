@@ -125,7 +125,7 @@ namespace Enso.Audio
                 {
                     if (voiceIndex >= 0 && v != voiceIndex) continue;
                     float eff = Math.Max(0.15f, rels[v] * relMult);
-                    foreach (var n in voices[v].Notes) n.RescheduleRelease(NoteTime(n), eff);
+                    foreach (var n in voices[v].Notes) if (!n.ByHand) n.RescheduleRelease(NoteTime(n), eff);
                 }
             });
         }
@@ -183,13 +183,17 @@ namespace Enso.Audio
             return v >= 0 ? voices[v].Level : 0f;
         }
 
-        public void TriggerVoice(string voiceId, int midi, float velocity, float pan, float voiceGain, float delaySec = 0f)
+        public bool PlayingByHand { get; set; }
+        const float ByHandAttack = 0.12f; // seconds
+
+        public void TriggerVoice(string voiceId, int midi, float velocity, float pan, float voiceGain, float delaySec = 0f, int fifthMidi = -1)
         {
             int v = IndexOf(voiceId);
             if (v < 0) return;
             bool isPiano = voiceId == "piano";
             var c = circ ?? EnsoData.Circadian["off"];
             float effAttack = isPiano ? 0f : Math.Max(0.04f, attack * c.AttackMultiplier);
+            if (PlayingByHand) effAttack = Math.Min(effAttack, ByHandAttack);
             float effRelease = Math.Max(0.15f, voiceRelease[v] * c.ReleaseMultiplier);
             float effSustain = Math.Max(0.05f, sustain);
 
@@ -218,7 +222,7 @@ namespace Enso.Audio
                 ShimmerCrossfade = isPiano ? 1f : otherMult,
                 Style = style,
                 SampleRate = SampleRate,
-                FifthMidi = voiceId == "drone" ? diatonicFifth(midi) : midi + 7
+                FifthMidi = fifthMidi >= 0 ? fifthMidi : voiceId == "drone" ? diatonicFifth(midi) : midi + 7
             };
 
             Note note;
@@ -231,6 +235,7 @@ namespace Enso.Audio
                 case "tape": note = new TapeNote(p); break;
                 default: note = new DroneNote(p); break;
             }
+            note.ByHand = PlayingByHand;
             long delaySamples = (long)(Math.Max(0, delaySec) * SampleRate);
             commands.Enqueue(() => StartNote(v, note, delaySamples));
         }

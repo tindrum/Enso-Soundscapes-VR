@@ -15,7 +15,11 @@ are gone; each track keeps its own sound settings.
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
-  - Tap an orb to play a note on it. Grab it to move it.
+  - Pull the trigger on an orb's core to play its usual sound.
+  - Pull it on the halo around the core to play one note in that instrument's
+    sound. The halo is a clock face laid out as the circle of fifths: C at 12,
+    then G, D, A (3 o'clock), E, B, F# (6), Db, Ab, Eb (9), Bb, F.
+  - Hold the trigger and drag to move an orb.
   - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits around you**, at waist height: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that

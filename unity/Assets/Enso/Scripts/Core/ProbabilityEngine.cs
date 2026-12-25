@@ -188,9 +188,9 @@ namespace Enso
         }
 
         /// <summary>Every note goes through here so listeners (the orbs) can react.</summary>
-        public void PlayNote(string voiceId, int midi, float velocity, float pan, float gain, float delaySec)
+        public void PlayNote(string voiceId, int midi, float velocity, float pan, float gain, float delaySec, int fifthMidi = -1)
         {
-            Synth?.TriggerVoice(voiceId, midi, velocity, pan, gain, delaySec);
+            Synth?.TriggerVoice(voiceId, midi, velocity, pan, gain, delaySec, fifthMidi);
             NotePlayed?.Invoke(voiceId, midi);
         }
 

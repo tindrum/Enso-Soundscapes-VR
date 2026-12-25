@@ -173,12 +173,16 @@ namespace Enso.UnityApp
     public sealed class Grabbable : MonoBehaviour, IPointerTarget
     {
         public Action OnTap, OnMoved;
+        public Action<RaycastHit> OnPress; // the moment the trigger is pulled
         public Action<bool> OnHoverChanged;
         public bool FaceViewer = true;
+        public bool HoldStill;             // stay put until clearly dragged, so playing an orb doesn't nudge it
         public bool Grabbed { get; private set; }
 
         const float TapSeconds = 0.45f, TapMove = 0.03f, StickSpeed = 1.6f, Deadzone = 0.15f;
-        float dist, t0, maxMove;
+        const float HoldStillSlope = 0.05f; // HoldStill allows this much more movement per meter of distance (about 3 degrees)
+        float dist, t0, maxMove, tapMove;
+        bool moving;
         Vector3 offset, startPos, grabPoint;
         Quaternion startRot;
 
@@ -194,6 +198,9 @@ namespace Enso.UnityApp
             startRot = transform.rotation;
             t0 = Time.unscaledTime;
             maxMove = 0;
+            tapMove = TapMove + (HoldStill ? HoldStillSlope * hit.distance : 0);
+            moving = !HoldStill;
+            OnPress?.Invoke(hit);
         }
 
         public void Drag(Pointer p)
@@ -203,6 +210,12 @@ namespace Enso.UnityApp
             dist = Mathf.Clamp(dist, 0.3f, 8f);
             Vector3 target = p.Origin + p.Direction * dist;
             maxMove = Mathf.Max(maxMove, Vector3.Distance(target, grabPoint));
+            if (!moving)
+            {
+                if (maxMove < tapMove) return;
+                moving = true;
+                offset = transform.position - target; // carry on from here, without a jump
+            }
             transform.position = target + offset;
             if (FaceViewer) EnsoRig.FaceViewer(transform);
         }
@@ -210,12 +223,12 @@ namespace Enso.UnityApp
         public void Release(Pointer p)
         {
             Grabbed = false;
-            if (maxMove < TapMove && Time.unscaledTime - t0 < TapSeconds)
+            if (maxMove < tapMove && Time.unscaledTime - t0 < TapSeconds)
             {
                 transform.SetPositionAndRotation(startPos, startRot);
                 OnTap?.Invoke();
             }
-            else OnMoved?.Invoke();
+            else if (moving) OnMoved?.Invoke();
         }
     }
 }

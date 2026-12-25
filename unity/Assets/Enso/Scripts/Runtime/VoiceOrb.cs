@@ -1,7 +1,9 @@
 // Enso Soundscapes (Unity port) — one instrument as a glowing orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
-// channels), so moving the orb moves the instrument. Tap the orb to play a
-// note, grab it to move it, and use the volume slider and Mute button under it.
+// channels), so moving the orb moves the instrument. Pull the trigger on its core
+// to play its usual sound, or on the halo around it to play one note: the halo is
+// a clock face laid out as the circle of fifths, with C at 12. Hold and drag to
+// move it, and use the volume slider and Mute button under it.
 using Enso.Audio;
 using UnityEngine;
 
@@ -17,7 +19,8 @@ namespace Enso.UnityApp
         EnsoSynth synth;
         Conductor conductor;
         AudioSource srcL, srcR;
-        Transform core, glow, ui;
+        Transform core, glow, haloHit, ui;
+        bool playedOnPress;
         Material coreMat, glowMat;
         TextMesh noteLabel;
         float level, pulse;
@@ -53,7 +56,11 @@ namespace Enso.UnityApp
             sphere.transform.localScale = Vector3.one * 0.16f;
             coreMat = Ui3D.Unlit(Color);
             sphere.GetComponent<MeshRenderer>().sharedMaterial = coreMat;
-            core = sphere.transform; // its SphereCollider is the grab handle
+            core = sphere.transform;
+            // Its collider is what you point at. Naming the type here matters: a build leaves out parts of
+            // Unity that no script mentions, and CreatePrimitive then makes a sphere without a collider.
+            if (!sphere.TryGetComponent(out SphereCollider coreHit)) coreHit = sphere.AddComponent<SphereCollider>();
+            coreHit.radius = 0.5f;
 
             var halo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             halo.name = "Glow";
@@ -63,8 +70,27 @@ namespace Enso.UnityApp
             halo.GetComponent<MeshRenderer>().sharedMaterial = glowMat;
             glow = halo.transform;
 
+            // The halo's clickable area is flat and just behind the card, so a big halo never covers the card's controls.
+            haloHit = new GameObject("Halo Hit").transform;
+            haloHit.SetParent(transform, false);
+            haloHit.localPosition = new Vector3(0, 0, 0.02f);
+            var haloBox = haloHit.gameObject.AddComponent<BoxCollider>();
+            haloBox.size = new Vector3(1, 1, 0.01f);
+
             Grab = gameObject.AddComponent<Grabbable>();
-            Grab.OnTap = () => conductor.PluckVoice(VoiceId);
+            Grab.HoldStill = true;
+            Grab.OnPress = hit =>
+            {
+                playedOnPress = true;
+                if (hit.collider == coreHit) conductor.PluckVoice(VoiceId);
+                else if (hit.collider == haloBox)
+                {
+                    Vector3 at = haloHit.InverseTransformPoint(hit.point);
+                    conductor.PlayPitchClass(VoiceId, Theory.ClockPitchClass(at.x, at.y));
+                }
+                else playedOnPress = false; // the card: hold it to move the orb, tap it to play
+            };
+            Grab.OnTap = () => { if (!playedOnPress) conductor.PluckVoice(VoiceId); };
             Grab.OnHoverChanged = on => hover = on;
 
             // Label and controls on a small card under the orb.
@@ -121,7 +147,12 @@ namespace Enso.UnityApp
             bool muted = IsMuted;
             float s = 0.16f * (1f + level * 0.5f + pulse * 0.12f);
             core.localScale = Vector3.one * s;
-            glow.localScale = Vector3.one * s * (1.8f + level * 1.2f);
+            float haloSize = s * (1.8f + level * 1.2f);
+            glow.localScale = Vector3.one * haloSize;
+            // The clickable area stands upright. Seen from above or below it would look squashed, so stretch it to match the round halo.
+            Vector3 view = transform.position - EnsoRig.HeadPosition;
+            float upright = Mathf.Max(0.3f, new Vector2(view.x, view.z).magnitude / Mathf.Max(0.01f, view.magnitude));
+            haloHit.localScale = new Vector3(haloSize, haloSize / upright, 1);
             Color c = muted ? new Color(0.42f, 0.43f, 0.46f) : Color.Lerp(Color * 0.75f, Color.white, Mathf.Clamp01(level * 0.6f + pulse * 0.3f));
             Ui3D.SetColor(coreMat, hover ? Color.Lerp(c, Color.white, 0.35f) : c);
             Ui3D.SetColor(glowMat, new Color(c.r, c.g, c.b, muted ? 0.05f : 0.12f + level * 0.25f));

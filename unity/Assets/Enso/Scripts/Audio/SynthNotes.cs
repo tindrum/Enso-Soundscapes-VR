@@ -25,6 +25,7 @@ namespace Enso.Audio
         public string VoiceId;
         public long StartSample;
         public bool Done;
+        public bool ByHand;          // you played it, so blends between tracks leave its release alone
         public double StopTime;      // seconds after start when the note's sources stop
         public float Headroom = 1f;  // piano polyphony headroom, set when the note starts
         public float FastFade = 1f;  // used when a voice has too many notes
