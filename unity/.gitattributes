@@ -1,0 +1,19 @@
+# Store and check out text files with LF endings on every computer, which is
+# what Unity itself writes. Git detects binary files; common ones are listed
+# so they are never converted.
+* text=auto eol=lf
+*.meta text eol=lf
+*.unity text eol=lf
+*.prefab text eol=lf
+*.mat text eol=lf
+*.cs text eol=lf
+
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.png binary
+*.jpg binary
+*.fbx binary
+*.ttf binary
+*.dll binary
+*.so binary
