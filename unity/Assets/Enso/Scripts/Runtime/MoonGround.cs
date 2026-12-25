@@ -140,6 +140,9 @@ namespace Enso.UnityApp
             Shader.SetGlobalVector(name + "Color", new Vector4(c.r, c.g, c.b, 1));
         }
 
+        /// <summary>The top of Hatch 12's door, where the control panel hides. It stays there while the base is hidden.</summary>
+        public static Vector3 Hatch => moonBase != null ? moonBase.Hatch : MoonBase.UsualHatch;
+
         // ---------------- the land ----------------
 
         /// <summary>Height of whatever is underfoot at a spot in the room, meters: the base, or the ground around it. 0 while they are hidden.</summary>

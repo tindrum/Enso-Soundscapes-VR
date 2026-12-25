@@ -1,19 +1,23 @@
 // Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
 // tracks, auto-cycling, your own key and mode, how the thumbstick moves you, whether
 // you see the moon or your real room, and how high the planets orbit. Grip it to move it.
+// Press the bumper on it to put it away in Hatch 12 (see PanelHatch.cs).
 using System;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public sealed class ControlPanel : MonoBehaviour
+    public sealed class ControlPanel : MonoBehaviour, ISwitchable
     {
         Conductor conductor;
         TextMesh status, gripText, keyText, modeText, trackInfo, heightText;
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
+        public Action<Pointer> OnHide;
+        /// <summary>Puts it in its usual place, facing you.</summary>
+        public Action GoHome;
 
-        const float W = 0.84f, H = 0.93f;
+        public const float W = 0.84f, H = 0.93f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -32,7 +36,7 @@ namespace Enso.UnityApp
 
             Ui3D.Quad(t, "Header", new Vector2(W, 0.07f), Ui3D.HeaderColor, new Vector3(0, H / 2 - 0.035f, 0), false);
             Ui3D.Text(t, "Enso Soundscapes", 0.034f, Ui3D.TextColor, new Vector3(-W / 2 + 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleLeft);
-            Ui3D.Text(t, "grip to move", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
+            Ui3D.Text(t, "grip to move, bumper to hide", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
             Grab = gameObject.AddComponent<Grabbable>();
             BuriedMarker.Create(Grab, "Control panel", Ui3D.Accent, H / 2, H / 2 + 0.1f);
 
@@ -110,6 +114,11 @@ namespace Enso.UnityApp
             // For working out what a headset's controllers report.
             gripText = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.09f, -0.004f));
             status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
+        }
+
+        public void Switch(Pointer p)
+        {
+            if (!Grab.Marker.Hiding) OnHide?.Invoke(p); // under the ground, only its circle can be seen
         }
 
         void StepKey(int dir)

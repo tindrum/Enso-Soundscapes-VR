@@ -2,7 +2,7 @@
 
 > **Keep this in step with the app.** Any change to the controls must update this file in
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
-> `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs` and `ControlPanel.cs`, under
+> `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs`, `ControlPanel.cs` and `PanelHatch.cs`, under
 > `Assets/Enso/Scripts/Runtime`.
 
 Both controllers work the same way. Point with the ray, then use one of three
@@ -10,20 +10,25 @@ controls. Each has one job:
 
 - **Trigger:** press buttons, slide sliders and play notes. It never moves anything.
 - **Grip:** move things. It does nothing else.
-- **Bumper** (above the trigger): show or hide an orb's panel or belt. It never moves anything.
+- **Bumper** (above the trigger): show or hide the control panel, or an orb's panel or belt. It never moves anything.
 
 ## Trigger, grip and bumper
 
 | Point at | Trigger | Grip and hold | Bumper |
 |---|---|---|---|
-| Control panel | Its buttons and sliders | Move it | – |
+| Control panel | Its buttons and sliders | Move it | Hide it in Hatch 12 |
+| Green dome on Hatch 12 | Bring the control panel back | – | Bring the control panel back |
 | Sound orb: core | Flash, no sound | Move the orb | Show or hide its panel |
 | Sound orb: halo | Play that note | – | Show or hide its panel |
 | Sound orb: panel | Its buttons and slider | Move the orb | Hide the panel |
 | Tempo orb | – | Hold it and drag it along its ring | Show or hide its belt |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
-The bumper also works on an orb while you grip it. A belt that is switched off still shows
+**Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
+dome is there only while the control panel is hidden, and pulses green. The panel always comes back to its
+usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the dome also shows in the real room. The app always starts with the panel out.
+
+The bumper also works on an orb or the control panel while you grip it. A belt that is switched off still shows
 by itself when its tempo orb comes near one on another ring.
 
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
@@ -43,10 +48,13 @@ free if your hand strays too far above or below its ring.
 | When | Rumble |
 |---|---|
 | Holding a tempo orb | Steady; stronger while its belt shows, strongest just before it slips free |
-| Showing or hiding a panel or a belt | One short knock |
+| Showing or hiding a sound orb's panel or a belt | One short knock |
+| Hiding the control panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
+| Bringing the control panel back | A knock, then a fine shimmer that fades |
 | Touching a belt with an empty hand | Faint, uneven crackle |
 | Touching a tempo orb with an empty hand | Strong throb |
 
+The control panel's rumbles are in both hands, twice as strong in the one you used.
 Touching means the controller itself, not its ray.
 
 ## Notes on the halo

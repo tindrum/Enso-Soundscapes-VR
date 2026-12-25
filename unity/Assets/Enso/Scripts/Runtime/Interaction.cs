@@ -2,7 +2,7 @@
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that each control has one job. The trigger works buttons and
 // sliders and plays notes, and never moves anything. The grip only moves things.
-// The bumper shows or hides what belongs to an orb: its card or its belt. While
+// The bumper shows or hides things: an orb's card or belt, or the control panel. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
 // back to bring it closer.
 using System;
@@ -37,7 +37,7 @@ namespace Enso.UnityApp
         void GripRelease(Pointer p);
     }
 
-    /// <summary>Something with a part that the bumper shows or hides, whether or not a grip is holding it.</summary>
+    /// <summary>Something that the bumper shows or hides, or that has such a part, whether or not a grip is holding it.</summary>
     public interface ISwitchable { void Switch(Pointer p); }
 
     /// <summary>One ray: a controller, or the mouse in the desktop preview.</summary>
@@ -51,6 +51,7 @@ namespace Enso.UnityApp
         public float WheelDelta;      // mouse wheel in the desktop preview
         public float Rumble;          // set by the thing being held, every frame it should be felt: 0..1
         public float Touch;           // rumble from what the empty hand is touching: 0..1
+        public float Event;           // rumble from something happening elsewhere, whatever the hand is doing: 0..1
         public bool Pressed;          // the trigger
         public float Grip;            // how far the grip is squeezed, 0..1
         public bool Bumper;
@@ -145,7 +146,7 @@ namespace Enso.UnityApp
                 Held = grippable;
                 Held.Grip(this, hit);
             }
-            if (Bumper && !wasBumper) (Held != null ? Held as ISwitchable : switchable)?.Switch(this);
+            if (Bumper && !wasBumper) (Held is Component held ? held.GetComponent<ISwitchable>() : switchable)?.Switch(this);
             wasBumper = Bumper;
             if (Active == null)
             {
@@ -236,7 +237,7 @@ namespace Enso.UnityApp
 
         public void Hover(bool on) => hover = on;
         public void Press(Pointer p, RaycastHit hit) => SetFromRay(p);
-        public void Drag(Pointer p) => SetFromRay(p);
+        public void Drag(Pointer p) { if (isActiveAndEnabled) SetFromRay(p); } // not once it is hidden
         public void Release(Pointer p) { }
     }
 
@@ -265,6 +266,7 @@ namespace Enso.UnityApp
 
         public void GripMove(Pointer p)
         {
+            if (holder != p) return; // it was dropped
             float push = p.WheelDelta;
             if (Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
@@ -273,8 +275,12 @@ namespace Enso.UnityApp
             EnsoRig.FaceViewer(transform);
         }
 
-        public void GripRelease(Pointer p)
+        public void GripRelease(Pointer p) { if (holder == p) Drop(); }
+
+        /// <summary>Ends the hold, if there is one, even while the grip is still squeezed.</summary>
+        public void Drop()
         {
+            if (holder == null) return;
             holder = null;
             OnMoved?.Invoke();
         }

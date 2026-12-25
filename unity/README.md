@@ -14,6 +14,9 @@ the mouse and keyboard.
 - **Control panel** in front of you: Play/Stop, **Auto-cycle** (moves to the
   next track every 8 minutes, blending keys), the six **tracks**, and **Key** /
   **Mode** pickers to play any track in your own key. Grip it to move it.
+- **Hiding the control panel**: press the bumper on it, and it breaks into energy that pours into Hatch 12, on the
+  ground ahead of you. The hatch's dome then pulses green. Press the trigger or the bumper on the dome to bring the
+  panel back to its usual place above the hatch, even if you had moved it far away. It always starts out in the open.
 - **Six instrument orbs** in a ring 2 m around you. Each one's sound comes from
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
@@ -105,6 +108,7 @@ use that or a later version.
   (Scale 1.00, Apply Scalings *All Local*, Forward *-Z Forward*, Up *Y Up*), and save over the `.fbx` above.
 - **If the `.blend` is not inside the project**, for example on the Mac, step 3 saves the `.fbx` beside it.
   Copy both files into the project.
+- **Hatch 12:** the control panel hides in the object named `Hatch 12 Door`, wherever you put it. Keep that name.
 - **Directions and size:** +Y (the green axis) is north, straight ahead. +X is your right. +Z is up, and the
   ground is at 0. 1 m in Blender is 1 m in the headset, and you start at the origin.
 - **Limits:** parts more than 3.3 m from the middle, to the side or ahead, cast no shadow. Whatever is under a

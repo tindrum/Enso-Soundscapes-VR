@@ -65,6 +65,9 @@ namespace Enso.UnityApp
             panel.Grab.OnMoved = SaveLayout;
             panel.ResetLayout = () => { foreach (var o in orbs) o.CardShown = true; PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.SetHeight(OrbitArray.StartHeight); };
 
+            panel.GoHome = () => { PlacePanel(); SaveLayout(); };
+            PanelHatch.Create(world, panel);
+
             DefaultLayout();
             LoadLayout();
 
@@ -117,6 +120,11 @@ namespace Enso.UnityApp
                 float a = RingAngles[i] * Mathf.Deg2Rad;
                 orbs[i].transform.position = new Vector3(Mathf.Sin(a) * RingRadius, 1.1f, Mathf.Cos(a) * RingRadius);
             }
+            PlacePanel();
+        }
+
+        void PlacePanel()
+        {
             panel.transform.position = new Vector3(0, 1.3f, 1.0f);
             EnsoRig.FaceViewer(panel.transform);
             panel.transform.rotation *= Quaternion.Euler(15f, 0, 0); // tilt back a little, like a music stand
