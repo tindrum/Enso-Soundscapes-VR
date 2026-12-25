@@ -1,0 +1,63 @@
+// The look of a sound orb's halo; see PearlHalo.shader. Lengths are in halo
+// radiuses, measured from the orb's center.
+
+#define TAU 6.2831853
+
+// Slow swirls, about -1 to 1.
+float Swirl(float3 p, float t)
+{
+    p += 0.55 * sin(p.yzx * 2.3 + float3(t * 0.21, t * 0.17, t * 0.13));
+    p += 0.35 * sin(p.zxy * 4.1 + float3(1.7, 4.2, 2.9));
+    return sin(p.x * 3.1 + p.y * 2.2) * cos(p.z * 2.7 - p.y * 1.4);
+}
+
+float4 PearlHalo(float3 eye, float3 dir, float3 facing, float time)
+{
+    // How close this line of sight passes to the center, and how much haze it goes through
+    // before it leaves the ball or meets the solid core.
+    float mid = -dot(eye, dir);
+    float3 nearest = eye + dir * mid;
+    float miss2 = dot(nearest, nearest);
+    float halfWay = sqrt(max(0.0, 1.0 - miss2));
+    float toCore = sqrt(max(0.0, _Core * _Core - miss2));
+    float thick = toCore > 0.0 ? halfWay - toCore : 2.0 * halfWay;
+
+    // Which region of the clock face this is, seen flat from where you stand.
+    float3 right = normalize(cross(float3(0, 1, 0), facing));
+    float3 up = cross(facing, right);
+    float3 flatAt = eye - dir * (dot(eye, facing) / dot(dir, facing));
+    float turn = atan2(dot(flatAt, right), dot(flatAt, up)) / TAU * _Count;
+    float nearestRegion = floor(turn + 0.5);
+    float region = nearestRegion - _Count * floor(nearestRegion / _Count);
+    float fromSeam = (0.5 - abs(turn - nearestRegion)) / _Count * TAU * length(flatAt);
+    float outside = toCore > 0.0 ? 0.0 : 1.0; // the haze in front of the core plays nothing, so it isn't marked
+    float seam = outside * (1.0 - smoothstep(0.0, 0.035, fromSeam));
+    float hot = _Hot >= 0.0 && abs(region - _Hot) < 0.5 ? outside : 0.0;
+    float lit = _Lit >= 0.0 && abs(region - _Lit) < 0.5 ? _LitAmount * outside : 0.0;
+
+    // Swirls on three shells, the outermost first.
+    float haze = 0.0, film = 0.0;
+    for (int k = 0; k < 3; k++)
+    {
+        float r = 1.0 - 0.17 * k;
+        float3 p = nearest - dir * sqrt(max(0.0, r * r - miss2));
+        float s = Swirl(p * (1.0 + 0.35 * k) + k * 2.6, time);
+        haze += s / 3.0;
+        film += s * (0.5 - 0.12 * k);
+    }
+
+    // Mother-of-pearl: the shade drifts through soft pinks, greens and blues with the angle
+    // you see the surface at. Each region starts from its own point in that drift.
+    float edge = 1.0 - halfWay;
+    float shade = region * outside * 0.381966 + film * 0.35 + edge * 0.9;
+    float3 pearl = 0.5 + 0.5 * cos(TAU * (shade + float3(0.0, 0.33, 0.67)));
+    float light = 1.0 + 0.16 * haze + 0.13 * outside * sin(region * 2.4) - 0.22 * seam;
+    float3 c = _Color.rgb * light * lerp(float3(1, 1, 1), 0.55 + 0.9 * pearl, 0.32);
+    c += pow(max(0.0, haze), 3.0) * 0.6;
+    c = lerp(c, float3(1, 1, 1), saturate(0.18 * edge + 0.25 * hot + 0.6 * lit + _White));
+
+    float density = _Strength * (1.0 + 0.45 * haze) * (1.0 + 0.7 * hot + 1.8 * lit + 0.8 * _White);
+    float a = 1.0 - exp(-density * (thick * 0.4 + 0.35 * edge * edge));
+    a *= smoothstep(0.0, 0.22, halfWay); // no hard outline
+    return float4(c, saturate(a));
+}

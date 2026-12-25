@@ -7,11 +7,13 @@
 // Three lights infinitely far away light the ground and the base, nothing else. The main
 // one stands where the minute hand points on a clock lying on the floor, with 12
 // straight ahead of where you start; the other two keep their places beside it.
+// MoonSuns.cs shows them in the sky.
 using System;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
+    [DefaultExecutionOrder(100)] // after the tempo orbs have moved, so their shadows keep up
     public sealed class MoonGround : MonoBehaviour
     {
         /// <summary>Radius of the space the app uses, meters. The land carries on well past it.</summary>
@@ -82,13 +84,16 @@ namespace Enso.UnityApp
             moon.material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
             go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
             moonBase = MoonBase.Create(go.transform);
+            OrbShadows.Create();
+            MoonSuns.Create(go.transform);
             ground = moon;
         }
 
-        void Update()
+        void LateUpdate()
         {
             float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
             moonBase.Light(hand, SunHeight);
+            OrbShadows.Draw(hand, SunHeight);
             SetLight("_MoonSun", hand, SunHeight, SunColor, SunPower);
             SetLight("_MoonMagenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
             SetLight("_MoonCyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);

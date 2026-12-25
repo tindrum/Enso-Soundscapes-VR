@@ -2,7 +2,8 @@
 // controller rays through Unity's built-in XR input (works with OpenXR on the
 // Steam Frame, standalone or over SteamVR), plus a mouse preview in the Editor
 // when no headset is running: left-click to use things, right-drag to look,
-// mouse wheel while dragging to push/pull, WASD to walk, and in place of
+// G (or the middle button) for a light grip and F for a full one, mouse wheel
+// while gripping to push/pull, WASD to walk, and in place of
 // the thumbstick, Space (forward), Q and E (left and right) and X (back).
 using System.Collections.Generic;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace Enso.UnityApp
 
         Transform origin;
         Pointer left, right, mouse;
+        ControllerModel leftModel, rightModel;
         float yaw, pitch;
         bool floorChecked, headTracked;
         static readonly List<XRInputSubsystem> subsystems = new List<XRInputSubsystem>();
@@ -62,6 +64,8 @@ namespace Enso.UnityApp
             left = new Pointer("Left", origin);
             right = new Pointer("Right", origin);
             mouse = new Pointer("Mouse", origin) { ShowRay = false };
+            leftModel = ControllerModel.CreateLeft(origin);
+            rightModel = ControllerModel.CreateRight(origin);
             Locomotion = new Locomotion(origin, Head);
             PassThrough = new PassThrough(this);
             Application.onBeforeRender += UpdateHeadPose;
@@ -154,7 +158,7 @@ namespace Enso.UnityApp
                 p.ShowRay = false;
                 p.Tracked = false;
                 p.Stick = Vector2.zero;
-                if (p.Active != null) { p.Pressed = false; p.Update(); }
+                if (p.Active != null || p.Held != null) { p.Pressed = false; p.Grip = 0; p.Update(); }
                 return;
             }
             p.ShowRay = true;
@@ -165,6 +169,7 @@ namespace Enso.UnityApp
             if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool tb)) trig = tb;
             if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
             p.Pressed = trig;
+            p.Grip = dev.TryGetFeatureValue(CommonUsages.grip, out float squeeze) ? squeeze : 0;
             p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
             p.Update();
             // Each pulse outlasts a frame, so together they feel continuous, and stop soon after you let go.
@@ -197,6 +202,8 @@ namespace Enso.UnityApp
                 Locomotion.Tick(right, 0);
                 UpdateDesktop();
             }
+            leftModel.Tick(left);
+            rightModel.Tick(right);
         }
 
         // ---------------- desktop preview ----------------
@@ -228,6 +235,7 @@ namespace Enso.UnityApp
             mouse.Direction = ray.direction;
             mouse.Tracked = true;
             mouse.Pressed = DesktopInput.LeftHeld;
+            mouse.Grip = DesktopInput.Key('F') ? 1f : DesktopInput.Key('G') || DesktopInput.MiddleHeld ? 0.5f : 0f;
             mouse.Stick = DesktopInput.Stick;
             mouse.WheelDelta = DesktopInput.Wheel * 0.25f;
             mouse.Update();
@@ -245,6 +253,7 @@ namespace Enso.UnityApp
         public static Vector2 MouseDelta => Mouse.current != null ? Mouse.current.delta.ReadValue() * 0.5f : Vector2.zero;
         public static bool LeftHeld => Mouse.current != null && Mouse.current.leftButton.isPressed;
         public static bool RightHeld => Mouse.current != null && Mouse.current.rightButton.isPressed;
+        public static bool MiddleHeld => Mouse.current != null && Mouse.current.middleButton.isPressed;
         public static float Wheel => Mouse.current != null ? Mathf.Clamp(Mouse.current.scroll.ReadValue().y / 120f, -1, 1) : 0f;
         public static bool Key(char c)
         {
@@ -259,6 +268,8 @@ namespace Enso.UnityApp
                 case 'Q': return kb.qKey.isPressed;
                 case 'E': return kb.eKey.isPressed;
                 case 'X': return kb.xKey.isPressed;
+                case 'F': return kb.fKey.isPressed;
+                case 'G': return kb.gKey.isPressed;
                 case ' ': return kb.spaceKey.isPressed;
                 default: return false;
             }
@@ -268,6 +279,7 @@ namespace Enso.UnityApp
         public static Vector2 MouseDelta => new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y")) * 10f;
         public static bool LeftHeld => Input.GetMouseButton(0);
         public static bool RightHeld => Input.GetMouseButton(1);
+        public static bool MiddleHeld => Input.GetMouseButton(2);
         public static float Wheel => Mathf.Clamp(Input.mouseScrollDelta.y, -1, 1);
         public static bool Key(char c)
         {
@@ -280,6 +292,8 @@ namespace Enso.UnityApp
                 case 'Q': return Input.GetKey(KeyCode.Q);
                 case 'E': return Input.GetKey(KeyCode.E);
                 case 'X': return Input.GetKey(KeyCode.X);
+                case 'F': return Input.GetKey(KeyCode.F);
+                case 'G': return Input.GetKey(KeyCode.G);
                 case ' ': return Input.GetKey(KeyCode.Space);
                 default: return false;
             }

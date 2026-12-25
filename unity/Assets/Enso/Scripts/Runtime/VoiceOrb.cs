@@ -1,15 +1,16 @@
 // Enso Soundscapes (Unity port) — one instrument as a glowing orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
-// channels), so moving the orb moves the instrument. Pull the trigger on its core
-// to play its usual sound, or on the halo around it to play one note: the halo is
-// a clock face laid out as the circle of fifths, with C at 12. Hold and drag to
-// move it, and use the volume slider and Mute button under it.
+// channels), so moving the orb moves the instrument. Pull the trigger on the halo
+// around its core to play one note. The halo is a clock face laid out as the circle
+// of fifths: all twelve notes with C at 12, or only the notes in the current key with
+// its tonic at 12, as set on the card under the orb. The core itself is silent and just
+// flashes. Grip the core or the card lightly to move the orb, and fully to show or hide the card.
 using Enso.Audio;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public sealed class VoiceOrb : MonoBehaviour
+    public sealed class VoiceOrb : MonoBehaviour, IHoverPoint
     {
         public string VoiceId;
         public Color Color;
@@ -20,11 +21,14 @@ namespace Enso.UnityApp
         Conductor conductor;
         AudioSource srcL, srcR;
         Transform core, glow, haloHit, ui;
-        bool playedOnPress;
+        Collider coreHit, haloBox;
         Material coreMat, glowMat;
         TextMesh noteLabel;
-        float level, pulse;
-        bool hover;
+        float level, pulse, flash, lit;
+        int litRegion = -1, hotRegion = -1, hotFrame = -1;
+        bool coreHover, inKeyOnly;
+        int[] notes;          // clockwise from 12 o'clock
+        ScaleDef notesScale;  // the key they were laid out for, or null for all twelve
 
         public static readonly System.Collections.Generic.Dictionary<string, Color> Hues = new System.Collections.Generic.Dictionary<string, Color>
         {
@@ -59,14 +63,15 @@ namespace Enso.UnityApp
             core = sphere.transform;
             // Its collider is what you point at. Naming the type here matters: a build leaves out parts of
             // Unity that no script mentions, and CreatePrimitive then makes a sphere without a collider.
-            if (!sphere.TryGetComponent(out SphereCollider coreHit)) coreHit = sphere.AddComponent<SphereCollider>();
-            coreHit.radius = 0.5f;
+            if (!sphere.TryGetComponent(out SphereCollider ball)) ball = sphere.AddComponent<SphereCollider>();
+            ball.radius = 0.5f;
+            coreHit = ball;
 
             var halo = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             halo.name = "Glow";
             Destroy(halo.GetComponent<Collider>());
             halo.transform.SetParent(transform, false);
-            glowMat = Ui3D.Transparent(new Color(Color.r, Color.g, Color.b, 0.18f));
+            glowMat = Ui3D.PearlHalo();
             halo.GetComponent<MeshRenderer>().sharedMaterial = glowMat;
             glow = halo.transform;
 
@@ -74,30 +79,22 @@ namespace Enso.UnityApp
             haloHit = new GameObject("Halo Hit").transform;
             haloHit.SetParent(transform, false);
             haloHit.localPosition = new Vector3(0, 0, 0.02f);
-            var haloBox = haloHit.gameObject.AddComponent<BoxCollider>();
-            haloBox.size = new Vector3(1, 1, 0.01f);
+            var box = haloHit.gameObject.AddComponent<BoxCollider>();
+            box.size = new Vector3(1, 1, 0.01f);
+            haloBox = box;
 
             Grab = gameObject.AddComponent<Grabbable>();
             Grab.HoldStill = true;
-            Grab.OnPress = hit =>
-            {
-                playedOnPress = true;
-                if (hit.collider == coreHit) conductor.PluckVoice(VoiceId);
-                else if (hit.collider == haloBox)
-                {
-                    Vector3 at = haloHit.InverseTransformPoint(hit.point);
-                    conductor.PlayPitchClass(VoiceId, Theory.ClockPitchClass(at.x, at.y));
-                }
-                else playedOnPress = false; // the card: hold it to move the orb, tap it to play
-            };
-            Grab.OnTap = () => { if (!playedOnPress) conductor.PluckVoice(VoiceId); };
-            Grab.OnHoverChanged = on => hover = on;
+            Grab.Handle = hit => hit.collider != haloBox;
+            Grab.OnFullGrip = () => CardShown = !CardShown;
+            inKeyOnly = PlayerPrefs.GetInt(InKeyPref, 0) != 0;
+            LayOutNotes();
 
             // Label and controls on a small card under the orb.
             ui = new GameObject("Card").transform;
             ui.SetParent(transform, false);
             ui.localPosition = new Vector3(0, -0.2f, 0);
-            Ui3D.Quad(ui, "Card", new Vector2(0.36f, 0.19f), Ui3D.PanelColor, new Vector3(0, -0.06f, 0.002f), true);
+            Ui3D.Quad(ui, "Card", new Vector2(0.36f, 0.23f), Ui3D.PanelColor, new Vector3(0, -0.08f, 0.002f), true);
             Ui3D.Text(ui, def.Name, 0.03f, Ui3D.TextColor, new Vector3(0, 0.012f, -0.004f));
             noteLabel = Ui3D.Text(ui, "", 0.022f, Ui3D.MutedText, new Vector3(0, -0.022f, -0.004f));
             Ui3D.Slider(ui, 0.2f, new Vector3(-0.06f, -0.075f, 0),
@@ -107,11 +104,47 @@ namespace Enso.UnityApp
                 () => IsMuted ? "Muted" : "Mute",
                 () => { var vs = conductor.Prob.Voice(VoiceId); vs.UserMuted = !vs.UserMuted; },
                 () => IsMuted, 0.02f);
+            Ui3D.Button(ui, new Vector2(0.09f, 0.04f), new Vector3(0.12f, -0.125f, 0), () => "Re-space", () => conductor.Prob.Voice(VoiceId).Orbit.Respace(), null, 0.02f);
             Ui3D.Text(ui, "volume", 0.016f, Ui3D.MutedText, new Vector3(-0.06f, -0.12f, -0.004f));
+            Ui3D.Button(ui, new Vector2(0.33f, 0.035f), new Vector3(0, -0.168f, 0),
+                () => inKeyOnly ? "Notes: only " + conductor.CurrentScale.KeyLabel : "Notes: all 12",
+                () =>
+                {
+                    inKeyOnly = !inKeyOnly;
+                    PlayerPrefs.SetInt(InKeyPref, inKeyOnly ? 1 : 0);
+                    PlayerPrefs.Save();
+                },
+                () => inKeyOnly, 0.02f);
+            ui.gameObject.SetActive(PlayerPrefs.GetInt(CardPref, 1) != 0);
 
             srcL = EnsoAudio.SpatialChannel(transform.parent, def.Name + " L", synth, channelBase);
             srcR = EnsoAudio.SpatialChannel(transform.parent, def.Name + " R", synth, channelBase + 1);
             conductor.Prob.NotePlayed += OnNote;
+        }
+
+        string InKeyPref => "enso.inKeyOnly." + VoiceId;
+        string CardPref => "enso.card." + VoiceId;
+
+        /// <summary>The card with the name, volume and switches under the orb. Remembered between runs.</summary>
+        public bool CardShown
+        {
+            get => ui.gameObject.activeSelf;
+            set
+            {
+                ui.gameObject.SetActive(value);
+                PlayerPrefs.SetInt(CardPref, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>Follows the switch on the card, and the key as it changes.</summary>
+        void LayOutNotes()
+        {
+            var scale = inKeyOnly ? conductor.CurrentScale : null;
+            if (notes != null && scale == notesScale) return;
+            notesScale = scale;
+            notes = Theory.ClockNotes(scale);
+            litRegion = -1;
         }
 
         void OnDestroy() { if (conductor != null) conductor.Prob.NotePlayed -= OnNote; }
@@ -124,6 +157,37 @@ namespace Enso.UnityApp
             noteLabel.text = Theory.MidiToNoteName(midi);
             pulse = 1f;
         }
+
+        // ---------------- the trigger ----------------
+
+        int RegionAt(RaycastHit hit)
+        {
+            Vector3 at = haloHit.InverseTransformPoint(hit.point);
+            return Theory.ClockRegion(at.x, at.y, notes.Length);
+        }
+
+        public void Hover(bool on) { }
+
+        public void HoverAt(RaycastHit hit)
+        {
+            coreHover = hit.collider == coreHit;
+            hotRegion = hit.collider == haloBox ? RegionAt(hit) : -1;
+            hotFrame = Time.frameCount;
+        }
+
+        public void Press(Pointer p, RaycastHit hit)
+        {
+            if (hit.collider == coreHit) flash = 1f;
+            else if (hit.collider == haloBox)
+            {
+                litRegion = RegionAt(hit);
+                lit = 1f;
+                conductor.PlayPitchClass(VoiceId, notes[litRegion]);
+            }
+        }
+
+        public void Drag(Pointer p) { }
+        public void Release(Pointer p) { }
 
         public void StartAudio(double dspTime)
         {
@@ -144,6 +208,9 @@ namespace Enso.UnityApp
             float target = Mathf.Clamp01(synth.GetLevel(VoiceId) * 5f / EnsoSynth.StartVolume);
             level = target > level ? Mathf.Lerp(level, target, 0.5f) : Mathf.Lerp(level, target, 0.05f);
             pulse = Mathf.MoveTowards(pulse, 0, Time.deltaTime * 1.5f);
+            flash = Mathf.MoveTowards(flash, 0, Time.deltaTime * 4f);
+            lit = Mathf.MoveTowards(lit, 0, Time.deltaTime * 1.5f);
+            LayOutNotes();
             bool muted = IsMuted;
             float s = 0.16f * (1f + level * 0.5f + pulse * 0.12f);
             core.localScale = Vector3.one * s;
@@ -154,8 +221,18 @@ namespace Enso.UnityApp
             float upright = Mathf.Max(0.3f, new Vector2(view.x, view.z).magnitude / Mathf.Max(0.01f, view.magnitude));
             haloHit.localScale = new Vector3(haloSize, haloSize / upright, 1);
             Color c = muted ? new Color(0.42f, 0.43f, 0.46f) : Color.Lerp(Color * 0.75f, Color.white, Mathf.Clamp01(level * 0.6f + pulse * 0.3f));
-            Ui3D.SetColor(coreMat, hover ? Color.Lerp(c, Color.white, 0.35f) : c);
-            Ui3D.SetColor(glowMat, new Color(c.r, c.g, c.b, muted ? 0.05f : 0.12f + level * 0.25f));
+            bool pointedAt = hotFrame == Time.frameCount;
+            Ui3D.SetColor(coreMat, Color.Lerp(c, Color.white, Mathf.Max(flash, pointedAt && coreHover ? 0.35f : 0)));
+
+            Ui3D.SetColor(glowMat, c);
+            glowMat.SetFloat("_Strength", muted ? 0.35f : 0.8f + level * 1.2f);
+            glowMat.SetFloat("_Core", s / haloSize);
+            glowMat.SetFloat("_Count", notes.Length);
+            glowMat.SetFloat("_Hot", pointedAt ? hotRegion : -1);
+            glowMat.SetFloat("_Lit", litRegion);
+            glowMat.SetFloat("_LitAmount", lit);
+            glowMat.SetFloat("_White", flash);
+            glowMat.SetVector("_Facing", view);
         }
     }
 }

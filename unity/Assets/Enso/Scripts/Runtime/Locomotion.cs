@@ -4,8 +4,8 @@
 //     the trigger while aiming to cancel. Push the stick left or right to turn
 //     45 degrees, or pull it back to turn around: one turn per push.
 //   • Push to move: the stick glides you around, relative to where you look.
-// While a controller's trigger is held, its stick belongs to the thing being
-// held (see Grabbable), so it never moves you; let the stick spring back to the
+// While a controller's trigger is pulled or its grip holds something, its stick
+// belongs to that (see Grabbable), so it never moves you; let the stick spring back to the
 // middle before it moves you again.
 using UnityEngine;
 
@@ -75,7 +75,7 @@ namespace Enso.UnityApp
         public void Tick(Pointer p, float dt)
         {
             float push = p.Stick.magnitude;
-            if (!p.Tracked || p.Pressed || p.Active != null)
+            if (!p.Tracked || p.Pressed || p.Active != null || p.Held != null)
             {
                 p.StickFree = false;
                 if (aiming == p) StopAiming();
@@ -155,16 +155,20 @@ namespace Enso.UnityApp
 
         void Walk(Vector2 stick, float push, float dt)
         {
-            // "Forward" is where you look, flattened onto the floor. Looking almost straight up or
-            // down leaves no forward to flatten, so use the top of the head instead.
+            float speed = WalkSpeed * Mathf.InverseLerp(StickCentered, 1f, push);
+            StandAt(head.position + OnFloor(stick, head) / push * (speed * dt));
+            moved = true;
+        }
+
+        /// <summary>The way the stick points across the floor, as you see it: forward is where you look.</summary>
+        public static Vector3 OnFloor(Vector2 stick, Transform head)
+        {
+            // Looking almost straight up or down leaves no forward to flatten, so use the top of the head instead.
             Vector3 f = head.forward;
             if (Mathf.Abs(f.y) > 0.95f) f = head.up * (f.y < 0 ? 1 : -1);
             f.y = 0;
             f.Normalize();
-            var right = new Vector3(f.z, 0, -f.x);
-            float speed = WalkSpeed * Mathf.InverseLerp(StickCentered, 1f, push);
-            StandAt(head.position + (right * stick.x + f * stick.y) / push * (speed * dt));
-            moved = true;
+            return new Vector3(f.z, 0, -f.x) * stick.x + f * stick.y;
         }
 
         void Aim(Pointer p)

@@ -15,11 +15,14 @@ are gone; each track keeps its own sound settings.
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
-  - Pull the trigger on an orb's core to play its usual sound.
-  - Pull it on the halo around the core to play one note in that instrument's
-    sound. The halo is a clock face laid out as the circle of fifths: C at 12,
+  - Pull the trigger on the halo around an orb's core to play one note in that
+    instrument's sound. The halo is a clock face laid out as the circle of fifths: C at 12,
     then G, D, A (3 o'clock), E, B, F# (6), Db, Ab, Eb (9), Bb, F.
-  - Hold the trigger and drag to move an orb.
+    **Notes** on the orb's card limits it to the current key: its notes in the same
+    order, in equal slices, starting with the key's tonic at 12.
+  - The core is silent and just flashes when you pull the trigger on it.
+  - Grip an orb's core, or the card under it, to move it.
+  - Squeeze the grip fully to hide or show the card. **Reset layout** shows them all.
   - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits around you**, at waist height: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
@@ -27,17 +30,23 @@ are gone; each track keeps its own sound settings.
   loop. It grows and brightens on the way there, then breaks up. A wide colored
   ripple means the instrument plays; a small gray one means it rests until the
   next planet arrives. Rings swap places when a track has different loop times.
-- **Holding the tempo**: pull the trigger on a planet to stop it, from any distance or by reaching
-  into it. The controller rumbles. Move along the ring to drag it forward or back; let go and it carries on
-  from there. The music follows: an instrument plays only when a planet reaches the start line, so
-  holding one back delays its notes. The ones ahead keep going, and the ones behind wait at a belt that
-  fades in around the one you hold. If your hand strays too far above or below the ring, it slips free. The new spacing
-  stays until you choose **Reset layout** or quit.
-- **Moving things**: point and hold the trigger on a panel header or orb, then
-  move. While holding, push the **thumbstick** forward to send it farther away,
+- **Holding the tempo**: squeeze the grip lightly on a planet to stop it, from any distance or by
+  reaching into it. The controller rumbles. Move along the ring to drag it forward or back, or steer it
+  with the **thumbstick**: push the way the ring runs, as you see it, and curve the push as the planet goes round.
+  Let go and it carries on from there. The trigger can hold a planet too.
+  - The music follows: an instrument plays only when a planet reaches the start line, so
+    holding one back delays its notes. The ones ahead keep going, and the ones behind wait at a belt that
+    fades in around the one you hold.
+  - If your hand strays too far above or below the ring, the planet slips free.
+  - Squeeze the grip fully to show or hide a planet's belt. One you show stays after you let go.
+  - The new spacing stays until you choose **Re-space** under that instrument's orb, **Reset layout**, or
+    quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
+    spacing behind it.
+- **Moving things**: point at the control panel or an orb's core, squeeze the grip
+  lightly and move. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
   puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again.
-- **Moving yourself**: with the trigger released, push either **thumbstick** forward
+- **Moving yourself**: with nothing held, push either **thumbstick** forward
   and a circle appears on the floor where that controller points. Let go to warp
   there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
   or pull it back to turn around; let it return to the middle before the next turn. To glide around instead, choose
@@ -53,11 +62,12 @@ are gone; each track keeps its own sound settings.
   cut by 60%. Where you can go, it is within about 13 cm of level. The light on it follows
   the real time: it comes from where the minute hand points on a clock lying on the floor, with 12
   straight ahead of where you start. A weaker magenta and a weaker cyan light keep their places
-  a third of a turn to either side. Sizes, light angles and strengths are at the top of
+  a third of a turn to either side. Each shows in the sky as a small sun, half as wide as the real one,
+  with the colored ones much fainter. Sizes, light angles and strengths are at the top of
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
-  light casts their shadows. The shapes and heights are listed in `MoonBase.cs`.
+  light casts their shadows, and those of the tempo orbs. The shapes and heights are listed in `MoonBase.cs`.
 
 ## Setting up the project
 
@@ -77,7 +87,8 @@ and Android SDK & NDK Tools) to that Unity version in the Hub.
 3. **Run the setup menu:** **Enso → Configure Project**. It creates the Enso
    scene, the materials, and the Android settings (IL2CPP, ARM64, Android 10+),
    and selects Steam Audio if it's installed.
-4. **Try it without a headset:** press **Play**. Left-click to use things,
+4. **Try it without a headset:** press **Play**. Left-click to use things, hold **G**
+   for a light grip or **F** for a full one,
    right-drag to look around, WASD to walk, and use the mouse wheel while
    dragging to push or pull. **Space** stands in for pushing the thumbstick: hold
    it to aim a warp with the mouse, let go to warp. **Q** and **E** turn left and right, and **X** turns
@@ -95,13 +106,24 @@ OpenXR is already in the project's package list, so there is nothing to install.
 7. Android tab only: under **OpenXR Feature Groups**, leave every **Meta Quest** and
    **Meta XR** feature off, as [Valve's Unity guide](https://partner.steamgames.com/doc/steamhardware/steamframe/engines/unity)
    says.
-8. Optional, for Valve's own **Steam Frame Controller Profile** and its checks for
-   settings that stop an APK running on the Frame: in **Window → Package Manager**,
-   choose **+ → Install package from git URL** and enter
-   `https://github.com/ValveSoftware/Unity.git?path=com.valvesoftware.openxr.utils`.
-   Unity 6.7 allows only packages from Unity, the Asset Store and your own
-   organizations by default. If it blocks this one, go to **Project Settings →
-   Package Manager → Security**, tick **Advanced**, and choose **Any Signature Status**.
+
+#### Your controllers in VR
+
+There are no controller models in the project: the headset supplies them, so they match
+the controllers you hold. Two packages do the work, and both arrive with the project:
+
+- **Valve OpenXR Utilities** 1.1.0 asks the headset for the models. It is a copy inside
+  `Packages/com.valvesoftware.openxr.utils`, because installing it from GitHub needs Git
+  on your PATH. To update it, replace that folder with the one from
+  [Valve's repository](https://github.com/ValveSoftware/Unity).
+- **Unity glTFast** turns them into Unity objects. Unity downloads it by itself.
+
+`EnsoOpenXRFeatures` switches on **Valve Utils: Display Time** and **Valve Utils: Render
+Models** for PC and Android whenever the project opens. Leave Valve's other features and
+the Steam Frame Controller Profile off; Enso's controls use the Oculus Touch profile.
+
+If the headset offers no model within 3 seconds, a plain grey handle appears instead, and
+the log says why (search it for `No controller model`).
 
 ### Play on the Frame from a PC (SteamVR) — easiest to start with
 
@@ -151,8 +173,9 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
-| `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
+| `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
 | `Tools` | Scripts that regenerate `EnsoData.cs` from the web version's JavaScript, and `moon_heights.py`, which makes the height map from `images/Apollo_15-Landing_Site.stl`. |
@@ -185,4 +208,5 @@ Other differences from the web version:
 ## Credits
 
 Original Enso Soundscapes by Bill Tribble. Piano samples: Salamander Grand
-Piano V3 by Alexander Holm (CC BY 3.0).
+Piano V3 by Alexander Holm (CC BY 3.0). Controller models: Valve OpenXR Utilities
+(BSD 3-Clause) and Unity glTFast.
