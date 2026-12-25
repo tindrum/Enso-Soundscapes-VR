@@ -20,8 +20,8 @@ namespace Enso.UnityApp
         float DomeFrom => 0.7f + flight;                         // seconds into hiding, as the first energy arrives
         const float DomeGrowth = 0.6f;
         const float DomeFade = 0.3f;
-        const float DomeRadius = 0.05f, HaloRadius = 0.2f;       // the dome fits inside the hatch's rim
-        const float PulseSeconds = 1.5f;
+        public const float DomeRadius = 0.05f, HaloRadius = 0.2f;       // the dome fits inside the hatch's rim
+        public const float PulseSeconds = 1.5f;
         const float Reach = 0.1f, ReachWithDistance = 0.045f;    // you can point this far beside it, or more from far away
         // Rumble strength, 0 to 1. The hand that did it feels all of it, the other hand a part.
         const float Knock = 0.8f, KnockSeconds = 0.12f, Crackle = 0.5f, FaintPull = 0.12f, FullPull = 0.55f, Shimmer = 0.35f;
@@ -219,8 +219,8 @@ namespace Enso.UnityApp
         void Feel(float strength)
         {
             var rig = EnsoRig.Instance;
-            rig.Left.Event = rig.Left == hand ? strength : strength * OtherHand;
-            rig.Right.Event = rig.Right == hand ? strength : strength * OtherHand;
+            rig.Left.Feel(rig.Left == hand ? strength : strength * OtherHand);
+            rig.Right.Feel(rig.Right == hand ? strength : strength * OtherHand);
         }
 
         /// <summary>A knock, a crackle as the panel breaks up, a pull that grows while the energy drains, and a knock as the hatch shuts.</summary>
@@ -246,8 +246,11 @@ namespace Enso.UnityApp
             if (hover) light = Mathf.Max(light, 0.8f);
             domeMat.SetFloat("_Light", light * domeSize);
             dome.localScale = Vector3.one * (DomeRadius * domeSize);
-            ball.radius = Mathf.Max(Reach, ReachWithDistance * Vector3.Distance(transform.position, EnsoRig.HeadPosition));
+            ball.radius = ReachFrom(transform.position);
         }
+
+        /// <summary>How far beside a hatch you can point from where you are, meters.</summary>
+        public static float ReachFrom(Vector3 hatch) => Mathf.Max(Reach, ReachWithDistance * Vector3.Distance(hatch, EnsoRig.HeadPosition));
 
         // ---------------- pointing at the dome ----------------
 
@@ -354,7 +357,7 @@ namespace Enso.UnityApp
         }
 
         /// <summary>Half a sphere of radius 1, and four corners for the halo.</summary>
-        static Mesh BuildDome()
+        public static Mesh BuildDome()
         {
             const int around = 32, up = 8;
             var verts = new List<Vector3>();

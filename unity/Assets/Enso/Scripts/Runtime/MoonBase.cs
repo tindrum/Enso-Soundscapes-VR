@@ -1,6 +1,7 @@
 // Enso Soundscapes (Unity port) — Moonbase Alpha in low relief on the ground
 // around you. Its shapes come from Resources/EnsoMoon/moonbase-alpha.fbx, which is
-// exported from Models/moonbase-alpha.blend: edit that in Blender, not this file.
+// exported from Models/moonbase-alpha.blend: edit that in Blender, not this file. Only Hatch 6
+// is made here, as a copy of Hatch 12 at the opposite end.
 // The whole model is joined into one mesh. Parts with the material "Moon base" are colored
 // by the picture Resources/EnsoMoon/moonbase-color.png, others by their own base color.
 //
@@ -35,6 +36,15 @@ namespace Enso.UnityApp
         /// <summary>The middle of the top of the hatch's door.</summary>
         public Vector3 Hatch { get; private set; } = UsualHatch;
 
+        // ---- Hatch 6, opposite: a copy of Hatch 12, unless the model has a door of that name ----
+        const string GuideHatchDoor = "Hatch 6 Door", HatchParts = "Hatch 12 ";
+        public static readonly Vector3 UsualGuideHatch = new Vector3(0, 0.059f, -1.43f);
+        /// <summary>The middle of the top of that hatch's door.</summary>
+        public Vector3 GuideHatch { get; private set; } = UsualGuideHatch;
+        bool guideHatchCopied;
+        // Its lettering, in the same places and as tall as Hatch 12's. Meters from the middle of the door, outward.
+        const float LabelOut = 0.188f, LabelHeight = 0.0145f, LabelSize = 0.078f, NumberSize = 0.054f, CapitalHeight = 0.72f;
+
         readonly float[] heights = new float[MapSize * MapSize];    // top of the base
         readonly float[] shadowTop = new float[MapSize * MapSize];
         readonly byte[] pixels = new byte[MapSize * MapSize];
@@ -43,7 +53,7 @@ namespace Enso.UnityApp
         readonly List<Color> colors = new List<Color>();            // alpha 1 = shows the picture
         readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<int> tris = new List<int>();
-        float mapTop = LeastTop;
+        float mapTop = LeastTop, top, reach;
         Texture2D map;
         float sweepBearing = float.NaN, sweepDrop;
         Vector2 sweepDir;
@@ -66,6 +76,13 @@ namespace Enso.UnityApp
             else Debug.LogWarning("[Enso] moonbase-color.png is missing from Resources/EnsoMoon.");
             Shader.SetGlobalFloat("_MoonBasePainted", picture != null ? 1 : 0);
 
+            if (b.guideHatchCopied)
+            {
+                Vector3 door = b.GuideHatch;
+                AddLettering(go.transform, "6", NumberSize, door + Vector3.up * 0.002f);
+                AddLettering(go.transform, "HATCH 6", LabelSize, new Vector3(door.x, LabelHeight, door.z - LabelOut));
+            }
+
             b.map = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true)
             {
                 name = "Moon Shadows", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
@@ -73,6 +90,15 @@ namespace Enso.UnityApp
             Shader.SetGlobalTexture("_MoonShadow", b.map);
             Shader.SetGlobalVector("_MoonShadowScale", new Vector4(0.5f / MapHalf, b.mapTop, 1f / MapSize, 0));
             return b;
+        }
+
+        /// <summary>Lettering that lies flat, to be read by someone facing south from the middle of the base.</summary>
+        static void AddLettering(Transform parent, string text, float size, Vector3 middle)
+        {
+            var letters = GuideLetters.Create(parent, "Lettering " + text, new Color(0.1f, 0.1f, 0.1f));
+            letters.Set(GuideText.OneLine(text, size, Ink.Heading, GuideLetters.Advance));
+            letters.transform.position = middle + Vector3.forward * (size * CapitalHeight / 2);
+            letters.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
         }
 
         /// <summary>Top of the base at a spot in the room, meters. 0 where there is only ground.</summary>
@@ -138,65 +164,88 @@ namespace Enso.UnityApp
         /// <summary>Joins every mesh in the model, wherever and however large it is placed, and draws it on the height map.</summary>
         void Add(GameObject model)
         {
-            float top = 0, reach = 0;
-            bool hatchFound = false;
-            foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
+            top = reach = 0;
+            bool hatchFound = false, guideHatchFound = false;
+            var parts = model.GetComponentsInChildren<MeshFilter>(true);
+            foreach (var part in parts)
             {
-                var mesh = filter.sharedMesh;
-                if (mesh == null) continue;
-                if (!mesh.isReadable)
+                if (part.sharedMesh == null) continue;
+                if (!part.sharedMesh.isReadable)
                 {
                     Debug.LogError("[Enso] Turn on Read/Write in the import settings of moonbase-alpha.fbx.");
                     return;
                 }
-                Matrix4x4 place = FromBlender * filter.transform.localToWorldMatrix, turn = place.inverse.transpose;
-                bool mirrored = place.determinant < 0;
-                Vector3[] from = mesh.vertices, fromNormals = mesh.normals;
-                if (filter.name == HatchDoor && from.Length > 0)
-                {
-                    var door = new Bounds(place.MultiplyPoint3x4(from[0]), Vector3.zero);
-                    foreach (var corner in from) door.Encapsulate(place.MultiplyPoint3x4(corner));
-                    Hatch = new Vector3(door.center.x, door.max.y, door.center.z);
-                    hatchFound = true;
-                }
-                Vector2[] fromUvs = mesh.uv; // empty if the part was never unwrapped
-                var renderer = filter.GetComponent<MeshRenderer>();
-                Material[] materials = renderer != null ? renderer.sharedMaterials : new Material[0];
-                for (int part = 0; part < mesh.subMeshCount; part++)
-                {
-                    if (mesh.GetTopology(part) != MeshTopology.Triangles) continue;
-                    var material = part < materials.Length ? materials[part] : null;
-                    Color color = material != null && material.HasProperty("_Color") ? material.GetColor("_Color").linear : Color.white;
-                    bool painted = fromUvs.Length > 0 && material != null && material.HasProperty("_Painted") && material.GetFloat("_Painted") > 0.5f;
-                    color.a = painted ? 1 : 0;
-                    var added = new Dictionary<int, int>();
-                    int[] corners = mesh.GetTriangles(part);
-                    for (int t = 0; t < corners.Length; t += 3)
-                    {
-                        int first = tris.Count;
-                        for (int k = 0; k < 3; k++)
-                        {
-                            int corner = corners[t + (mirrored ? 2 - k : k)];
-                            if (!added.TryGetValue(corner, out int v))
-                            {
-                                added[corner] = v = verts.Count;
-                                Vector3 at = place.MultiplyPoint3x4(from[corner]);
-                                verts.Add(at);
-                                normals.Add(turn.MultiplyVector(fromNormals[corner]).normalized);
-                                colors.Add(color);
-                                uvs.Add(painted ? fromUvs[corner] : Vector2.zero);
-                                top = Mathf.Max(top, at.y);
-                                reach = Mathf.Max(reach, Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)));
-                            }
-                            tris.Add(v);
-                        }
-                        Raise(verts[tris[first]], verts[tris[first + 1]], verts[tris[first + 2]]);
-                    }
-                }
+                Matrix4x4 place = FromBlender * part.transform.localToWorldMatrix;
+                if (part.name == HatchDoor && TopMiddle(part.sharedMesh, place, out Vector3 at)) { Hatch = at; hatchFound = true; }
+                if (part.name == GuideHatchDoor && TopMiddle(part.sharedMesh, place, out at)) { GuideHatch = at; guideHatchFound = true; }
+                AddPart(part, place);
             }
             if (!hatchFound) Debug.LogWarning("[Enso] The moon base has no part named " + HatchDoor + ", so the control panel hides at its usual place.");
+            else if (!guideHatchFound)
+            {
+                GuideHatch = new Vector3(UsualGuideHatch.x, Hatch.y, UsualGuideHatch.z);
+                Matrix4x4 across = Matrix4x4.Translate(GuideHatch) * Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0)) * Matrix4x4.Translate(-Hatch);
+                foreach (var part in parts)
+                    if (part.sharedMesh != null && part.name.StartsWith(HatchParts, System.StringComparison.Ordinal) && !part.name.EndsWith("Label") && !part.name.EndsWith("Number"))
+                        AddPart(part, across * FromBlender * part.transform.localToWorldMatrix);
+                guideHatchCopied = true;
+            }
             mapTop = Mathf.Max(LeastTop, top);
             if (reach > MapHalf) Debug.LogWarning("[Enso] Parts of the moon base are more than " + MapHalf + " m from the middle. They will cast no shadows.");
+        }
+
+        static bool TopMiddle(Mesh mesh, Matrix4x4 place, out Vector3 at)
+        {
+            at = default;
+            Vector3[] corners = mesh.vertices;
+            if (corners.Length == 0) return false;
+            var door = new Bounds(place.MultiplyPoint3x4(corners[0]), Vector3.zero);
+            foreach (var corner in corners) door.Encapsulate(place.MultiplyPoint3x4(corner));
+            at = new Vector3(door.center.x, door.max.y, door.center.z);
+            return true;
+        }
+
+        /// <summary>Adds one mesh of the model, moved by this matrix.</summary>
+        void AddPart(MeshFilter filter, Matrix4x4 place)
+        {
+            var mesh = filter.sharedMesh;
+            Matrix4x4 turn = place.inverse.transpose;
+            bool mirrored = place.determinant < 0;
+            Vector3[] from = mesh.vertices, fromNormals = mesh.normals;
+            Vector2[] fromUvs = mesh.uv; // empty if the part was never unwrapped
+            var renderer = filter.GetComponent<MeshRenderer>();
+            Material[] materials = renderer != null ? renderer.sharedMaterials : new Material[0];
+            for (int part = 0; part < mesh.subMeshCount; part++)
+            {
+                if (mesh.GetTopology(part) != MeshTopology.Triangles) continue;
+                var material = part < materials.Length ? materials[part] : null;
+                Color color = material != null && material.HasProperty("_Color") ? material.GetColor("_Color").linear : Color.white;
+                bool painted = fromUvs.Length > 0 && material != null && material.HasProperty("_Painted") && material.GetFloat("_Painted") > 0.5f;
+                color.a = painted ? 1 : 0;
+                var added = new Dictionary<int, int>();
+                int[] corners = mesh.GetTriangles(part);
+                for (int t = 0; t < corners.Length; t += 3)
+                {
+                    int first = tris.Count;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        int corner = corners[t + (mirrored ? 2 - k : k)];
+                        if (!added.TryGetValue(corner, out int v))
+                        {
+                            added[corner] = v = verts.Count;
+                            Vector3 at = place.MultiplyPoint3x4(from[corner]);
+                            verts.Add(at);
+                            normals.Add(turn.MultiplyVector(fromNormals[corner]).normalized);
+                            colors.Add(color);
+                            uvs.Add(painted ? fromUvs[corner] : Vector2.zero);
+                            top = Mathf.Max(top, at.y);
+                            reach = Mathf.Max(reach, Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)));
+                        }
+                        tris.Add(v);
+                    }
+                    Raise(verts[tris[first]], verts[tris[first + 1]], verts[tris[first + 2]]);
+                }
+            }
         }
 
         /// <summary>Raises the height map to one triangle of the model. Whatever is under it counts as solid.</summary>

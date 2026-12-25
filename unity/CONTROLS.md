@@ -2,15 +2,16 @@
 
 > **Keep this in step with the app.** Any change to the controls must update this file in
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
-> `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs`, `ControlPanel.cs` and `PanelHatch.cs`, under
-> `Assets/Enso/Scripts/Runtime`.
+> `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
+> `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
+> `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`.
 
 Both controllers work the same way. Point with the ray, then use one of three
 controls. Each has one job:
 
 - **Trigger:** press buttons, slide sliders and play notes. It never moves anything.
 - **Grip:** move things. It does nothing else.
-- **Bumper** (above the trigger): show or hide the control panel, or an orb's panel or belt. It never moves anything.
+- **Bumper** (above the trigger): show or hide the control panel, or an orb's panel or belt, and pause the text on the monolith. It never moves anything.
 
 ## Trigger, grip and bumper
 
@@ -18,6 +19,9 @@ controls. Each has one job:
 |---|---|---|---|
 | Control panel | Its buttons and sliders | Move it | Hide it in Hatch 12 |
 | Green dome on Hatch 12 | Bring the control panel back | – | Bring the control panel back |
+| Green dome on Hatch 6 | Bring up the monolith | – | Bring up the monolith |
+| Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
+| Hatch 6, while the monolith is out | Put the monolith away | – | Put the monolith away |
 | Sound orb: core | Flash, no sound | Move the orb | Show or hide its panel |
 | Sound orb: halo | Play that note | – | Show or hide its panel |
 | Sound orb: panel | Its buttons and slider | Move the orb | Hide the panel |
@@ -27,6 +31,11 @@ controls. Each has one job:
 **Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
 dome is there only while the control panel is hidden, and pulses green. The panel always comes back to its
 usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the dome also shows in the real room. The app always starts with the panel out.
+
+**Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome pulses green while the
+monolith is inside. The monolith stands behind the hatch and faces the middle of the room, and a short guide
+to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
+when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
 The bumper also works on an orb or the control panel while you grip it. A belt that is switched off still shows
 by itself when its tempo orb comes near one on another ring.
@@ -56,6 +65,8 @@ free if your hand strays too far above or below its ring.
 | Showing or hiding a sound orb's panel or a belt | One short knock |
 | Hiding the control panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
 | Bringing the control panel back | A knock, then a fine shimmer that fades |
+| The monolith coming out or going in | A knock, a rumble that grows with it, and a knock as it lands or the hatch shuts |
+| Pausing the monolith's text | One short knock |
 | Pushing the Re-space breaker back in | One short knock |
 | Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |
 | Touching a tempo orb with an empty hand | Strong throb |

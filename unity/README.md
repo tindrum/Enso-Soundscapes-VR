@@ -88,6 +88,15 @@ the mouse and keyboard.
   from straight overhead, so that they stay round and near their orbs. North on the plan is straight ahead of where
   you start, marked by Hatch 12. The base is a Blender model; see *Editing Moonbase Alpha* below.
 
+- **The monolith** comes out of Hatch 6, behind where you start, with a guide to the app scrolling up it. It is
+  1 × 2.25 × 0.25 m, the 1 : 4 : 9 of the novel *2001*. See *Editing the guide on the monolith* below.
+
+## Editing the guide on the monolith
+
+All its words are in `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. Open it in any text editor, change what
+you like, save, and build again. The notes at the top of the file explain the few marks for headings, bullets
+and bold. They are not shown in the app. The scrolling speed and letter size are at the top of `Monolith.cs`.
+
 ## Editing Moonbase Alpha
 
 The model to edit is `Models/moonbase-alpha.blend` in this `unity` folder. It was made with **Blender 5.3**;
@@ -110,6 +119,8 @@ use that or a later version.
 - **If the `.blend` is not inside the project**, for example on the Mac, step 3 saves the `.fbx` beside it.
   Copy both files into the project.
 - **Hatch 12:** the control panel hides in the object named `Hatch 12 Door`, wherever you put it. Keep that name.
+- **Hatch 6** is not in the Blender file. The app makes it as a copy of Hatch 12 at the opposite end. To make your own,
+  add a part named `Hatch 6 Door`, and the app uses that instead.
 - **Directions and size:** +Y (the green axis) is north, straight ahead. +X is your right. +Z is up, and the
   ground is at 0. 1 m in Blender is 1 m in the headset, and you start at the origin.
 - **Limits:** parts more than 3.3 m from the middle, to the side or ahead, cast no shadow. Whatever is under a
@@ -282,7 +293,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `BuriedMarker`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |

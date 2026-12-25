@@ -67,6 +67,7 @@ namespace Enso.UnityApp
 
             panel.GoHome = () => { PlacePanel(); SaveLayout(); };
             PanelHatch.Create(world, panel);
+            Monolith.Create(world);
 
             DefaultLayout();
             LoadLayout();

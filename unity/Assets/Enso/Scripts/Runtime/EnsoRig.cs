@@ -195,6 +195,7 @@ namespace Enso.UnityApp
             // Each pulse outlasts a frame, so together they feel continuous, and stop soon after you let go.
             float rumble = p.Rumble > 0 ? p.Rumble : p.Held == null && p.Active == null ? p.Touch : 0;
             rumble = Mathf.Max(rumble, p.Event);
+            p.FeltEvent();
             if (rumble > 0) dev.SendHapticImpulse(0, rumble, 0.05f);
         }
 

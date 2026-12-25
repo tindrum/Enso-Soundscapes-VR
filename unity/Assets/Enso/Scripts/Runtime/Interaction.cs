@@ -2,7 +2,8 @@
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that each control has one job. The trigger works buttons and
 // sliders and plays notes, and never moves anything. The grip only moves things.
-// The bumper shows or hides things: an orb's card or belt, or the control panel. While
+// The bumper shows or hides things: an orb's card or belt, or the control panel. On the
+// monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
 // back to bring it closer.
 using System;
@@ -51,7 +52,7 @@ namespace Enso.UnityApp
         public float WheelDelta;      // mouse wheel in the desktop preview
         public float Rumble;          // set by the thing being held, every frame it should be felt: 0..1
         public float Touch;           // rumble from what the empty hand is touching: 0..1
-        public float Event;           // rumble from something happening elsewhere, whatever the hand is doing: 0..1
+        public float Event { get; private set; } // rumble from something happening elsewhere, whatever the hand is doing: 0..1
         public bool Pressed;          // the trigger
         public float Grip;            // how far the grip is squeezed, 0..1
         public bool Bumper;
@@ -69,6 +70,10 @@ namespace Enso.UnityApp
         LineRenderer line;
         Transform cursor;
         public bool ShowRay = true;
+
+        /// <summary>Rumble from something happening elsewhere. Call it every frame it should be felt; the strongest wins.</summary>
+        public void Feel(float strength) => Event = Mathf.Max(Event, strength);
+        public void FeltEvent() => Event = 0;
 
         public Pointer(string name, Transform parent)
         {
