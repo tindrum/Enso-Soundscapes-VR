@@ -96,25 +96,31 @@ namespace Enso.UnityApp
         static readonly float[] PlanetWidths = { 0.10f, 0.16f, 0.13f, 0.39f, 0.34f, 0.27f };
         /// <summary>Off to the right, because the control panel would hide it straight ahead.</summary>
         public const float StartAngle = 45f;
-        /// <summary>Planets on each ring, from the middle outward. More planets means a slower-turning ring.</summary>
-        static readonly int[] PlanetsPerRing = { 3, 4, 5, 5, 5, 5 };
-        public const int MaxPlanets = 5;
+        /// <summary>
+        /// Planets on each ring, from the middle outward. More planets means a slower-turning ring. Rings whose
+        /// belts can touch need different numbers, or else all their planets pass each other at the same moment.
+        /// </summary>
+        static readonly int[] PlanetsPerRing = { 3, 4, 5, 5, 6, 5 };
+        public const int MaxPlanets = 6;
         /// <summary>How close another planet may come to one you hold, center to center, in planet widths.</summary>
         public const float BeltGap = 4f;
 
-        /// <summary>How far a belt reaches from its planet, in planet widths: to where the next planet's edge stops.</summary>
-        public const float BeltSpan = BeltGap - 0.6f;
+        /// <summary>
+        /// How far a belt reaches from its planet, in planet widths. Around the small planets that is where the
+        /// edge of the next planet stops. The giants' belts are smaller, so that they only overlap in passing.
+        /// </summary>
+        const float BeltSpan = BeltGap - 0.6f, GiantBeltSpan = 2.1f;
 
         const float GrowTo = 2.2f, GiantGrowTo = 1.5f;  // size on reaching the start line, times normal
-        const float GiantSize = 0.2f;                   // planets wider than this grow less, to stay clear of heads
+        const float GiantSize = 0.2f;                   // planets wider than this are giants. They grow less, to stay clear of heads
         const float ReturnAngle = 30f, ReturnFade = 12f; // where a planet starts to fade back in, and over how far
         const float SpinSpeed = 14f; // degrees per second
         const float RingFadeSeconds = 0.8f;
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
         const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
         const float BeltReleaseSeconds = 2.4f, BeltRegrowSeconds = 3f;
-        const float BeltsNotice = 1.5f; // belts begin to show at this distance, where 1 is the distance at which they touch
-        const float FullGlowAt = 0.75f; // and the glow between them is at its brightest at this one
+        const float BeltsNotice = 1.1f; // belts begin to show at this distance, where 1 is the distance at which they touch
+        const float FullGlowAt = 0.9f; // and the glow between them is at its brightest at this one
         const float GlowInSeconds = 1.2f, GlowOutSeconds = 1.8f;
         public const int MaxMeetings = 12;
         const int Motes = 12; // charged particles in each meeting
@@ -131,6 +137,7 @@ namespace Enso.UnityApp
         /// <summary>Seconds since the start, for things that move by themselves.</summary>
         public float Clock { get; private set; }
         float[] glows; // for each pair of planets on different rings
+        bool[] together; // pairs that have been close from the start: their belts stay hidden until they next meet
 
         public OrbitModel(ProbabilityEngine prob, VoiceDef[] voices, System.Func<string, Color> colorOf)
         {
@@ -149,6 +156,8 @@ namespace Enso.UnityApp
                 bySpeed.Add(ring);
             }
             glows = new float[Rings.Count * (Rings.Count - 1) / 2 * MaxPlanets * MaxPlanets];
+            together = new bool[glows.Length];
+            for (int i = 0; i < together.Length; i++) together[i] = true;
             SortBySpeed();
             for (int i = 0; i < bySpeed.Count; i++) { Place(bySpeed[i], i); bySpeed[i].Shown = 1f; }
         }
@@ -195,7 +204,7 @@ namespace Enso.UnityApp
         }
 
         public static float PlanetSize(OrbitRing r) => PlanetWidths[r.Rank];
-        public static float BeltSize(OrbitRing r) => PlanetSize(r) * BeltSpan;
+        public static float BeltSize(OrbitRing r) => PlanetSize(r) * (PlanetSize(r) > GiantSize ? GiantBeltSpan : BeltSpan);
 
         /// <summary>Insertion sort: six rings, nearly always in order already, and equal loops never swap.</summary>
         void SortBySpeed()
@@ -258,13 +267,18 @@ namespace Enso.UnityApp
                     }
         }
 
+        static bool IsHeld(OrbitRing r, int k) => k < r.Voice.Orbit.Count && r.Voice.Orbit.Orbs[k].Held;
+
         void Meet(OrbitRing a, int k, float hereA, OrbitRing b, int l, int pair, float dt)
         {
             ref var va = ref a.Views[k];
             ref var vb = ref b.Views[l];
             float reachA = BeltSize(a), reachB = BeltSize(b), touch = reachA + reachB;
             Vector3 between = vb.At - va.At;
-            float far = between.magnitude, both = far < touch * BeltsNotice ? hereA * Presence(b, l) : 0f, glow = 0f;
+            float far = between.magnitude, glow = 0f;
+            bool close = far < touch * BeltsNotice;
+            together[pair] &= close && !IsHeld(a, k) && !IsHeld(b, l);
+            float both = close && !together[pair] ? hereA * Presence(b, l) : 0f;
             if (both > 0f)
             {
                 float near = Mathf.InverseLerp(BeltsNotice, 1f, far / touch) * both;
