@@ -40,6 +40,11 @@ namespace Enso.UnityApp
         const float SmallestCrease = 9f;                    // craters below this radius in pixels stay plain; creases wouldn't show
         const float DustMeters = 3.1f, DustMeters2 = 7.3f;  // size of one repeat of each layer
         const float DustSteepness = 0.35f;                  // 0 = perfectly smooth ground
+        const float FilledRadius = 3.6f, CratersFrom = 5.2f; // craters are filled level around the base, and full depth from here on
+
+        // ---- the pictures that color the ground, in Resources/EnsoMoon ----
+        const float BasePictureMeters = 12f;                // moon-color-base.png covers a square this wide, with the base in the middle
+        const float BasePictureBorder = 0.3f;               // its outermost strip fades out, so the edge never shows
 
         // ---- the lights: angles in degrees; bearings clockwise seen from above ----
         const float SunHeight = 10f, MagentaHeight = 60f, CyanHeight = 45f;
@@ -82,6 +87,10 @@ namespace Enso.UnityApp
             moon.material.SetTexture("_Slopes", BuildSlopes());
             moon.material.SetTexture("_Dust", BuildDust());
             moon.material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
+            moon.material.SetVector("_DustFade", new Vector4(FilledRadius, 1 / (CratersFrom - FilledRadius), 0, 0));
+            moon.material.SetVector("_BaseScale", new Vector4(1 / BasePictureMeters, BasePictureMeters / 2 / BasePictureBorder, 0, 0));
+            SetPicture(moon.material, "_LandColor", "moon-color-land");
+            SetPicture(moon.material, "_BaseColor", "moon-color-base");
             go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
             moonBase = MoonBase.Create(go.transform);
             OrbShadows.Create();
@@ -97,6 +106,13 @@ namespace Enso.UnityApp
             SetLight("_MoonSun", hand, SunHeight, SunColor, SunPower);
             SetLight("_MoonMagenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
             SetLight("_MoonCyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
+        }
+
+        static void SetPicture(Material material, string property, string file)
+        {
+            var picture = Resources.Load<Texture2D>("EnsoMoon/" + file);
+            if (picture != null) material.SetTexture(property, picture); // without it, the shader uses plain middle gray
+            else Debug.LogWarning("[Enso] " + file + ".png is missing from Resources/EnsoMoon.");
         }
 
         void OnDestroy()

@@ -65,9 +65,29 @@ are gone; each track keeps its own sound settings.
   a third of a turn to either side. Each shows in the sky as a small sun, half as wide as the real one,
   with the colored ones much fainter. Sizes, light angles and strengths are at the top of
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.
+  Around the base the craters are filled level and show only as slightly darker patches.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
   light casts their shadows, and those of the tempo orbs. The shapes and heights are listed in `MoonBase.cs`.
+
+## Painting the moon
+
+Two ordinary PNG pictures color the ground. They are in `Assets/Enso/Resources/EnsoMoon`, 2048 × 2048 each:
+
+| Picture | Covers | One pixel |
+|---|---|---|
+| `moon-color-base.png` | 12 × 12 m, with the base in the middle. The outermost 30 cm fades out. | 6 mm |
+| `moon-color-land.png` | All 120 × 120 m of land. You start a little right of and above the middle. | 6 cm |
+
+- **Which way is up:** both are seen from above. The top is straight ahead of where you start, and the right is your right.
+- **Neutral** is middle gray, RGB 128, 128, 128 (`#808080`): the ground keeps its own color. Darker
+  darkens it, lighter lightens it, and a tint tints it. Where the pictures overlap, both count.
+- **Leave out light and shadow.** The app adds those, and they move with the clock.
+- **Save over the same file**, as an 8-bit RGB PNG in the sRGB color space, square, with no
+  transparency. Unity picks it up when you switch back to it, and the next build includes it. Up to
+  4096 × 4096 works.
+- **To line things up**, put a picture from `images/moon-guides` on a layer above, and hide that layer
+  before you save. `base-guide.png` shows the base and a 1 m grid; `land-guide.png` shows the hills.
 
 ## Setting up the project
 
