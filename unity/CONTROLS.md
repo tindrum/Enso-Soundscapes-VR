@@ -91,7 +91,7 @@ The halo around a sound orb is a clock face of one octave. **Notes** on the orb'
 the lowest note and light purple the highest, and the colors move round with the octave. In the key, every note
 keeps its own color, whatever the octave or key: C is always dark red and B always light purple.
 
-The **white line** is where the octave starts. With all 12 notes it stands between the lowest and the
+The **white line**, in a magenta glow, is where the octave starts. With all 12 notes it stands between the lowest and the
 highest. In the key it stands just before the lowest, going clockwise.
 
 The **<** and **>** arrows on the orb's panel move the notes you play
