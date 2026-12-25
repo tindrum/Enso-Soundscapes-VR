@@ -447,14 +447,20 @@ namespace Enso.UnityApp
 
     public sealed class OrbitArray : MonoBehaviour
     {
+        /// <summary>How high the rings are above the floor, in meters. StartHeight is for when the headset can't tell how tall you are.</summary>
+        public const float LowestHeight = 0.1f, StartHeight = 1.95f, HighestHeight = 5f;
         /// <summary>
-        /// How high the rings are above the floor, in meters. The start height keeps planets above people's
-        /// heads and within reach of an outstretched arm.
+        /// The rings start this far above your eyes: within easy reach of a raised hand, and just high enough
+        /// that the largest planet, swollen at the start line, clears the top of your head.
         /// </summary>
-        public const float LowestHeight = 0.1f, StartHeight = 2.2f, HighestHeight = 5f;
-        const string HeightKey = "enso-orbit-height";
+        const float AboveEyes = 0.42f;
+        const float GlideSpeed = 0.3f; // meters per second, on the way to a new start height
+        const string HeightKey = "enso-orbit-height-set"; // only there once you have moved the slider
+        const string OldHeightKey = "enso-orbit-height";  // from when everyone started at 2.2 m
         public static float Height { get; private set; } = StartHeight;
-        static float saveHeightAt = float.MaxValue;
+        static float goal = StartHeight, saveHeightAt = float.MaxValue;
+        static bool measuring;
+        static PlayerHeight player;
 
         /// <summary>The dot texture is a round planet with a soft halo; the whole picture is this much wider than the planet.</summary>
         public const float HaloScale = 2f;
@@ -481,7 +487,10 @@ namespace Enso.UnityApp
         {
             var go = new GameObject("Orbits");
             go.transform.SetParent(parent, false);
-            Height = Mathf.Clamp(PlayerPrefs.GetFloat(HeightKey, StartHeight), LowestHeight, HighestHeight);
+            PlayerPrefs.DeleteKey(OldHeightKey);
+            measuring = !PlayerPrefs.HasKey(HeightKey);
+            player = default;
+            goal = Height = Mathf.Clamp(PlayerPrefs.GetFloat(HeightKey, StartHeight), LowestHeight, HighestHeight);
             saveHeightAt = float.MaxValue;
             go.transform.localPosition = new Vector3(0, Height, 0);
             var a = go.AddComponent<OrbitArray>();
@@ -492,9 +501,30 @@ namespace Enso.UnityApp
         /// <summary>Moves all the rings together. The height is kept for the next time you start.</summary>
         public static void SetHeight(float meters)
         {
-            Height = Mathf.Clamp(meters, LowestHeight, HighestHeight);
+            measuring = false;
+            goal = Height = Mathf.Clamp(meters, LowestHeight, HighestHeight);
             PlayerPrefs.SetFloat(HeightKey, Height);
             saveHeightAt = Time.unscaledTime + 1f; // writing to storage can take a moment, so not while the slider moves
+        }
+
+        /// <summary>Forgets the height you set, and fits the rings to how tall you are now.</summary>
+        public static void FitHeight()
+        {
+            PlayerPrefs.DeleteKey(HeightKey);
+            saveHeightAt = Time.unscaledTime + 1f;
+            goal = StartHeight;
+            player = default;
+            measuring = true;
+        }
+
+        static void GlideToHeight(float dt)
+        {
+            if (measuring && player.Measure(EnsoRig.Instance.EyeHeight, dt, out float eyes))
+            {
+                measuring = false;
+                goal = eyes + AboveEyes;
+            }
+            Height = Mathf.MoveTowards(Height, goal, GlideSpeed * dt);
         }
 
         void Build(Conductor c)
@@ -569,6 +599,7 @@ namespace Enso.UnityApp
 
         void LateUpdate()
         {
+            GlideToHeight(Time.unscaledDeltaTime);
             transform.localPosition = new Vector3(0, Height, 0);
             if (Time.unscaledTime > saveHeightAt) { saveHeightAt = float.MaxValue; PlayerPrefs.Save(); }
             foreach (var o in orbs)

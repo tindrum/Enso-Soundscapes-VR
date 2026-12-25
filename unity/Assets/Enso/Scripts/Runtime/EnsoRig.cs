@@ -43,7 +43,7 @@ namespace Enso.UnityApp
         Pointer left, right, mouse;
         ControllerModel leftModel, rightModel;
         float yaw, pitch;
-        bool floorChecked, headTracked;
+        bool floorChecked, floorKnown, headTracked;
         static readonly InputFeatureUsage<bool> BumperUsage = new InputFeatureUsage<bool>("ShoulderButton");
         static readonly List<XRInputSubsystem> subsystems = new List<XRInputSubsystem>();
         readonly Dictionary<InputDevice, (InputFeatureUsage<Vector3> pos, InputFeatureUsage<Quaternion> rot, bool aim)> poseUsages =
@@ -91,6 +91,13 @@ namespace Enso.UnityApp
             foreach (var s in subsystems) s.trackingOriginUpdated -= OnTrackingOriginUpdated;
         }
 
+        /// <summary>
+        /// How high your eyes are above the floor, in meters. Null while that isn't known, and until a
+        /// controller is tracked: before that, Steam's launch screen may still be in front of you.
+        /// </summary>
+        public float? EyeHeight =>
+            XrActive && floorKnown && headTracked && (left.Tracked || right.Tracked) ? Cam.transform.localPosition.y : (float?)null;
+
         void OnTrackingOriginUpdated(XRInputSubsystem s) => Locomotion.TrackingOriginChanged();
 
         public static Vector3 HeadPosition => Instance != null ? Instance.Head.position : new Vector3(0, 1.6f, 0);
@@ -113,6 +120,7 @@ namespace Enso.UnityApp
             foreach (var s in subsystems) s.trackingOriginUpdated += OnTrackingOriginUpdated;
             foreach (var s in subsystems)
                 if (s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor)) floor = true;
+            floorKnown = floor;
             // Without floor tracking, the origin is at your eyes: lift the rig to standing height.
             origin.position = new Vector3(origin.position.x, floor ? 0f : 1.6f, origin.position.z);
         }

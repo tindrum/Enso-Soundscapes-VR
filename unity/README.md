@@ -44,8 +44,10 @@ the mouse and keyboard.
   If the instrument plays, the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
-  - The rings start 2.2 m above the floor, to pass over your head but within reach of an outstretched arm.
-    **Orbit height** on the control panel moves them all, from 0.1 to 5 m, and the height is kept for next time.
+  - The rings start about 40 cm above your eyes, measured by the headset from the floor a second or two after
+    launch. That is within reach of a raised hand, and planets still pass over your head. If the headset can't
+    tell, they start at 1.95 m. **Orbit height** on the control panel moves them all, from 0.1 to 5 m. A height
+    you set there is kept for next time, until **Reset layout** measures you again.
 - **Holding the tempo**: squeeze the grip on a planet to stop it, from any distance or by
   reaching into it. The controller rumbles. Move along the ring to drag it forward or back, or steer it
   with the **thumbstick**: push the way the ring runs, as you see it, and curve the push as the planet goes round.
@@ -67,7 +69,7 @@ the mouse and keyboard.
 - **Moving things**: point at the control panel or an orb's core, squeeze the grip
   and move. The bottom of the control panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
-  puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again and puts the rings back at their starting height.
+  puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again and fits the height of the rings to you.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
   and a circle appears on the floor where that controller points. Let go to warp
   there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
