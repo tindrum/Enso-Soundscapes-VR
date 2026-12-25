@@ -4,8 +4,17 @@ namespace Enso
 {
     public interface ISynth
     {
-        /// <summary>Play a note. delaySec schedules it slightly later (chord rolls); 0 = now.</summary>
-        void TriggerVoice(string voiceId, int midi, float velocity, float pan, float voiceGain, float delaySec = 0f);
+        /// <summary>
+        /// Play a note. delaySec schedules it slightly later (chord rolls); 0 = now. fifthMidi is the note the
+        /// drone voice adds above it; -1 = the key's diatonic fifth.
+        /// </summary>
+        void TriggerVoice(string voiceId, int midi, float velocity, float pan, float voiceGain, float delaySec = 0f, int fifthMidi = -1);
+
+        /// <summary>
+        /// While true, notes are ones you are playing yourself: they start promptly instead of swelling
+        /// in over seconds, and a blend between tracks doesn't cut them off.
+        /// </summary>
+        bool PlayingByHand { set; }
 
         void SetTrackStyle(string styleId);
         void SetGlobalAttack(float sec);
