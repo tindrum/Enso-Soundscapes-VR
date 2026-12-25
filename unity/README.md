@@ -22,7 +22,11 @@ are gone; each track keeps its own sound settings.
     order, in equal slices, starting with the key's tonic at 12.
   - The core is silent and just flashes when you pull the trigger on it.
   - Grip an orb's core, or the card under it, to move it.
-  - Squeeze the grip fully to hide or show the card. **Reset layout** shows them all.
+  - Squeeze and release the grip quickly on the core, without moving, to hide or show the card.
+    Holding lightly for a moment and then squeezing hard does it too, if your controller can feel the
+    difference. **Reset layout** shows them all.
+  - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
+    bring the orb back up. The control panel has one too.
   - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits around you**, at waist height: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
@@ -38,12 +42,13 @@ are gone; each track keeps its own sound settings.
     holding one back delays its notes. The ones ahead keep going, and the ones behind wait at a belt that
     fades in around the one you hold.
   - If your hand strays too far above or below the ring, the planet slips free.
-  - Squeeze the grip fully to show or hide a planet's belt. One you show stays after you let go.
+  - Squeeze and release the grip quickly to show or hide a planet's belt, or squeeze hard after holding
+    lightly for a moment. One you show stays after you let go.
   - The new spacing stays until you choose **Re-space** under that instrument's orb, **Reset layout**, or
     quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
 - **Moving things**: point at the control panel or an orb's core, squeeze the grip
-  lightly and move. While holding, push the **thumbstick** forward to send it farther away,
+  and move. The bottom of the control panel shows how hard each grip is squeezed, from 0 to 1. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
   puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
@@ -193,7 +198,7 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `BuriedMarker`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |

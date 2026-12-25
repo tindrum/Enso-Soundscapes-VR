@@ -2,7 +2,7 @@
 // controller rays through Unity's built-in XR input (works with OpenXR on the
 // Steam Frame, standalone or over SteamVR), plus a mouse preview in the Editor
 // when no headset is running: left-click to use things, right-drag to look,
-// G (or the middle button) for a light grip and F for a full one, mouse wheel
+// G (or the middle button) for a light grip and F for a hard one, mouse wheel
 // while gripping to push/pull, WASD to walk, and in place of
 // the thumbstick, Space (forward), Q and E (left and right) and X (back).
 using System.Collections.Generic;
@@ -25,6 +25,12 @@ namespace Enso.UnityApp
         public bool XrActive { get; private set; }
         public Locomotion Locomotion { get; private set; }
         public PassThrough PassThrough { get; private set; }
+
+        /// <summary>How hard each grip is squeezed now, 0 to 1, and the most it reached in the latest squeeze.</summary>
+        public string GripReadout => XrActive
+            ? "Grip:  left " + GripNumbers(left) + "   right " + GripNumbers(right)
+            : "Grip:  " + GripNumbers(mouse);
+        static string GripNumbers(Pointer p) => p.Grip.ToString("0.00") + " (most " + p.GripPeak.ToString("0.00") + ")";
 
         Transform origin;
         Pointer left, right, mouse;
