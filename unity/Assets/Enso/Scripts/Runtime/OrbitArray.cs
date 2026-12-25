@@ -8,7 +8,8 @@
 // waits with it, because VoiceOrbit in Core times the music by the same planets.
 //
 // Each planet is a ball with a cell-patterned surface (EnsoOrb.shader). The glow
-// around it, its tail and its fragments are one particle system (one draw call).
+// around it, its tail and its sparks are one particle system (one draw call). At
+// the start line it shatters along the seams of that pattern (PlanetShatter).
 // OrbitModel works out where things are; OrbitArray puts them on screen.
 using System.Collections.Generic;
 using UnityEngine;
@@ -31,7 +32,7 @@ namespace Enso.UnityApp
         public double BurstTravel;
         public float BurstAge = float.MaxValue;
         public bool BurstPlayed;
-        public Vector3[] ShardDirs;
+        public Vector3[] SparkDirs;
         public readonly OrbView[] Views = new OrbView[OrbitModel.MaxPlanets];
 
         /// <summary>Degrees between evenly spaced planets, which is how far each one travels per loop.</summary>
@@ -70,6 +71,10 @@ namespace Enso.UnityApp
         // ---- the layout: distances in meters, angles in degrees clockwise from straight ahead ----
         public const float InnerRadius = 1.2f;
         public const float OuterRadius = MoonGround.FloorRadius * 0.8f;
+        /// <summary>From the middle outward. The wide gap after the third ring is kept free for an asteroid belt.</summary>
+        static readonly float[] RingRadii = { InnerRadius, 2.5f, 3.5f, 5.6f, 6.8f, OuterRadius };
+        /// <summary>Planet widths, loosely after the solar system: three small ones, then three giants.</summary>
+        static readonly float[] PlanetWidths = { 0.10f, 0.16f, 0.13f, 0.39f, 0.34f, 0.27f };
         /// <summary>Off to the right, because the control panel would hide it straight ahead.</summary>
         public const float StartAngle = 45f;
         /// <summary>Planets on each ring, from the middle outward. More planets means a slower-turning ring.</summary>
@@ -83,8 +88,10 @@ namespace Enso.UnityApp
         const float SpinSpeed = 14f; // degrees per second
         const float RingFadeSeconds = 0.8f;
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
-        const int Shards = 14, TailDots = 6;
-        public const int MaxDots = 6 * MaxPlanets * (1 + TailDots) + 6 * Shards;
+        const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
+        const float LargestRipple = 1.1f; // meters
+        const int Sparks = 14, TailDots = 6;
+        public const int MaxDots = 6 * MaxPlanets * (1 + TailDots) + 6 * Sparks;
 
         public readonly List<OrbitRing> Rings = new List<OrbitRing>();
         readonly List<OrbitRing> bySpeed = new List<OrbitRing>();
@@ -95,12 +102,12 @@ namespace Enso.UnityApp
             foreach (var def in voices)
             {
                 var v = prob.Voice(def.Id);
-                var ring = new OrbitRing { Voice = v, Color = colorOf(def.Hue), ShardDirs = new Vector3[Shards] };
-                for (int i = 0; i < Shards; i++)
+                var ring = new OrbitRing { Voice = v, Color = colorOf(def.Hue), SparkDirs = new Vector3[Sparks] };
+                for (int i = 0; i < Sparks; i++)
                 {
                     // Evenly spread directions with a little irregularity.
-                    float y = 1f - 2f * (i + 0.5f) / Shards, a = i * 2.4f + (float)rnd.NextDouble() * 0.8f, r = Mathf.Sqrt(1f - y * y);
-                    ring.ShardDirs[i] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r) * (0.55f + 0.45f * (float)rnd.NextDouble());
+                    float y = 1f - 2f * (i + 0.5f) / Sparks, a = i * 2.4f + (float)rnd.NextDouble() * 0.8f, r = Mathf.Sqrt(1f - y * y);
+                    ring.SparkDirs[i] = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r) * (0.55f + 0.45f * (float)rnd.NextDouble());
                 }
                 Rings.Add(ring);
                 bySpeed.Add(ring);
@@ -109,7 +116,7 @@ namespace Enso.UnityApp
             for (int i = 0; i < bySpeed.Count; i++) { Place(bySpeed[i], i); bySpeed[i].Shown = 1f; }
         }
 
-        public static float RadiusOf(int rank) => Mathf.Lerp(InnerRadius, OuterRadius, rank / 5f);
+        public static float RadiusOf(int rank) => RingRadii[rank];
 
         public static Vector3 PointAt(float degrees, float radius)
         {
@@ -150,7 +157,7 @@ namespace Enso.UnityApp
             r.Voice.Orbit.SetCount(PlanetsPerRing[rank]);
         }
 
-        public static float PlanetSize(OrbitRing r) => (0.07f + 0.022f * r.Radius) * (0.8f + 0.4f * r.Voice.Prob);
+        public static float PlanetSize(OrbitRing r) => PlanetWidths[r.Rank];
 
         /// <summary>Insertion sort: six rings, nearly always in order already, and equal loops never swap.</summary>
         void SortBySpeed()
@@ -221,13 +228,25 @@ namespace Enso.UnityApp
             radius = 0; color = default;
             if (t >= 1f || r.Muted) return false;
             float ease = 1f - (1f - t) * (1f - t);
-            radius = PlanetSize(r) * (r.BurstPlayed ? Mathf.Lerp(1f, 4.5f, ease) : Mathf.Lerp(0.9f, 1.6f, ease));
+            float size = PlanetSize(r);
+            radius = r.BurstPlayed ? Mathf.Lerp(size, Mathf.Min(size * 4.5f, LargestRipple), ease) : size * Mathf.Lerp(0.9f, 1.6f, ease);
             color = r.BurstPlayed ? r.Color : new Color(0.56f, 0.57f, 0.56f);
             color.a = (r.BurstPlayed ? 0.8f : 0.45f) * (1f - t) * r.Shown;
             return true;
         }
 
-        /// <summary>Writes every planet, tail and fragment into the array and returns how many there are.</summary>
+        /// <summary>Where the remains of the latest planet have drifted to: carried on by its motion.</summary>
+        public static Vector3 BurstCenter(OrbitRing r) =>
+            PointAt(StartAngle + (float)(r.Voice.Orbit.Travel - r.BurstTravel) * r.StepDegrees, r.Radius);
+
+        /// <summary>How far gone the remains are: 0 = just broken, 1 or more = nothing left. Always over before the next planet arrives.</summary>
+        public static float BurstProgress(OrbitRing r) =>
+            r.BurstAge / Mathf.Min(r.BurstPlayed ? ShatterSeconds : CrumbleSeconds, Mathf.Max(1.5f, r.Voice.Cycle) * 0.9f);
+
+        /// <summary>Planet k is in pieces, or hasn't returned yet.</summary>
+        public static bool Broken(OrbitRing r, int k) => r.PastDegrees(k) < ReturnAngle && !r.Voice.Orbit.Orbs[k].Whole;
+
+        /// <summary>Writes every planet, tail and spark into the array and returns how many there are.</summary>
         public int Fill(ParticleSystem.Particle[] dots)
         {
             int n = 0;
@@ -245,9 +264,8 @@ namespace Enso.UnityApp
                     float past = r.PastDegrees(k);
                     float size = normal * Mathf.Lerp(1f, GrowTo, v.Grow) * (1f + 0.15f * v.Lit);
                     float bright = Mathf.Max(r.Pulse * 0.25f, 0.6f * v.Grow, 0.5f * v.Lit);
-                    if (past < ReturnAngle && !orbit.Orbs[k].Whole) bright = Mathf.Lerp(1f, bright, v.Alpha); // whitens as it breaks up
-                    v.Size = size;
-                    v.Bright = bright;
+                    if (Broken(r, k)) bright = Mathf.Lerp(1f, bright, v.Alpha); // a flash inside the pieces
+                    else { v.Size = size; v.Bright = bright; }
                     var c = Color.Lerp(r.Color, Color.white, bright);
                     for (int j = TailDots; j >= 1 && v.Tail > 0f; j--)
                     {
@@ -259,16 +277,14 @@ namespace Enso.UnityApp
                     OrbShadows.Add(PointAt(StartAngle + past, radius), size, alpha);
                 }
 
-                // Fragments: carried on by the planet's motion, spreading, whitening and fading away.
-                float loop = Mathf.Max(1.5f, r.Voice.Cycle);
-                float f = r.BurstAge / Mathf.Min(BurstSeconds, loop * 0.9f);
-                if (f >= 1f) continue;
-                float outward = (1f - (1f - f) * (1f - f)) * normal * (r.BurstPlayed ? 3.2f : 1.3f);
-                var center = PointAt(StartAngle + (float)(orbit.Travel - r.BurstTravel) * r.StepDegrees, radius);
-                var white = Color.Lerp(r.Color, Color.white, 0.6f + 0.4f * Mathf.Clamp01(f * 2f));
-                float fade = (1f - f) * (r.BurstPlayed ? 1f : 0.5f) * r.Shown;
-                for (int i = 0; i < Shards; i++)
-                    Put(dots, n++, center + r.ShardDirs[i] * (outward + normal * 0.5f), normal * (0.6f - 0.35f * f) * (0.6f + 0.4f * (i % 3) * 0.5f), white, fade);
+                // Sparks: thrown out among the pieces, cooling as they go.
+                float f = BurstProgress(r);
+                if (f >= 1f || !r.BurstPlayed) continue;
+                float outward = (1f - (1f - f) * (1f - f)) * normal * 3.2f;
+                var center = BurstCenter(r);
+                var hot = Color.Lerp(new Color(1f, 0.85f, 0.5f), new Color(0.9f, 0.2f, 0.05f), f);
+                for (int i = 0; i < Sparks; i++)
+                    Put(dots, n++, center + r.SparkDirs[i] * (outward + normal * 0.5f), normal * 0.13f * (1f - 0.5f * f) * (0.6f + 0.2f * (i % 3)), hot, (1f - f) * r.Shown);
             }
             return n;
         }
@@ -300,6 +316,8 @@ namespace Enso.UnityApp
         TempoOrb[] orbs;
         MeshRenderer[] balls; // one for each of the orbs, or empty if the surface's shader is missing
         Material[] ballMats;
+        PlanetShatter[] shatters; // one for each ring, or empty likewise
+        int[] shownRolls;
         readonly List<OrbitBelt> belts = new List<OrbitBelt>(); // made when first needed
         Mesh beltMesh;
         readonly List<Object> owned = new List<Object>();
@@ -338,6 +356,8 @@ namespace Enso.UnityApp
             for (int i = 0; i < orbs.Length; i++)
                 orbs[i] = TempoOrb.Create(transform, model.Rings[i / OrbitModel.MaxPlanets], i % OrbitModel.MaxPlanets);
             BuildBalls();
+            shatters = PlanetShatter.CreateAll(transform, model.Rings.Count);
+            shownRolls = new int[model.Rings.Count];
             beltMesh = OrbitBelt.BuildMesh();
             owned.Add(beltMesh);
 
@@ -367,6 +387,7 @@ namespace Enso.UnityApp
         void OnDestroy()
         {
             if (conductor != null) conductor.Prob.NotePlayed -= OnNote;
+            foreach (var s in shatters) s.Dispose();
             foreach (var o in owned) Destroy(o);
         }
 
@@ -404,6 +425,7 @@ namespace Enso.UnityApp
                 if (toRipple.sqrMagnitude > 1e-4f) ripples[i].rotation = Quaternion.LookRotation(toRipple);
                 Ui3D.SetColor(rippleMats[i], rippleColor);
             }
+            ShowShatters(); // before Fill, while each planet's last size is still that of the moment it broke
             dots.SetParticles(buffer, model.Fill(buffer));
             ShowBalls();
         }
@@ -422,12 +444,34 @@ namespace Enso.UnityApp
                 if (go.TryGetComponent(out Collider solid)) Destroy(solid);
                 go.transform.SetParent(orbs[i].transform, false);
                 ballMats[i] = new Material(shader);
-                ballMats[i].SetFloat("_Seed", i);
+                ballMats[i].SetFloat("_Seed", i); // PlanetShatter is given the same number
                 owned.Add(ballMats[i]);
                 balls[i] = go.GetComponent<MeshRenderer>();
                 balls[i].sharedMaterial = ballMats[i];
                 balls[i].sortingOrder = 1; // over the ring, and before the glow
                 balls[i].enabled = false;
+            }
+        }
+
+        static Quaternion Turned(in OrbView v) => Quaternion.Euler(0, v.Spin, 12f);
+
+        void ShowShatters()
+        {
+            for (int i = 0; i < shatters.Length; i++)
+            {
+                var r = model.Rings[i];
+                var orbit = r.Voice.Orbit;
+                if (shownRolls[i] != r.LastRolls)
+                {
+                    shownRolls[i] = r.LastRolls;
+                    int k = orbit.LastArrived;
+                    // One you carry over the line by hand stays in one piece, and so has no pieces to show.
+                    if (orbit.Orbs[k].Whole || r.Muted) shatters[i].Hide();
+                    else shatters[i].Break(i * OrbitModel.MaxPlanets + k, r.Color, r.Views[k].Bright, r.Views[k].Size, Turned(r.Views[k]), r.BurstPlayed);
+                }
+                float age = OrbitModel.BurstProgress(r);
+                if (age >= 1f || r.Muted) shatters[i].Hide();
+                else shatters[i].Show(OrbitModel.BurstCenter(r), age, r.BurstAge, r.Shown);
             }
         }
 
@@ -440,11 +484,11 @@ namespace Enso.UnityApp
                 var v = r.Views[o.Index];
                 var c = r.Color;
                 c.a = v.Alpha * r.Shown;
-                bool on = o.Index < r.Voice.Orbit.Count && !r.Muted && c.a > 0.01f;
+                bool on = o.Index < r.Voice.Orbit.Count && !r.Muted && c.a > 0.01f && !OrbitModel.Broken(r, o.Index);
                 if (balls[i].enabled != on) balls[i].enabled = on;
                 if (!on) continue;
                 balls[i].transform.localScale = Vector3.one * v.Size;
-                balls[i].transform.localRotation = Quaternion.Euler(0, v.Spin, 12f);
+                balls[i].transform.localRotation = Turned(v);
                 ballMats[i].SetColor("_Color", c);
                 ballMats[i].SetFloat("_Bright", v.Bright);
             }

@@ -60,15 +60,9 @@ Shader "Enso/Orb"
             float4 frag(v2f i) : SV_Target
             {
                 float facing = saturate(dot(normalize(i.normal), normalize(i.view)));
-                // The color wheel is meant for colors as they look on screen, not for amounts of light.
-                float3 color = _Color.rgb;
-                #ifndef UNITY_COLORSPACE_GAMMA
-                color = LinearToGammaSpace(color);
-                #endif
-                color = OrbSurface(normalize(i.local), facing, color, _Bright, _Seed, _Time.y);
-                #ifndef UNITY_COLORSPACE_GAMMA
-                color = GammaToLinearSpace(color);
-                #endif
+                float fromSeam;
+                float3 color = OrbCells(normalize(i.local), ToScreen(_Color.rgb), _Seed, _Time.y, fromSeam);
+                color = FromScreen(OrbShade(color, facing, _Bright));
                 return float4(color, _Color.a);
             }
             ENDCG

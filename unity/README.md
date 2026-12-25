@@ -27,9 +27,10 @@ are gone; each track keeps its own sound settings.
 - **Orbits around you**, at waist height: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the white start line (to the right of the control panel) once per
-  loop. It grows and brightens on the way there, then breaks up. A wide colored
-  ripple means the instrument plays; a small gray one means it rests until the
-  next planet arrives. Rings swap places when a track has different loop times.
+  loop. It grows and brightens on the way there, then shatters along the seams of its surface.
+  If the instrument plays, the pieces fly out, twirl and burn away inside a wide colored ripple. If it
+  rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
+  small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
 - **Holding the tempo**: squeeze the grip lightly on a planet to stop it, from any distance or by
   reaching into it. The controller rumbles. Move along the ring to drag it forward or back, or steer it
   with the **thumbstick**: push the way the ring runs, as you see it, and curve the push as the planet goes round.
@@ -173,8 +174,9 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `PlanetShatter`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
+| `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
