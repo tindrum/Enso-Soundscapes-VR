@@ -48,6 +48,8 @@ the mouse and keyboard.
   - If your hand strays too far above or below the ring, the planet slips free.
   - Squeeze and release the grip quickly to show or hide a planet's belt, or squeeze hard after holding
     lightly for a moment. One you show stays after you let go.
+    It dents where a planet on another ring comes close, goes out in lightning when its planet shatters, and
+    grows back from the middle once the planet returns.
   - The new spacing stays until you choose **Re-space** under that instrument's orb, **Reset layout**, or
     quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
@@ -275,6 +277,7 @@ is selected. Headphones give the strongest effect.
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha. |
 | `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `BuriedMarker`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
+| `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples and the moon base. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |

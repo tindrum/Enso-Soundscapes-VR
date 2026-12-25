@@ -30,6 +30,17 @@ work controls and play notes, and the grip to hold and move things.
 You can also reach into a tempo orb and hold it directly, without the ray. It slips
 free if your hand strays too far above or below its ring.
 
+## What you feel
+
+| When | Rumble |
+|---|---|
+| Holding a tempo orb | Steady; stronger while its belt shows, strongest just before it slips free |
+| Showing or hiding a belt | One short knock |
+| Touching a belt with an empty hand | Faint, uneven crackle |
+| Touching a tempo orb with an empty hand | Strong throb |
+
+Touching means the controller itself, not its ray.
+
 ## Notes on the halo
 
 The halo around a sound orb is a clock face laid out as the circle of fifths:

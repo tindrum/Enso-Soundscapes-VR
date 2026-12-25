@@ -14,6 +14,7 @@ namespace Enso.UnityApp
     {
         // Rumble strength, 0 to 1.
         const float HoldRumble = 0.25f, BeltRumble = 0.55f, SlipRumble = 0.8f, SwitchRumble = 1f, SwitchSeconds = 0.12f;
+        const float BeltCrackle = 0.18f, PlanetThrob = 0.75f, ThrobsPerSecond = 5f, TouchMargin = 0.02f;
         const float StickDeadzone = 0.15f;
         const float TouchDistance = 0.4f; // picked up closer than this, it follows your hand instead of the ray
 
@@ -22,8 +23,9 @@ namespace Enso.UnityApp
         public bool Hovered { get; private set; }
         /// <summary>How far the hand is above or below the ring: 0 to 1, where it slips.</summary>
         public float Strain { get; private set; }
-        /// <summary>How far above or below the ring the hand may go, in meters.</summary>
-        public float GripHeight { get; private set; }
+
+        /// <summary>The belt around it, while there is one to see.</summary>
+        public OrbitBelt Belt;
 
         Transform center;
         SphereCollider ball;
@@ -105,9 +107,9 @@ namespace Enso.UnityApp
             Vector3 now = Reach(p);
             // While the stick steers, the hand is free to rise and fall.
             if (Steer(p.Stick)) startHeight = now.y;
-            // Both the belt and this limit grow with distance, because a small turn of the wrist moves a far orb a lot.
-            GripHeight = Mathf.Max(OrbitModel.PlanetSize(Ring) * 1.6f, 0.09f * Vector3.Distance(center.InverseTransformPoint(p.Origin), now));
-            Strain = Mathf.Abs(now.y - startHeight) / GripHeight;
+            // How far the hand may stray grows with distance, because a small turn of the wrist moves a far orb a lot.
+            float allowed = Mathf.Max(OrbitModel.PlanetSize(Ring) * 1.6f, 0.09f * Vector3.Distance(center.InverseTransformPoint(p.Origin), now));
+            Strain = Mathf.Abs(now.y - startHeight) / allowed;
             if (Strain >= 1f) { LetGo(); return; }
 
             float moved = Mathf.DeltaAngle(OrbitModel.AngleOf(hold), OrbitModel.AngleOf(now));
@@ -139,85 +141,22 @@ namespace Enso.UnityApp
             p.Rumble = SwitchRumble; // a quick squeeze is already over, so Drag won't come to do this
         }
 
+        /// <summary>
+        /// What an empty hand here feels: a faint, uneven crackle inside the belt, and a strong throb on the
+        /// planet itself. Neither is like the steady rumble of holding one. 0 = nothing.
+        /// </summary>
+        public float Feel(Vector3 hand)
+        {
+            if (!ball.enabled) return 0;
+            var v = Ring.Views[Index];
+            Vector3 from = center.InverseTransformPoint(hand) - transform.localPosition;
+            float far = from.magnitude;
+            if (far < v.Size * 0.5f + TouchMargin) return Time.unscaledTime * ThrobsPerSecond % 1f < 0.5f ? PlanetThrob : PlanetThrob * 0.3f;
+            return Belt != null && Belt.Contains(from) ? Random.Range(0.3f, 1f) * BeltCrackle : 0;
+        }
+
         public void GripRelease(Pointer p) => Release(p);
 
         public void Release(Pointer p) { if (holder == p) LetGo(); }
-    }
-
-    /// <summary>The belt around a held orb: loops of a magnet's field, thin and slowly turning.</summary>
-    public sealed class OrbitBelt
-    {
-        const int Loops = 14, Segments = 28;
-        const float HeightOfLoop = 0.385f; // how tall a field loop of width 1 is, above the middle
-
-        readonly Transform shape;
-        readonly Material mat;
-
-        public OrbitBelt(Transform shape, Material mat) { this.shape = shape; this.mat = mat; Hide(); }
-
-        public void Hide() { if (shape.gameObject.activeSelf) shape.gameObject.SetActive(false); }
-
-        public void Show(Vector3 at, float width, float height, Color color, float alpha)
-        {
-            if (alpha <= 0.01f) { Hide(); return; }
-            if (!shape.gameObject.activeSelf) shape.gameObject.SetActive(true);
-            shape.localPosition = at;
-            shape.localRotation = Quaternion.Euler(0, Time.time * 12f % 360f, 0);
-            float grow = Mathf.Lerp(0.8f, 1f, alpha); // swells a little as it fades in
-            shape.localScale = new Vector3(width * grow, height / HeightOfLoop * grow, width * grow);
-            color = Color.Lerp(color, Color.white, 0.35f);
-            color.a = alpha;
-            Ui3D.SetColor(mat, color);
-        }
-
-        /// <summary>Two nested sets of field loops, 1 wide from the middle, with a faint skin between the outer ones.</summary>
-        public static Mesh BuildMesh()
-        {
-            var verts = new System.Collections.Generic.List<Vector3>();
-            var colors = new System.Collections.Generic.List<Color>();
-            var tris = new System.Collections.Generic.List<int>();
-
-            // A strip along a field loop, from angle a to b around the middle.
-            void Strip(float a, float b, float inner, float outer, float alpha)
-            {
-                int first = verts.Count;
-                for (int i = 0; i <= Segments; i++)
-                {
-                    float t = Mathf.PI * i / Segments;
-                    // Fades toward the middle, where all the loops meet.
-                    var c = new Color(1, 1, 1, alpha * Mathf.Sin(t));
-                    verts.Add(FieldLoop(t, a, inner)); colors.Add(c);
-                    verts.Add(FieldLoop(t, b, outer)); colors.Add(c);
-                    if (i == Segments) break;
-                    int v = first + i * 2;
-                    tris.AddRange(new[] { v, v + 1, v + 3, v, v + 3, v + 2 });
-                }
-            }
-
-            for (int i = 0; i < Loops; i++)
-            {
-                float a = i * 2 * Mathf.PI / Loops, step = 2 * Mathf.PI / Loops;
-                // Each line is two thin strips at right angles, so that it shows from every side.
-                Strip(a - 0.008f, a + 0.008f, 1f, 1f, 0.6f);
-                Strip(a, a, 0.985f, 1f, 0.6f);
-                float mid = a + step / 2;
-                Strip(mid - 0.008f, mid + 0.008f, 0.66f, 0.66f, 0.35f);
-                Strip(mid, mid, 0.65f, 0.66f, 0.35f);
-                Strip(a, a + step, 1f, 1f, 0.06f);
-            }
-            var m = new Mesh { name = "Orbit Belt" };
-            m.SetVertices(verts);
-            m.SetColors(colors);
-            m.SetTriangles(tris, 0);
-            m.RecalculateBounds();
-            return m;
-        }
-
-        /// <summary>A point on a magnet's field line: t runs from the top (0) round to the bottom (pi).</summary>
-        static Vector3 FieldLoop(float t, float around, float width)
-        {
-            float s = Mathf.Sin(t), r = width * s * s;
-            return new Vector3(Mathf.Sin(around) * r * s, r * Mathf.Cos(t), Mathf.Cos(around) * r * s);
-        }
     }
 }
