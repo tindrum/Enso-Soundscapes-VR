@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
-// tracks, auto-cycling, your own key and mode, how the thumbstick moves you, and
-// whether you see the moon or your real room. Grip it to move it.
+// tracks, auto-cycling, your own key and mode, how the thumbstick moves you, whether
+// you see the moon or your real room, and how high the planets orbit. Grip it to move it.
 using System;
 using UnityEngine;
 
@@ -9,11 +9,11 @@ namespace Enso.UnityApp
     public sealed class ControlPanel : MonoBehaviour
     {
         Conductor conductor;
-        TextMesh status, gripText, keyText, modeText, trackInfo;
+        TextMesh status, gripText, keyText, modeText, trackInfo, heightText;
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
 
-        const float W = 0.84f, H = 0.86f;
+        const float W = 0.84f, H = 0.93f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -99,6 +99,14 @@ namespace Enso.UnityApp
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
                 () => "Real room", () => room.Set(true), () => room.On, 0.024f);
 
+            // How high the planets orbit
+            y -= 0.07f;
+            Ui3D.Text(t, "Orbit height", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Slider(t, 0.36f, new Vector3(0.03f, y, 0),
+                () => Mathf.InverseLerp(OrbitArray.LowestHeight, OrbitArray.HighestHeight, OrbitArray.Height),
+                at => OrbitArray.SetHeight(Mathf.Lerp(OrbitArray.LowestHeight, OrbitArray.HighestHeight, at)));
+            heightText = Ui3D.Text(t, "", 0.024f, Ui3D.TextColor, new Vector3(0.31f, y, -0.004f));
+
             // For working out what a headset's controllers report.
             gripText = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.09f, -0.004f));
             status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
@@ -126,6 +134,8 @@ namespace Enso.UnityApp
             modeText.text = mode >= 0 ? Theory.ModeNames[mode] : conductor.CurrentScale.ModeName;
             var sc = conductor.CurrentScale;
             trackInfo.text = sc.KeyLabel + " · " + Theory.KeySignatureLabel(sc.KeySigFifths);
+
+            heightText.text = OrbitArray.Height.ToString("0.0") + " m";
 
             string s;
             string roomProblem = EnsoRig.Instance.PassThrough.Problem;

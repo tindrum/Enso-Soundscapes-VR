@@ -42,7 +42,7 @@ namespace Enso.UnityApp
         public static void Add(Vector3 onRing, float size, float alpha)
         {
             if (!MoonGround.Shown || count == MaxOrbs) return;
-            orbs[count] = new Vector4(onRing.x, onRing.y + OrbitArray.WaistHeight, onRing.z, size / 2);
+            orbs[count] = new Vector4(onRing.x, onRing.y + OrbitArray.Height, onRing.z, size / 2);
             solid[count++] = alpha;
         }
 
@@ -53,11 +53,11 @@ namespace Enso.UnityApp
             // Across and up in the picture. Both are at right angles to the light.
             var across = new Vector3(Mathf.Cos(b), 0, -Mathf.Sin(b));
             var up = new Vector3(-Mathf.Sin(b) * Mathf.Sin(h), Mathf.Cos(h), -Mathf.Cos(b) * Mathf.Sin(h));
-            float halfHeight = OrbitModel.OuterRadius * Mathf.Sin(h) + LargestOrb, middle = OrbitArray.WaistHeight * Mathf.Cos(h);
+            float halfHeight = OrbitModel.OuterRadius * Mathf.Sin(h) + LargestOrb, middle = OrbitArray.Height * Mathf.Cos(h);
             float perX = 0.5f / HalfWidth, perY = 0.5f / halfHeight; // picture widths and heights per meter
             Shader.SetGlobalVector("_OrbShadowAcross", new Vector4(across.x * perX, 0, across.z * perX, 0.5f));
             Shader.SetGlobalVector("_OrbShadowUp", new Vector4(up.x * perY, up.y * perY, up.z * perY, 0.5f - middle * perY));
-            Shader.SetGlobalFloat("_OrbShadowBelow", OrbitArray.WaistHeight);
+            Shader.SetGlobalFloat("_OrbShadowBelow", OrbitArray.Height);
 
             if (count == 0 && blank) return;
             System.Array.Clear(pixels, 0, pixels.Length);

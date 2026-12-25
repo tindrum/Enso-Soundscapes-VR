@@ -132,10 +132,16 @@ namespace Enso.UnityApp
 
         public void Switch(Pointer p)
         {
-            ref var v = ref Ring.Views[Index];
-            v.BeltSwitch = !(v.BeltSwitch ?? v.Belt > 0.3f);
+            SwitchBelt();
             switchedAt = Time.unscaledTime;
             p.Rumble = SwitchRumble; // for when nothing holds the orb, and GripMove doesn't come
+        }
+
+        /// <summary>Turns its belt on or off. One that is off still shows by itself near other planets.</summary>
+        public void SwitchBelt()
+        {
+            ref var v = ref Ring.Views[Index];
+            v.BeltOn = !v.BeltOn;
         }
 
         /// <summary>
