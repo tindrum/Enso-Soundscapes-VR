@@ -38,7 +38,6 @@ the mouse and keyboard.
     stick in to turn it back to you.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
-  - On each orb's card: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the white start line (to the right of the control panel) once per
