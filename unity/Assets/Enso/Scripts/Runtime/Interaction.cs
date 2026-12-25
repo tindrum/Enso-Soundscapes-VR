@@ -21,7 +21,10 @@ namespace Enso.UnityApp
     public sealed class Pointer
     {
         public Vector3 Origin, Direction = Vector3.forward;
-        public float StickY;          // thumbstick forward/back, -1..1 (forward = +1)
+        public Vector2 Stick;         // thumbstick, -1..1 (right and forward = +1)
+        public bool Tracked;          // the controller's position is known
+        public bool StickFree;        // the stick has been let go since the trigger was last held, so it may move you
+        public bool Aiming;           // showing a warp arc instead of the ray
         public float WheelDelta;      // mouse wheel in the desktop preview
         public bool Pressed;
         public IPointerTarget Hovered, Active;
@@ -97,8 +100,8 @@ namespace Enso.UnityApp
             var col = (Active != null || target != null) ? new Color(0.655f, 0.78f, 0.98f, 0.9f) : new Color(1, 1, 1, 0.35f);
             line.startColor = col; line.endColor = col;
             cursor.position = end - Direction * 0.004f;
-            cursor.gameObject.SetActive(ShowRay && HasHit);
-            line.enabled = ShowRay;
+            cursor.gameObject.SetActive(ShowRay && HasHit && !Aiming);
+            line.enabled = ShowRay && !Aiming;
         }
     }
 
@@ -195,7 +198,7 @@ namespace Enso.UnityApp
 
         public void Drag(Pointer p)
         {
-            if (Mathf.Abs(p.StickY) > Deadzone) { dist += p.StickY * StickSpeed * Time.unscaledDeltaTime; maxMove = float.MaxValue; }
+            if (Mathf.Abs(p.Stick.y) > Deadzone) { dist += p.Stick.y * StickSpeed * Time.unscaledDeltaTime; maxMove = float.MaxValue; }
             if (p.WheelDelta != 0) { dist += p.WheelDelta; maxMove = float.MaxValue; }
             dist = Mathf.Clamp(dist, 0.3f, 8f);
             Vector3 target = p.Origin + p.Direction * dist;

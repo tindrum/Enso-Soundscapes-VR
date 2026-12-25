@@ -1,5 +1,5 @@
 // Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
-// tracks, auto-cycling, and your own key and mode. Grab the header to move it.
+// tracks, auto-cycling, your own key and mode, and how the thumbstick moves you. Grab the header to move it.
 using System;
 using UnityEngine;
 
@@ -12,7 +12,7 @@ namespace Enso.UnityApp
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
 
-        const float W = 0.84f, H = 0.62f;
+        const float W = 0.84f, H = 0.69f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -79,6 +79,15 @@ namespace Enso.UnityApp
             Ui3D.Button(t, new Vector2(0.06f, 0.055f), new Vector3(0.14f, y, 0), () => "<", () => StepMode(-1), null, 0.03f);
             modeText = Ui3D.Text(t, "", 0.02f, Ui3D.TextColor, new Vector3(0.265f, y, -0.004f));
             Ui3D.Button(t, new Vector2(0.06f, 0.055f), new Vector3(0.39f, y, 0), () => ">", () => StepMode(1), null, 0.03f);
+
+            // How the thumbstick moves you
+            y -= 0.07f;
+            var move = EnsoRig.Instance.Locomotion;
+            Ui3D.Text(t, "Thumbstick", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(-0.03f, y, 0),
+                () => "Warp", () => move.PushToMove = false, () => !move.PushToMove, 0.024f);
+            Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
+                () => "Push to move", () => move.PushToMove = true, () => move.PushToMove, 0.024f);
 
             status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
         }

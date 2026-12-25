@@ -2,7 +2,8 @@
 // controller rays through Unity's built-in XR input (works with OpenXR on the
 // Steam Frame, standalone or over SteamVR), plus a mouse preview in the Editor
 // when no headset is running: left-click to use things, right-drag to look,
-// mouse wheel while dragging to push/pull, WASD to walk.
+// mouse wheel while dragging to push/pull, WASD to walk, and Space in place of
+// pushing the thumbstick forward.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
@@ -21,6 +22,7 @@ namespace Enso.UnityApp
         public Camera Cam { get; private set; }
         public Transform Head => Cam.transform;
         public bool XrActive { get; private set; }
+        public Locomotion Locomotion { get; private set; }
 
         Transform origin;
         Pointer left, right, mouse;
@@ -59,6 +61,7 @@ namespace Enso.UnityApp
             left = new Pointer("Left", origin);
             right = new Pointer("Right", origin);
             mouse = new Pointer("Mouse", origin) { ShowRay = false };
+            Locomotion = new Locomotion(origin, Head);
             Application.onBeforeRender += UpdateHeadPose;
         }
 
@@ -135,17 +138,20 @@ namespace Enso.UnityApp
             {
                 p.SetVisible(false);
                 p.ShowRay = false;
+                p.Tracked = false;
+                p.Stick = Vector2.zero;
                 if (p.Active != null) { p.Pressed = false; p.Update(); }
                 return;
             }
             p.ShowRay = true;
+            p.Tracked = true;
             p.Origin = origin.TransformPoint(pos);
             p.Direction = origin.rotation * (rot * Vector3.forward);
             bool trig = false;
             if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool tb)) trig = tb;
             if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
             p.Pressed = trig;
-            p.StickY = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick.y : 0f;
+            p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
             p.Update();
         }
 
@@ -158,6 +164,10 @@ namespace Enso.UnityApp
                 EnsureFloorOrigin();
                 UpdateHeadPose();
                 mouse.SetVisible(false);
+                mouse.Tracked = false;
+                Locomotion.Tick(mouse, 0);
+                Locomotion.Tick(left, Time.unscaledDeltaTime);
+                Locomotion.Tick(right, Time.unscaledDeltaTime);
                 UpdateController(left, XRNode.LeftHand);
                 UpdateController(right, XRNode.RightHand);
             }
@@ -165,6 +175,9 @@ namespace Enso.UnityApp
             {
                 left.SetVisible(false); left.ShowRay = false;
                 right.SetVisible(false); right.ShowRay = false;
+                left.Tracked = right.Tracked = false;
+                Locomotion.Tick(left, 0);
+                Locomotion.Tick(right, 0);
                 UpdateDesktop();
             }
         }
@@ -192,10 +205,13 @@ namespace Enso.UnityApp
                 Cam.transform.localPosition += flat * 1.5f * Time.deltaTime;
             }
 
+            Locomotion.Tick(mouse, Time.unscaledDeltaTime);
             var ray = Cam.ScreenPointToRay(mp);
             mouse.Origin = ray.origin;
             mouse.Direction = ray.direction;
+            mouse.Tracked = true;
             mouse.Pressed = DesktopInput.LeftHeld;
+            mouse.Stick = DesktopInput.Key(' ') ? Vector2.up : Vector2.zero;
             mouse.WheelDelta = DesktopInput.Wheel * 0.25f;
             mouse.Update();
         }
@@ -220,6 +236,7 @@ namespace Enso.UnityApp
                 case 'A': return kb.aKey.isPressed;
                 case 'S': return kb.sKey.isPressed;
                 case 'D': return kb.dKey.isPressed;
+                case ' ': return kb.spaceKey.isPressed;
                 default: return false;
             }
         }
@@ -237,6 +254,7 @@ namespace Enso.UnityApp
                 case 'A': return Input.GetKey(KeyCode.A);
                 case 'S': return Input.GetKey(KeyCode.S);
                 case 'D': return Input.GetKey(KeyCode.D);
+                case ' ': return Input.GetKey(KeyCode.Space);
                 default: return false;
             }
         }
