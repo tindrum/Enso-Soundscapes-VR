@@ -1,5 +1,5 @@
 // Enso Soundscapes (Unity port) — the belt around a planet: field lines that dent
-// where another planet comes too close, and turn to lightning when they come and go.
+// where another planet comes too close, drift apart when it explodes, and return in lightning.
 Shader "Enso/Belt"
 {
     Properties
@@ -9,6 +9,7 @@ Shader "Enso/Belt"
         _Show ("How much is left, 0 to 1", Range(0, 1)) = 1
         _Reach ("How far it has grown from the middle, 0 to 1", Range(0, 1)) = 1
         _Zap ("Lightning, 0 to 1", Range(0, 1)) = 0
+        _Release ("Drifted apart, 0 to 1", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -26,7 +27,7 @@ Shader "Enso/Belt"
 
             float4 _Color;
             float4 _Press[4];
-            float _Spin, _Show, _Reach, _Zap;
+            float _Spin, _Show, _Reach, _Zap, _Release, _Clock;
 
             struct appdata
             {
@@ -52,6 +53,7 @@ Shader "Enso/Belt"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float dent;
                 float3 at = BeltPlace(v.vertex.xyz, v.strand.x, v.strand.y, _Spin, _Press, _Zap, Tick(), dent);
+                at = BeltDrift(at, v.strand.x, v.strand.y, _Release, _Clock);
                 o.pos = UnityObjectToClipPos(float4(at, 1));
                 o.strand = float4(v.strand.xyz, dent);
                 return o;
@@ -59,7 +61,8 @@ Shader "Enso/Belt"
 
             float4 frag(v2f i) : SV_Target
             {
-                return BeltColor(_Color, i.strand.z, i.strand.x, i.strand.y, i.strand.w, _Show, _Reach, _Zap, Tick());
+                float4 c = BeltColor(_Color, i.strand.z, i.strand.x, i.strand.y, i.strand.w, _Show, _Reach, _Zap, Tick());
+                return BeltFade(c, i.strand.x, i.strand.y, _Release, _Clock);
             }
             ENDCG
         }

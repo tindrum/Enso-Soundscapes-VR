@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — the belt around a tempo orb: loops of a magnet's
 // field, like the Van Allen belts, thin and slowly turning. Other planets that come
-// close dent it. It goes out in lightning when its planet explodes, and grows back
-// from the middle afterward. EnsoBelt.shader bends and lights it.
+// close dent it. It drifts apart when its planet explodes, and grows back from the
+// middle in lightning afterward. EnsoBelt.shader bends and lights it.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -48,13 +48,15 @@ namespace Enso.UnityApp
         {
             if (!shape.gameObject.activeSelf) shape.gameObject.SetActive(true);
             shape.localScale = Vector3.one * width;
-            solid = v.Belt > 0.3f;
+            solid = v.Belt > 0.3f && v.BeltRelease <= 0f;
             color = Color.Lerp(color, Color.white, 0.35f);
             color.a = ringShown;
             mat.SetColor("_Color", color);
             mat.SetFloat("_Spin", Time.time * 0.2f % (2 * Mathf.PI));
-            mat.SetFloat("_Show", v.BeltRegrows ? Mathf.Clamp01(v.Belt * 5f) : v.Belt);
-            mat.SetFloat("_Reach", v.BeltRegrows ? Mathf.SmoothStep(0f, 1f, v.Belt) : 1f);
+            mat.SetFloat("_Show", v.Belt);
+            mat.SetFloat("_Reach", Mathf.SmoothStep(0f, 1f, v.BeltReach));
+            mat.SetFloat("_Release", v.BeltRelease);
+            mat.SetFloat("_Clock", Time.time);
             mat.SetFloat("_Zap", v.BeltZap);
             mat.SetVectorArray("_Press", presses);
         }
@@ -122,7 +124,7 @@ namespace Enso.UnityApp
             m.SetVertices(verts);
             m.SetUVs(0, strands);
             m.SetTriangles(tris, 0);
-            m.bounds = new Bounds(Vector3.zero, Vector3.one * 2.2f); // with room for lightning
+            m.bounds = new Bounds(Vector3.zero, Vector3.one * 3.2f); // with room to drift apart
             return m;
         }
 

@@ -23,7 +23,11 @@ controls. Each has one job:
 | Tempo orb | – | Hold it and drag it along its ring | Show or hide its belt |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
-The bumper also works on an orb while you grip it.
+The bumper also works on an orb while you grip it. A belt that is switched off still shows
+by itself when its tempo orb comes near one on another ring.
+
+**Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
+**Reset layout** puts them back at 2.2 m.
 
 **If your headset doesn't report bumpers,** the **A** or **X** button does the same
 job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.

@@ -56,3 +56,24 @@ float4 BeltColor(float4 color, float strength, float along, float belt, float de
     float glow = saturate(max(max(zap * spark, tip), dent * 1.2));
     return float4(lerp(color.rgb, float3(0.85, 0.94, 1), glow * 0.8), saturate(alpha * (1 + tip + dent)) * color.a);
 }
+
+// With its planet gone, nothing holds the belt together: it swells and sways slowly, like smoke.
+float3 BeltDrift(float3 p, float along, float belt, float release, float clock)
+{
+    float eased = release * (2 - release);
+    float a = along * 6.283 + belt * 0.9;
+    float3 sway = float3(sin(a + clock * 1.1), sin(a * 1.3 + clock * 0.9 + 2), sin(a * 0.8 - clock + 4));
+    return p * (1 + 0.35 * eased) + sway * 0.07 * eased * sin(along * 3.14159);
+}
+
+// And it dissolves from the middle outward, with a soft shimmer.
+float4 BeltFade(float4 color, float along, float belt, float release, float clock)
+{
+    if (release <= 0) return color;
+    float out01 = sin(along * 3.14159);
+    float uneven = 0.12 * sin(along * 17 + belt * 5 + clock * 0.8);
+    float left = smoothstep(-0.35, 0, out01 * out01 + uneven + 0.2 - release * 1.7);
+    float shimmer = 1 + 0.5 * saturate(release * 4) * sin(along * 31 - clock * 2.5 + belt * 11);
+    color.a = saturate(color.a * left * shimmer * (1 - release * release));
+    return color;
+}

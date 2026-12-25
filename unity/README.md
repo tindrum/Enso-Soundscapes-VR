@@ -29,13 +29,15 @@ the mouse and keyboard.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
   - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
-- **Orbits around you**, at waist height: each instrument has a ring in its color,
+- **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the white start line (to the right of the control panel) once per
   loop. It grows and brightens on the way there, then shatters along the seams of its surface.
   If the instrument plays, the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
+  - The rings start 2.2 m above the floor, to pass over your head but within reach of an outstretched arm.
+    **Orbit height** on the control panel moves them all, from 0.1 to 5 m, and the height is kept for next time.
 - **Holding the tempo**: squeeze the grip on a planet to stop it, from any distance or by
   reaching into it. The controller rumbles. Move along the ring to drag it forward or back, or steer it
   with the **thumbstick**: push the way the ring runs, as you see it, and curve the push as the planet goes round.
@@ -45,15 +47,17 @@ the mouse and keyboard.
     fades in around the one you hold.
   - If your hand strays too far above or below the ring, the planet slips free.
   - Press the bumper on a planet to show or hide its belt. One you show stays after you let go.
-    It dents where a planet on another ring comes close, goes out in lightning when its planet shatters, and
-    grows back from the middle once the planet returns.
+    It dents where a planet on another ring comes close, drifts apart when its planet shatters, and
+    grows back from the middle, in lightning, once the planet returns.
+  - Belts also fade in by themselves as planets on different rings come near each other. Where two belts
+    overlap, an aurora and charged particles fill the space between the planets.
   - The new spacing stays until you choose **Re-space** under that instrument's orb, **Reset layout**, or
     quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
 - **Moving things**: point at the control panel or an orb's core, squeeze the grip
   and move. The bottom of the control panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
-  puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again.
+  puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again and puts the rings back at their starting height.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
   and a circle appears on the floor where that controller points. Let go to warp
   there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
