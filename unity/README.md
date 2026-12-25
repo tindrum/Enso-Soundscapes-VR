@@ -71,13 +71,14 @@ the mouse and keyboard.
   cut by 60%. Where you can go, it is within about 13 cm of level. The light on it follows
   the real time: it comes from where the minute hand points on a clock lying on the floor, with 12
   straight ahead of where you start. A weaker magenta and a weaker cyan light keep their places
-  a third of a turn to either side. Each shows in the sky as a small sun, half as wide as the real one,
-  with the colored ones much fainter. Sizes, light angles and strengths are at the top of
+  a third of a turn to either side. Each shows in the sky as a small sun: the main one as wide as
+  the real one, the colored ones half as wide and much fainter. Sizes, light angles and strengths are at the top of
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.
   Around the base the craters are filled level and show only as slightly darker patches.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
-  light casts their shadows, and those of the tempo orbs. North on the plan is straight ahead of where
+  light casts their shadows. The tempo orbs' shadows come from a hidden light on the same side, 20 degrees
+  from straight overhead, so that they stay round and near their orbs. North on the plan is straight ahead of where
   you start, marked by Hatch 12. The base is a Blender model; see *Editing Moonbase Alpha* below.
 
 ## Editing Moonbase Alpha

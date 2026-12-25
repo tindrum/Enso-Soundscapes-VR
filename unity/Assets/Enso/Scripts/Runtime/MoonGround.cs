@@ -48,6 +48,9 @@ namespace Enso.UnityApp
 
         // ---- the lights: angles in degrees; bearings clockwise seen from above ----
         const float SunHeight = 10f, MagentaHeight = 60f, CyanHeight = 45f;
+        // The tempo orbs' shadows come from a light nobody sees, on the main light's side but only 20 degrees
+        // from straight overhead. The low main light would throw them meters away, stretched beyond recognition.
+        const float OrbLightHeight = 70f;
         const float MagentaBearing = -120f, CyanBearing = 120f; // from the main light
         static readonly Color SunColor = new Color(1f, 0.95f, 0.82f);
         static readonly Color MagentaColor = new Color(1f, 0.1f, 1f);
@@ -102,7 +105,7 @@ namespace Enso.UnityApp
         {
             float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
             moonBase.Light(hand, SunHeight);
-            OrbShadows.Draw(hand, SunHeight);
+            OrbShadows.Draw(hand, OrbLightHeight);
             SetLight("_MoonSun", hand, SunHeight, SunColor, SunPower);
             SetLight("_MoonMagenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
             SetLight("_MoonCyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);

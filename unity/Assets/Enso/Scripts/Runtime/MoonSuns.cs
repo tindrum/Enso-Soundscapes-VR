@@ -7,7 +7,8 @@ namespace Enso.UnityApp
 {
     public static class MoonSuns
     {
-        const float Width = 0.265f; // how wide each looks, in degrees: half as wide as the real sun and moon
+        // how wide each looks, in degrees; the real sun and moon are about 0.53
+        const float SunWidth = 0.53f, ColoredWidth = 0.265f;
         const float Margin = 0.3f; // empty space around each disc, for the shader to enlarge and soften it
 
         // ---- mostly white, with a cast of the light they give; the last number is how strongly they show ----
@@ -26,7 +27,7 @@ namespace Enso.UnityApp
             var tris = new int[18];
             for (int i = 0; i < 3; i++)
             {
-                float radius = Width / 2 * Mathf.Deg2Rad, half = radius + Margin * Mathf.Deg2Rad;
+                float radius = (i == 0 ? SunWidth : ColoredWidth) / 2 * Mathf.Deg2Rad, half = radius + Margin * Mathf.Deg2Rad;
                 for (int k = 0; k < 4; k++)
                 {
                     int v = i * 4 + k;
