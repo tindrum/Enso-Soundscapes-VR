@@ -41,7 +41,8 @@ The bumper also works on an orb or the control panel while you grip it. A belt t
 by itself while its tempo orb passes one on another of the outer three rings.
 
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
-**Reset layout** puts them back at 2.2 m.
+Until you move it, they start at a height that fits you, about 40 cm above your eyes.
+**Reset layout** measures you again and puts them back there.
 
 **Re-space** on a sound orb's panel is a circuit breaker for that instrument's ring. It is gray
 and does nothing until you change the spacing of the ring's tempo orbs. Then its text turns white and
