@@ -114,7 +114,8 @@ namespace Enso.UnityApp
             srcL.transform.position = transform.position - right * Spread;
             srcR.transform.position = transform.position + right * Spread;
 
-            float target = Mathf.Clamp01(synth.GetLevel(VoiceId) * 5f);
+            // Scaled so an orb glows as strongly at the quiet starting volume as at the track's full level.
+            float target = Mathf.Clamp01(synth.GetLevel(VoiceId) * 5f / EnsoSynth.StartVolume);
             level = target > level ? Mathf.Lerp(level, target, 0.5f) : Mathf.Lerp(level, target, 0.05f);
             pulse = Mathf.MoveTowards(pulse, 0, Time.deltaTime * 1.5f);
             bool muted = IsMuted;

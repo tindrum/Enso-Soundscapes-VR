@@ -16,7 +16,7 @@ are gone; each track keeps its own sound settings.
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
   - Tap an orb to play a note on it. Grab it to move it.
-  - Under each orb: volume slider and Mute.
+  - Under each orb: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits on the floor**: each instrument has a planet in its color. One lap is
   one loop of that instrument. When the planet reaches the start line straight
   ahead of where you began, the app rolls dice: a wide colored ripple means the
