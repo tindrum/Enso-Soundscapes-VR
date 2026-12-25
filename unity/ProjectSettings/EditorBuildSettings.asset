@@ -4,7 +4,10 @@
 EditorBuildSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 2
-  m_Scenes: []
+  m_Scenes:
+  - enabled: 1
+    path: Assets/Enso/Scenes/Enso.unity
+    guid: f6ed0ea1a60409147b88be3b2fdb5a8b
   m_configObjects:
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: 6f04f1f79b68364459e9f879eb538607, type: 2}
     com.unity.xr.openxr.settings4: {fileID: 11400000, guid: ba0367a72142ad74b87c32865f1a32d0, type: 2}
