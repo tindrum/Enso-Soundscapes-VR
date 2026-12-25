@@ -46,7 +46,9 @@ namespace Enso.Audio
         // ---- parameters, written on the main thread ----
         float attack = 2.4f, sustain = 1.8f;
         readonly float[] voiceRelease = { 8.5f, 4.5f, 5.2f, 9.5f, 6.2f, 11f };
-        readonly float[] userVolume = { 1, 1, 1, 1, 1, 1 };
+        /// <summary>Where every instrument's volume starts: 1 = the track's full level, 2 = the top of the slider.</summary>
+        public const float StartVolume = 1f / 3f;
+        readonly float[] userVolume = { StartVolume, StartVolume, StartVolume, StartVolume, StartVolume, StartVolume };
         CircadianDef circ;
         TrackStyle style = EnsoData.Styles["thursday"];
         Func<int, int> diatonicFifth = m => m + 7;
@@ -62,7 +64,7 @@ namespace Enso.Audio
         }
         readonly Voice[] voices = new Voice[6];
         readonly ConcurrentQueue<Action> commands = new ConcurrentQueue<Action>();
-        readonly float[] roomInL = new float[Block], roomInR = new float[Block], shim = new float[Block];
+        readonly float[] roomInL = new float[Block], roomInR = new float[Block], shim = new float[Block], voiceShim = new float[Block];
         readonly float[] roomOutL = new float[Block], roomOutR = new float[Block];
         readonly float[][] ring = new float[ChannelCount][];
         readonly long[] readPos = new long[ChannelCount];
@@ -272,13 +274,17 @@ namespace Enso.Audio
                 var vc = voices[v];
                 Array.Clear(vc.L, 0, Block);
                 Array.Clear(vc.R, 0, Block);
+                Array.Clear(voiceShim, 0, Block);
                 for (int k = vc.Notes.Count - 1; k >= 0; k--)
                 {
                     var n = vc.Notes[k];
-                    n.Render(vc.L, vc.R, shim, Block, rendered);
+                    n.Render(vc.L, vc.R, voiceShim, Block, rendered);
                     if (n.Done) vc.Notes.RemoveAt(k);
                 }
-                float bus = BaseGain[v] * userVolume[v];
+                float vol = userVolume[v];
+                float bus = BaseGain[v] * vol;
+                // The shimmer follows the volume down, but never goes above the track's level.
+                float shimVol = Math.Min(1f, vol);
                 float sum = 0;
                 var ringL = ring[v * 2];
                 var ringR = ring[v * 2 + 1];
@@ -287,6 +293,7 @@ namespace Enso.Audio
                     float l = vc.FiltL.Process(vc.L[i]) * bus;
                     float r = vc.FiltR.Process(vc.R[i]) * bus;
                     roomInL[i] += l; roomInR[i] += r;
+                    shim[i] += voiceShim[i] * shimVol;
                     sum += l * l + r * r;
                     ringL[ringIdx + i] = l * makeup;
                     ringR[ringIdx + i] = r * makeup;
