@@ -130,7 +130,7 @@ namespace Enso.UnityApp
 
         public void GripMove(Pointer p) => Drag(p);
 
-        public void GripFull(Pointer p)
+        public void GripAction(Pointer p)
         {
             if (holder != p) return;
             ref var v = ref Ring.Views[Index];

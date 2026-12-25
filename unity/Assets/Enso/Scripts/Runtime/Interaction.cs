@@ -1,8 +1,8 @@
 // Enso Soundscapes (Unity port) — pointing at things with a controller ray (or
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that the trigger and the grip have separate jobs. The trigger
-// works buttons and sliders and plays notes. The grip has two stages: squeeze it
-// lightly to pick something up and move it, and fully for a second action. While
+// works buttons and sliders and plays notes. The grip picks things up and moves
+// them, and a quick squeeze or a deliberate hard one does a second action. While
 // holding, push the thumbstick forward to send the thing farther away and pull
 // back to bring it closer.
 using System;
@@ -26,7 +26,7 @@ namespace Enso.UnityApp
 
     /// <summary>
     /// Something the grip can hold. Every hold starts with Grip and ends with GripRelease. In between,
-    /// GripMove comes every frame, and GripFull each time the grip is squeezed all the way. While
+    /// GripMove comes every frame, and GripAction at most once: see Pointer.UpdateGrip. While
     /// something is held, that controller's thumbstick belongs to it and doesn't move you.
     /// </summary>
     public interface IGrippable
@@ -34,7 +34,7 @@ namespace Enso.UnityApp
         bool CanGrip(RaycastHit hit);
         void Grip(Pointer p, RaycastHit hit);
         void GripMove(Pointer p);
-        void GripFull(Pointer p);
+        void GripAction(Pointer p);
         void GripRelease(Pointer p);
     }
 
@@ -60,6 +60,15 @@ namespace Enso.UnityApp
         bool wasPressed;
         // Each stage lets go at a looser squeeze than it starts at, so it doesn't flicker in between.
         const float LightOn = 0.25f, LightOff = 0.15f, FullOn = 0.9f, FullOff = 0.7f;
+        // What counts as the second action. In both cases the hand must have stayed where it was.
+        const float QuickSqueeze = 0.35f;  // seconds, squeeze to release
+        const float LightBeforeHard = 0.4f; // seconds of holding lightly before a hard squeeze counts
+        const float SteadyAngle = 3f, SteadyDistance = 0.05f, SteadyStick = 0.25f;
+        float gripStart;
+        bool steady, acted;
+        Vector3 gripOrigin, gripDirection;
+        /// <summary>The hardest that the grip was squeezed in this squeeze, or the last one.</summary>
+        public float GripPeak { get; private set; }
         static readonly Collider[] touching = new Collider[8];
 
         LineRenderer line;
@@ -113,6 +122,38 @@ namespace Enso.UnityApp
             return Grip >= (Stage == GripStage.None ? LightOn : LightOff) ? GripStage.Light : GripStage.None;
         }
 
+        /// <summary>
+        /// Holds on to things, and notices the second action. That can't be a hard squeeze alone: on some
+        /// controllers the grip is only on or off, or jumps to full at once, so every hold would set it
+        /// off. There are two ways to do it. A quick squeeze and release works on any controller. A hard
+        /// squeeze counts only after holding lightly for a moment, which takes a grip that feels the difference.
+        /// </summary>
+        void UpdateGrip(GripStage was)
+        {
+            GripPeak = was == GripStage.None && Stage != GripStage.None ? Grip : Mathf.Max(GripPeak, Stage != GripStage.None ? Grip : 0);
+            if (Held == null) return;
+            float held = Time.unscaledTime - gripStart;
+            steady &= Vector3.Angle(gripDirection, Direction) < SteadyAngle && Vector3.Distance(gripOrigin, Origin) < SteadyDistance
+                && Stick.magnitude < SteadyStick && WheelDelta == 0;
+            bool letGo = Stage == GripStage.None;
+            bool quick = letGo && Tracked && held < QuickSqueeze;
+            bool hard = was == GripStage.Light && Stage == GripStage.Full && held > LightBeforeHard;
+            if (!letGo) Held.GripMove(this);
+            if (steady && !acted && (quick || hard)) { acted = true; Held.GripAction(this); }
+            if (letGo) { Held.GripRelease(this); Held = null; }
+        }
+
+        void StartHold(IGrippable thing, RaycastHit hit)
+        {
+            Held = thing;
+            gripStart = Time.unscaledTime;
+            gripOrigin = Origin;
+            gripDirection = Direction;
+            steady = true;
+            acted = false;
+            thing.Grip(this, hit);
+        }
+
         public void Update(float maxDistance = 25f)
         {
             Rumble = 0;
@@ -124,11 +165,7 @@ namespace Enso.UnityApp
             }
             var was = Stage;
             Stage = NextStage();
-            if (Held != null)
-            {
-                if (Stage != GripStage.None) Held.GripMove(this);
-                else { Held.GripRelease(this); Held = null; }
-            }
+            UpdateGrip(was);
 
             IPointerTarget target = null;
             IGrippable grippable = null;
@@ -141,11 +178,7 @@ namespace Enso.UnityApp
                 if (grippable != null && !grippable.CanGrip(hit)) grippable = null;
             }
             if (was == GripStage.None && Stage != GripStage.None && Held == null && grippable != null)
-            {
-                Held = grippable;
-                Held.Grip(this, hit);
-            }
-            if (was != GripStage.Full && Stage == GripStage.Full) Held?.GripFull(this);
+                StartHold(grippable, hit);
             if (Active == null)
             {
                 if (target != Hovered)
@@ -243,17 +276,18 @@ namespace Enso.UnityApp
     public sealed class Grabbable : MonoBehaviour, IGrippable
     {
         public Action OnMoved;
-        public Action OnFullGrip;
+        public Action OnAction;               // a quick squeeze, or a deliberate hard one
+        public BuriedMarker Marker;           // set if it can be brought back from under the ground
         public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
-        public bool HoldStill;                // stay put until clearly moved, so a full squeeze doesn't nudge it
+        public bool HoldStill;                // stay put until clearly moved, so a quick squeeze doesn't nudge it
         public bool Grabbed => holder != null;
 
         const float StickSpeed = 1.6f, Deadzone = 0.15f, Nearest = 0.3f, Farthest = 8f;
         const float Slack = 0.03f, SlackPerMeter = 0.05f; // what HoldStill allows: about 3 degrees
-        const float FullGripRumble = 0.6f;
+        const float ActionRumble = 0.6f;
         Pointer holder;
         float dist, slack;
-        bool moving;
+        bool moving, raised;
         Vector3 offset, gripPoint;
 
         public bool CanGrip(RaycastHit hit) => holder == null && (Handle == null || Handle(hit));
@@ -263,9 +297,11 @@ namespace Enso.UnityApp
             holder = p;
             dist = hit.distance;
             gripPoint = hit.point;
+            raised = Marker != null && Marker.Owns(hit.collider);
+            if (raised) Marker.Raise();
             offset = transform.position - hit.point;
             slack = Slack + SlackPerMeter * hit.distance;
-            moving = !HoldStill;
+            moving = !HoldStill || raised;
         }
 
         public void GripMove(Pointer p)
@@ -285,11 +321,11 @@ namespace Enso.UnityApp
             EnsoRig.FaceViewer(transform);
         }
 
-        public void GripFull(Pointer p)
+        public void GripAction(Pointer p)
         {
-            if (OnFullGrip == null) return;
-            OnFullGrip();
-            p.Rumble = FullGripRumble;
+            if (OnAction == null || raised) return;
+            OnAction();
+            p.Rumble = ActionRumble;
         }
 
         public void GripRelease(Pointer p)

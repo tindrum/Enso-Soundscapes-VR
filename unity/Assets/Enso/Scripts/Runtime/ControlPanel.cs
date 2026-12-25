@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
 // tracks, auto-cycling, your own key and mode, how the thumbstick moves you, and
-// whether you see the moon or your real room. Grab the header to move it.
+// whether you see the moon or your real room. Grip it to move it.
 using System;
 using UnityEngine;
 
@@ -9,11 +9,11 @@ namespace Enso.UnityApp
     public sealed class ControlPanel : MonoBehaviour
     {
         Conductor conductor;
-        TextMesh status, keyText, modeText, trackInfo;
+        TextMesh status, gripText, keyText, modeText, trackInfo;
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
 
-        const float W = 0.84f, H = 0.76f;
+        const float W = 0.84f, H = 0.81f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -34,6 +34,7 @@ namespace Enso.UnityApp
             Ui3D.Text(t, "Enso Soundscapes", 0.034f, Ui3D.TextColor, new Vector3(-W / 2 + 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleLeft);
             Ui3D.Text(t, "grip to move", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
             Grab = gameObject.AddComponent<Grabbable>();
+            BuriedMarker.Create(Grab, "Control panel", Ui3D.Accent, H / 2, H / 2 + 0.1f);
 
             float y = H / 2 - 0.13f;
             Ui3D.Button(t, new Vector2(0.24f, 0.075f), new Vector3(-0.27f, y, 0),
@@ -98,6 +99,8 @@ namespace Enso.UnityApp
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
                 () => "Real room", () => room.Set(true), () => room.On, 0.024f);
 
+            // For working out how the grip behaves on a headset: see Pointer.UpdateGrip.
+            gripText = Ui3D.Text(t, "", 0.024f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.07f, -0.004f));
             status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
         }
 
@@ -137,6 +140,7 @@ namespace Enso.UnityApp
             }
             else s = conductor.IsPlaying ? "Playing " + conductor.ActivePreset.Name : "Press Play to start";
             status.text = s;
+            gripText.text = EnsoRig.Instance.GripReadout;
         }
     }
 }
