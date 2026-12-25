@@ -62,7 +62,7 @@ namespace Enso.UnityApp
 
             panel = ControlPanel.Create(world, Conductor);
             panel.Grab.OnMoved = SaveLayout;
-            panel.ResetLayout = () => { PlayerPrefs.DeleteKey(LayoutKey); DefaultLayout(); };
+            panel.ResetLayout = () => { PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); };
 
             DefaultLayout();
             LoadLayout();
@@ -89,9 +89,10 @@ namespace Enso.UnityApp
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             floor.name = "Floor";
             Destroy(floor.GetComponent<Collider>());
-            floor.transform.localScale = new Vector3(12f, 0.005f, 12f);
+            floor.transform.localScale = new Vector3(FloorGrid.FloorRadius * 2, 0.005f, FloorGrid.FloorRadius * 2);
             floor.transform.position = new Vector3(0, -0.005f, 0);
             floor.GetComponent<MeshRenderer>().sharedMaterial = Ui3D.Unlit(new Color(0.06f, 0.065f, 0.08f));
+            FloorGrid.Create();
 
             // A faint circle where the instruments stand.
             var ringGo = new GameObject("Instrument Ring");
