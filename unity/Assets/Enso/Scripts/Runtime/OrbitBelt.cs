@@ -7,6 +7,30 @@ using UnityEngine;
 
 namespace Enso.UnityApp
 {
+    /// <summary>
+    /// What one hand feels of one belt: a punch on the way in and another on the way out, and next to
+    /// nothing in between.
+    /// </summary>
+    public struct BeltTouch
+    {
+        const float Punch = 1f, PunchSeconds = 0.07f, Hum = 0.04f;
+        const float EdgeRoom = 0.03f; // meters a hand must come back out, so that one resting on the edge isn't punched again and again
+
+        bool known, inside; // known: the belt was there a moment ago too, so a change means that the hand crossed its edge
+        float punchUntil;
+
+        /// <summary>Call every frame, with no belt while there is none to feel. Returns the rumble, 0 to 1.</summary>
+        public float Feel(OrbitBelt belt, Vector3 hand, float now)
+        {
+            if (belt == null || !belt.Solid) { known = inside = false; punchUntil = 0; return 0; }
+            bool isIn = belt.Contains(hand, inside ? EdgeRoom : 0);
+            if (known && isIn != inside) punchUntil = now + PunchSeconds;
+            known = true;
+            inside = isIn;
+            return now < punchUntil ? Punch : isIn ? Hum : 0;
+        }
+    }
+
     public sealed class OrbitBelt
     {
         const int Loops = 14, Segments = 28; // Belt.cginc counts on this many segments
@@ -19,7 +43,8 @@ namespace Enso.UnityApp
         readonly Vector4[] presses = new Vector4[MaxPresses];
         int pressCount;
         float width;
-        bool solid;
+        /// <summary>There is enough of it to feel.</summary>
+        public bool Solid { get; private set; }
 
         public OrbitBelt(Transform shape, Material mat) { this.shape = shape; this.mat = mat; Hide(); }
 
@@ -48,7 +73,7 @@ namespace Enso.UnityApp
         {
             if (!shape.gameObject.activeSelf) shape.gameObject.SetActive(true);
             shape.localScale = Vector3.one * width;
-            solid = v.Belt > 0.3f && v.BeltRelease <= 0f;
+            Solid = v.Belt > 0.3f && v.BeltRelease <= 0f;
             color = Color.Lerp(color, Color.white, 0.35f);
             color.a = ringShown;
             mat.SetColor("_Color", color);
@@ -61,17 +86,24 @@ namespace Enso.UnityApp
             mat.SetVectorArray("_Press", presses);
         }
 
-        /// <summary>Whether a point, measured from the belt's middle, is inside it.</summary>
-        public bool Contains(Vector3 point)
+        /// <summary>
+        /// Whether a point, measured from the belt's middle, is in the bubble that the belt forms. That takes in
+        /// the hollows above and below the planet, where no loops run. margin: how much larger to make it, in meters.
+        /// </summary>
+        public bool Contains(Vector3 point, float margin)
         {
-            if (!solid) return false;
-            point *= 1f / width;
+            point *= 1f / (width + margin);
             float far = point.magnitude;
-            if (far < 1e-4f || far > 1f) return false;
+            if (far > 1f) return false;
+            if (far < 1e-4f) return true;
             Vector3 toward = point * (1f / far);
             float keep = 1f;
             for (int i = 0; i < pressCount; i++) keep = Mathf.Min(keep, Squeeze(toward, presses[i]));
-            return far < (1f - toward.y * toward.y) * keep; // the shape of a field loop
+            // A field loop is highest at 0.544 of its reach. Nearer than that, the bubble has a flat top.
+            float across = Mathf.Max(0.544f, Mathf.Sqrt(point.x * point.x + point.z * point.z) / keep);
+            if (across >= 1f) return false;
+            float s2 = Mathf.Pow(across, 2f / 3f);
+            return Mathf.Abs(point.y) / keep < s2 * Mathf.Sqrt(1f - s2);
         }
 
         /// <summary>How much of its size the belt keeps in this direction. The same as in Belt.cginc.</summary>

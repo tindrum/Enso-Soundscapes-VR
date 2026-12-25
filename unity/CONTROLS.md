@@ -57,7 +57,7 @@ free if your hand strays too far above or below its ring.
 | Hiding the control panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
 | Bringing the control panel back | A knock, then a fine shimmer that fades |
 | Pushing the Re-space breaker back in | One short knock |
-| Touching a belt with an empty hand | Faint, uneven crackle |
+| Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |
 | Touching a tempo orb with an empty hand | Strong throb |
 
 The control panel's rumbles are in both hands, twice as strong in the one you used.

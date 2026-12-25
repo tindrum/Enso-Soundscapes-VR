@@ -689,15 +689,16 @@ namespace Enso.UnityApp
         {
             var rig = EnsoRig.Instance;
             if (rig == null) return;
-            rig.Left.Touch = rig.Left.Tracked ? Feel(rig.Left.Origin) : 0;
-            rig.Right.Touch = rig.Right.Tracked ? Feel(rig.Right.Origin) : 0;
+            Feel(rig.Left, 0);
+            Feel(rig.Right, 1);
         }
 
-        float Feel(Vector3 hand)
+        void Feel(Pointer p, int hand)
         {
-            float most = 0;
-            foreach (var o in orbs) most = Mathf.Max(most, o.Feel(hand));
-            return most;
+            p.Touch = 0;
+            foreach (var o in orbs)
+                if (p.Tracked) p.Touch = Mathf.Max(p.Touch, o.Feel(hand, p.Origin));
+                else o.LoseHand(hand);
         }
 
         // ---------------- shapes ----------------
