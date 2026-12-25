@@ -2,7 +2,7 @@
 // Its sound plays from two sources placed either side of it (left and right
 // channels), so moving the orb moves the instrument. Pull the trigger on the halo
 // around its core to play a note, or hold it and drag to play each one you cross. The
-// halo is a clock face of one octave, as set on the card under the orb: all twelve notes
+// halo is a clock face of one octave, as set on the card beside the orb: all twelve notes
 // in order of pitch, rising counterclockwise with C at 12, or only the notes in the current
 // key in the order of the circle of fifths, with its tonic at 12. The notes are tinted from
 // dark red to light purple: from the lowest to the highest in order of pitch, and always from
@@ -90,7 +90,7 @@ namespace Enso.UnityApp
             halo.GetComponent<MeshRenderer>().sharedMaterial = glowMat;
             glow = halo.transform;
 
-            // The halo's clickable area is flat and just behind the card, so a big halo never covers the card's controls.
+            // The halo's clickable area is flat.
             haloHit = new GameObject("Halo Hit").transform;
             haloHit.SetParent(transform, false);
             haloHit.localPosition = new Vector3(0, 0, 0.02f);
@@ -107,11 +107,13 @@ namespace Enso.UnityApp
             split = splitFrom = splitTo;
             splitMove = 1f; // no swing at the start
 
-            // Label and controls on a small card under the orb.
+            // Label and controls on a small card to the right of the orb, clear of the halo at its biggest, so that
+            // the card is never in the way of the notes. A stripe in the orb's color shows what it belongs to.
             ui = new GameObject("Card").transform;
             ui.SetParent(transform, false);
-            ui.localPosition = new Vector3(0, -0.2f, 0);
+            ui.localPosition = new Vector3(0.62f, 0.1025f, 0);
             Ui3D.Quad(ui, "Card", new Vector2(0.36f, 0.275f), Ui3D.PanelColor, new Vector3(0, -0.1025f, 0.002f), true);
+            Ui3D.Quad(ui, "Stripe", new Vector2(0.006f, 0.275f), Color, new Vector3(-0.183f, -0.1025f, 0.002f), false);
             Ui3D.Text(ui, def.Name, 0.03f, Ui3D.TextColor, new Vector3(0, 0.012f, -0.004f));
             noteLabel = Ui3D.Text(ui, "", 0.022f, Ui3D.MutedText, new Vector3(0, -0.022f, -0.004f));
             Ui3D.Slider(ui, 0.2f, new Vector3(-0.06f, -0.075f, 0),
@@ -137,7 +139,7 @@ namespace Enso.UnityApp
             rangeLabel = Ui3D.Text(ui, "", 0.02f, Ui3D.TextColor, new Vector3(0, -0.212f, -0.004f));
             ArrowButton.Create(ui, 1, new Vector3(0.14f, -0.212f, 0), () => conductor.CanShiftHand(VoiceId, 1), () => ShiftOctave(1));
             ui.gameObject.SetActive(PlayerPrefs.GetInt(CardPref, 1) != 0);
-            BuriedMarker.Create(Grab, def.Name, Color, 0.08f, 0.5f); // comes up high enough to clear the card
+            BuriedMarker.Create(Grab, def.Name, Color, 0.08f, 0.45f); // comes up high enough to clear the halo
 
             srcL = EnsoAudio.SpatialChannel(transform.parent, def.Name + " L", synth, channelBase);
             srcR = EnsoAudio.SpatialChannel(transform.parent, def.Name + " R", synth, channelBase + 1);
@@ -148,7 +150,7 @@ namespace Enso.UnityApp
         string ShiftPref => "enso.handShift." + VoiceId;
         string CardPref => "enso.card." + VoiceId;
 
-        /// <summary>The card with the name, volume and switches under the orb. Remembered between runs.</summary>
+        /// <summary>The card with the name, volume and switches beside the orb. Remembered between runs.</summary>
         public bool CardShown
         {
             get => ui.gameObject.activeSelf;

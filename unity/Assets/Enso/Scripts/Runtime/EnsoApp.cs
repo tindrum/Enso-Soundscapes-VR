@@ -112,7 +112,9 @@ namespace Enso.UnityApp
 
         // ---------------- layout ----------------
 
-        static readonly float[] RingAngles = { -150, -90, -30, 30, 90, 150 };
+        // Degrees clockwise from straight ahead. The orbs' cards reach about 22 degrees to the right of them, so the
+        // gaps leave room for one beside the control panel, and for the monolith behind you.
+        static readonly float[] RingAngles = { -155, -103, -50, 30, 82, 135 };
 
         void DefaultLayout()
         {
