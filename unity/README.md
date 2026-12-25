@@ -92,6 +92,18 @@ OpenXR is already in the project's package list, so there is nothing to install.
 - Copy the APK to the Frame and, in Desktop Mode, right-click it to install
   (SteamOS 0.5.6+), or use `adb install Enso.apk`.
 
+#### Which version is this?
+
+Every Android build stamps its icon with the newest merged pull request it contains,
+such as **#12**, and Frame Control puts that icon on the Steam poster. **#12+3** means
+3 commits were made after pull request 12; **#?** means Unity couldn't find Git.
+**Enso → Preview App Icon** shows what a build made now would get.
+
+The art is `Assets/Enso/Resources/Icons/icon-1024.png`. Replace that file to change it: a
+square PNG, 1024 × 1024, with nothing important in the bottom third, where the number goes.
+If it's missing, builds use the placeholder in `AppIcon`. Don't set the poster by hand in
+Frame Control, because it then keeps that image for every later version.
+
 ## Better 3D audio: Steam Audio (recommended)
 
 Out of the box, Unity pans and fades each orb by position, which works but
