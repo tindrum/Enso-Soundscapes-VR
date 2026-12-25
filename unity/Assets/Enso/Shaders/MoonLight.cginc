@@ -9,7 +9,7 @@ float4 _MoonSunDir, _MoonMagentaDir, _MoonCyanDir;       // toward each light
 float4 _MoonSunColor, _MoonMagentaColor, _MoonCyanColor; // linear, already times the ground's own color
 sampler2D _MoonShadow;    // height below which each spot is in the main light's shadow
 float4 _MoonShadowScale;  // x: map widths per meter; y: height of a full-brightness pixel; z: one pixel
-sampler2D _OrbShadow;     // the tempo orbs as the main light sees them
+sampler2D _OrbShadow;     // the tempo orbs as seen from the hidden light that casts their shadows
 float4 _OrbShadowAcross, _OrbShadowUp; // from a place in the room to a place in that picture
 float _OrbShadowBelow;    // the orbs' height: anything higher is not in their shadow
 

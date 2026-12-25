@@ -1,6 +1,8 @@
 // Enso Soundscapes (Unity port) — shadows of the tempo orbs on the moon.
-// Seen from the main light, every orb is a plain disc, and whatever lies behind
-// a disc is in its shadow. So each frame the discs are drawn into one small
+// They come from a hidden light of their own, high up on the main light's side, so
+// that they are nearly round and close to their orbs (see MoonGround.cs). Seen from
+// that light, every orb is a plain disc, and whatever lies behind a disc is in its
+// shadow: it gets none of the main light. So each frame the discs are drawn into one small
 // picture taken from the light's side, and the moon's shader (MoonLight.cginc)
 // looks up each point of the ground in it. The headset does one lookup per
 // pixel, however many orbs there are.
@@ -10,7 +12,7 @@ namespace Enso.UnityApp
 {
     public static class OrbShadows
     {
-        const int Width = 1024, Height = 256;       // pixels, under 2 cm each
+        const int Width = 1024, Height = 1024;      // pixels, under 2 cm each
         const float LargestOrb = 0.7f;              // room around the outer ring, meters
         const float HalfWidth = OrbitModel.OuterRadius + LargestOrb;
         const int MaxOrbs = 64;
