@@ -7,8 +7,12 @@
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
+/.utmp/
+*_BackUpThisFolder_ButDontShipItWithYourGame/
+*_BurstDebugInformation_DoNotShip/
 *.csproj
 *.sln
+*.slnx
 *.apk
 *.aab
 .vs/

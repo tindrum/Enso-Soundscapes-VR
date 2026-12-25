@@ -23,16 +23,19 @@ are gone; each track keeps its own sound settings.
 
 ## Setting up the project
 
-You need **Unity 6** (6000.0 LTS or newer) from Unity Hub. For the standalone
+You need **Unity 6.7 LTS** (6000.7) from Unity Hub. For the standalone
 Steam Frame build, also add the **Android Build Support** module (with OpenJDK
-and Android SDK & NDK) to that Unity version in the Hub.
+and Android SDK & NDK Tools) to that Unity version in the Hub.
 
 1. **Open the project.** In Unity Hub: **Add → Add project from disk**, pick this
-   `unity` folder, and choose your Unity 6 version when asked. Unity creates
-   the rest of the project files on first open. (Or create a new "3D" project
-   and copy `Assets/Enso` into its `Assets` folder.)
-2. **Check the Console** for errors. This code was written without a compiler,
-   so if anything is red, copy the errors and send them to Claude.
+   `unity` folder, and choose your Unity 6.7 version if asked. Unity creates the
+   rest of the project files and downloads the OpenXR and Input System packages
+   on first open. If it asks to enable the new input backends, choose **Yes**;
+   the Editor restarts.
+2. **Check the Console** for errors. The app scripts have been compiled outside
+   Unity but not yet run in 6.7, so if anything is red, copy the errors and send
+   them to Claude. A notice that the Built-In Render Pipeline is deprecated is
+   fine: Unity supports it through 6.7 LTS.
 3. **Run the setup menu:** **Enso → Configure Project**. It creates the Enso
    scene, the materials, and the Android settings (IL2CPP, ARM64, Android 10+),
    and selects Steam Audio if it's installed.
@@ -42,18 +45,23 @@ and Android SDK & NDK) to that Unity version in the Hub.
 
 ### Turn on VR (OpenXR)
 
-5. **Edit → Project Settings → XR Plug-in Management → Install XR Plugin Management.**
-6. On the **PC** tab (monitor icon), tick **OpenXR**. On the **Android** tab,
-   tick **OpenXR** too.
-7. Under **XR Plug-in Management → OpenXR**, on each tab, add these
-   **Interaction Profiles**: *Valve Index Controller Profile*,
-   *Oculus Touch Controller Profile*, *Khronos Simple Controller Profile*.
-   Enso reads the controllers through Unity's generic XR input, so whichever
-   profile the runtime uses will work.
-8. Android tab only: under **OpenXR Feature Groups**, enable
-   **Meta Quest Support**. The Frame runs the same APKs as Quest, so this gives
-   the APK the right manifest. This is the least-tested step; if the APK won't
-   start on the Frame, try the PC route first and report what happens.
+OpenXR is already in the project's package list, so there is nothing to install.
+
+5. Open **Edit → Project Settings → XR Plug-in Management**. On the **PC** tab
+   (monitor icon), tick **OpenXR**. For the APK, tick it on the **Android** tab too.
+6. Under **XR Plug-in Management → OpenXR**, on each tab, add the
+   **Oculus Touch Controller Profile** under **Interaction Profiles**. The Frame's
+   controllers appear to apps as Oculus Touch unless an app asks for the Frame's own.
+7. Android tab only: under **OpenXR Feature Groups**, leave every **Meta Quest** and
+   **Meta XR** feature off, as [Valve's Unity guide](https://partner.steamgames.com/doc/steamhardware/steamframe/engines/unity)
+   says.
+8. Optional, for Valve's own **Steam Frame Controller Profile** and its checks for
+   settings that stop an APK running on the Frame: in **Window → Package Manager**,
+   choose **+ → Install package from git URL** and enter
+   `https://github.com/ValveSoftware/Unity.git?path=com.valvesoftware.openxr.utils`.
+   Unity 6.7 allows only packages from Unity, the Asset Store and your own
+   organizations by default. If it blocks this one, go to **Project Settings →
+   Package Manager → Security**, tick **Advanced**, and choose **Any Signature Status**.
 
 ### Play on the Frame from a PC (SteamVR) — easiest to start with
 

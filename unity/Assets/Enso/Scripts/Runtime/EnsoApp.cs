@@ -31,7 +31,7 @@ namespace Enso.UnityApp
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (FindFirstObjectByType<EnsoApp>() == null) new GameObject("Enso").AddComponent<EnsoApp>();
+            if (FindAnyObjectByType<EnsoApp>() == null) new GameObject("Enso").AddComponent<EnsoApp>();
         }
 
         void Awake()
