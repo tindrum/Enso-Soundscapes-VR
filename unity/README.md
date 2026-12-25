@@ -35,7 +35,7 @@ are gone; each track keeps its own sound settings.
 
 - **The ground** is NASA's model of the Apollo 15 landing site, 120 m across, with heights
   cut by 60%. Where you can go, it is within about 13 cm of level. The light on it follows
-  the real time: it comes from where the hour hand points on a clock lying on the floor, with 12
+  the real time: it comes from where the minute hand points on a clock lying on the floor, with 12
   straight ahead of where you start. A weaker magenta and a weaker cyan light keep their places
   a third of a turn to either side. Sizes, light angles and strengths are at the top of
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.

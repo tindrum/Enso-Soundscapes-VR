@@ -4,7 +4,7 @@
 // off, and the part you can move around in is close to flat.
 //
 // Three lights infinitely far away light the ground and nothing else. The main
-// one stands where the hour hand points on a clock lying on the floor, with 12
+// one stands where the minute hand points on a clock lying on the floor, with 12
 // straight ahead of where you start; the other two keep their places beside it.
 using System;
 using UnityEngine;
@@ -36,18 +36,16 @@ namespace Enso.UnityApp
         const float DustSteepness = 0.35f;                  // 0 = perfectly smooth ground
 
         // ---- the lights: angles in degrees; bearings clockwise seen from above ----
-        const float SunHeight = 20f, MagentaHeight = 60f, CyanHeight = 45f;
+        const float SunHeight = 10f, MagentaHeight = 60f, CyanHeight = 45f;
         const float MagentaBearing = -120f, CyanBearing = 120f; // from the main light
         static readonly Color SunColor = new Color(1f, 0.95f, 0.82f);
         static readonly Color MagentaColor = new Color(1f, 0.1f, 1f);
         static readonly Color CyanColor = new Color(0.1f, 1f, 1f);
-        const float SunPower = 0.6f, MagentaPower = 0.05f, CyanPower = 0.05f;
-        const float SecondsBetweenUpdates = 5f; // the hour hand turns a twenty-fourth of a degree in this time
+        const float SunPower = 0.6f, MagentaPower = 0.025f, CyanPower = 0.025f;
 
         static float[] heights; // meters, 0 where you start
 
         Material material;
-        float nextUpdate;
 
         public static void Create()
         {
@@ -73,9 +71,7 @@ namespace Enso.UnityApp
 
         void Update()
         {
-            if (Time.unscaledTime < nextUpdate) return;
-            nextUpdate = Time.unscaledTime + SecondsBetweenUpdates;
-            float hand = HourHand(DateTime.Now);
+            float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
             SetLight("_Sun", hand, SunHeight, SunColor, SunPower);
             SetLight("_Magenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
             SetLight("_Cyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
@@ -86,8 +82,8 @@ namespace Enso.UnityApp
             if (material != null) Destroy(material);
         }
 
-        /// <summary>Degrees clockwise from 12.</summary>
-        public static float HourHand(DateTime time) => (float)(time.TimeOfDay.TotalHours % 12 * 30);
+        /// <summary>Degrees clockwise from 12. Creeps along with the seconds instead of ticking.</summary>
+        public static float MinuteHand(DateTime time) => (float)(time.TimeOfDay.TotalMinutes % 60 * 6);
 
         /// <summary>Points toward something at this bearing (0 = straight ahead, 90 = right) and height above the horizon.</summary>
         public static Vector3 Toward(float bearing, float height)
@@ -192,7 +188,7 @@ namespace Enso.UnityApp
         {
             var h = new float[DustSize * DustSize];
             var rnd = new System.Random(15);
-            for (int k = 0; k < 600; k++)
+            for (int k = 0; k < 60; k++)
             {
                 // Many small craters, few large ones: 2 to 25 pixels in radius.
                 float r = 2f / Mathf.Sqrt(0.0064f + 0.9936f * (float)rnd.NextDouble());
