@@ -1,0 +1,74 @@
+// THE TEXT ON THE MONOLITH
+//
+// Edit this file and build again. The app reads it as it is, so no code needs to change.
+// Lines that start with two slashes, like these, are notes to you and are never shown.
+//
+// How to mark up the rest:
+//   # Title           large, yellow, centered
+//   ## Heading        medium, yellow, centered
+//   - Point           a bullet point
+//   **bold words**    bold, anywhere in a line
+//   > Small print     smaller and gray, centered
+//   anything else     plain text
+//
+// Each line here starts a new line on the monolith. Long lines wrap by themselves,
+// at about 45 letters. An empty line leaves a gap.
+//
+// The three lines that start with @ stay still at the foot of the monolith:
+//   @playing          while the text is moving
+//   @paused           while it is paused
+//   @below            always, underneath
+// Keep each of them under about 60 letters.
+
+@playing Bumper: pause.  Trigger: hold and drag to scroll.
+@paused PAUSED.  Bumper: carry on.  Trigger: hold and drag.
+@below To put this away: trigger or bumper on Hatch 6.
+
+# ENSO SOUNDSCAPES
+
+## The main ideas
+
+- **The music never repeats.** Six instruments each loop at their own speed, so they keep lining up in new ways.
+
+- **The planets are the timing.** Each ring is one instrument, with the fastest in the middle. When a planet reaches the white start line, its instrument gets a turn.
+
+- **Chance decides.** On its turn, an instrument either plays or rests. A bright ripple means it played. A planet crumbling to gray means it rested.
+
+- **You can bend time.** Hold a planet back and its instrument waits.
+
+- **Notes live on a clock.** The halo around each sound orb is the circle of fifths, with C at 12, so neighbors sound good together.
+
+- **The Moon is real.** The ground is the Apollo 15 landing site, and the yellow sun follows the minute hand.
+
+- **Planets have Van Allen belts,** like Earth's. Where two meet, they make an aurora.
+
+## The controls
+
+- **Trigger:** plays notes on a sound orb's halo, and works buttons and sliders.
+
+- **Grip:** moves things. Hold a planet to stop it, or drag it along its ring.
+
+- **Bumper:** shows or hides the control panel, a sound orb's panel or a planet's belt.
+
+- **Green dome on Hatch 12:** trigger or bumper brings the control panel back.
+
+- **Green dome on Hatch 6:** trigger or bumper brings up this monolith.
+
+- **Thumbstick, hands empty:** push forward and let go to warp, left or right to turn, back to turn around.
+
+- **Thumbstick, while gripping:** pushes a panel or sound orb away or pulls it closer, or steers a planet around its ring.
+
+- **Re-space:** when the breaker pops, push it in to even out that ring.
+
+## Where it comes from
+
+This is a VR version of **Enso Soundscapes** by **Bill Tribble**, shared under the MIT license.
+
+> github.com/billtribble/Enso-Soundscapes
+
+Enso was inspired by the ambient music of **Brian Eno**: the tape loops, the generative systems, and albums such as Music for Airports and Thursday Afternoon.
+
+> Piano: Salamander Grand Piano
+> by Alexander Holm, CC BY 3.0
+
+> Moon: Apollo 15 landing site model by NASA

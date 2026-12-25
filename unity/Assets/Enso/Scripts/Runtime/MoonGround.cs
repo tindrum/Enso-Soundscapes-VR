@@ -143,6 +143,9 @@ namespace Enso.UnityApp
         /// <summary>The top of Hatch 12's door, where the control panel hides. It stays there while the base is hidden.</summary>
         public static Vector3 Hatch => moonBase != null ? moonBase.Hatch : MoonBase.UsualHatch;
 
+        /// <summary>The top of Hatch 6's door, where the monolith comes out.</summary>
+        public static Vector3 GuideHatch => moonBase != null ? moonBase.GuideHatch : MoonBase.UsualGuideHatch;
+
         // ---------------- the land ----------------
 
         /// <summary>Height of whatever is underfoot at a spot in the room, meters: the base, or the ground around it. 0 while they are hidden.</summary>

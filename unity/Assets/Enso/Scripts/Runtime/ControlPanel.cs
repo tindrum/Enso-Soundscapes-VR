@@ -157,7 +157,7 @@ namespace Enso.UnityApp
                 string next = EnsoData.Presets[conductor.Cycler.NextPresetId(conductor.ActivePresetId)].Name;
                 s = string.Format("Next: {0} in {1}:{2:00}", next, secs / 60, secs % 60);
             }
-            else s = conductor.IsPlaying ? "Playing " + conductor.ActivePreset.Name : "Press Play to start";
+            else s = conductor.IsPlaying ? "Playing " + conductor.ActivePreset.Name : "Press Play to start.  Guide: green dome on Hatch 6, behind you.";
             status.text = s;
             gripText.text = EnsoRig.Instance.ControllerReadout;
         }
