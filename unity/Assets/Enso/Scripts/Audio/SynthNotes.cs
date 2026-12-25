@@ -24,7 +24,10 @@ namespace Enso.Audio
     {
         public string VoiceId;
         public long StartSample;
+        public int PitchClass;       // 0 = C .. 11 = B
+        protected float peak;        // of Env
         public bool Done;
+        public bool CutShort;        // fading out early to make room for newer notes
         public bool ByHand;          // you played it, so blends between tracks leave its release alone
         public double StopTime;      // seconds after start when the note's sources stop
         public float Headroom = 1f;  // piano polyphony headroom, set when the note starts
@@ -40,6 +43,8 @@ namespace Enso.Audio
         protected void InitCommon(NoteParams p, bool attackFromZero)
         {
             VoiceId = p.VoiceId;
+            PitchClass = Js.Mod(p.Midi, 12);
+            peak = Math.Max(0.0001f, p.PeakGain);
             sr = p.SampleRate;
             invSr = 1f / sr;
             double tAttackEnd = p.Attack, tSustainEnd = p.Attack + p.Sustain, tReleaseEnd = tSustainEnd + p.Release;
@@ -77,6 +82,9 @@ namespace Enso.Audio
             ShimEnv?.RescheduleRelease(now, 0.0001f, release);
             StopTime = Math.Min(StopTime, now + release + 0.15);
         }
+
+        /// <summary>How far it is through its swell and fade: 1 at its loudest, 0 before it starts.</summary>
+        public float Loudness(long now) => now < StartSample ? 0f : Math.Min(1f, Env.ValueAt(t) * FastFade / peak);
 
         /// <summary>Add this note into the block. L/R are the voice's buffers; shim is the mono shimmer bus.</summary>
         public void Render(float[] L, float[] R, float[] shim, int frames, long blockStart)
@@ -352,7 +360,7 @@ namespace Enso.Audio
         {
             InitCommon(p, false);
             double tSustainEnd = p.Sustain, tReleaseEnd = tSustainEnd + p.Release;
-            float peak = p.PeakGain * 1.65f; // polyphony headroom is applied when the note starts
+            peak = Math.Max(0.0001f, p.PeakGain * 1.65f); // polyphony headroom is applied when the note starts
             Env.Begin(peak);
             Env.SetAt(tSustainEnd, peak);
             Env.ExpTo(0.0001f, tReleaseEnd);

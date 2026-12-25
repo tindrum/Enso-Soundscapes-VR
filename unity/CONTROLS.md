@@ -22,7 +22,7 @@ controls. Each has one job:
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
 | Sound orb: core | Flash, no sound | Move the orb | Show or hide its panel |
-| Sound orb: halo | Play that note | – | Show or hide its panel |
+| Sound orb: halo | Play that note; hold and drag to play every note you cross | – | Show or hide its panel |
 | Sound orb: panel | Its buttons and slider | Move the orb | Hide the panel |
 | Tempo orb | – | Hold it and drag it along its ring | Show or hide its belt |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
@@ -76,14 +76,37 @@ Touching means the controller itself, not its ray.
 
 ## Notes on the halo
 
-The halo around a sound orb is a clock face laid out as the circle of fifths:
+The halo around a sound orb is a clock face of one octave. **Notes** on the orb's panel chooses between two views:
 
-| 12 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| C | G | D | A | E | B | F♯ | D♭ | A♭ | E♭ | B♭ | F |
+- **All 12:** the chromatic scale in order of pitch, rising counterclockwise, with C at 12:
 
-**Notes** on the orb's panel limits it to the current key. Those notes keep the same
-order in equal slices, with the key's tonic at 12.
+  | 12 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | C | B | B♭ | A | A♭ | G | F♯ | F | E | E♭ | D | D♭ |
+
+- **Only the key:** the notes of the current key in equal slices, in the order of the circle of fifths,
+  clockwise from the key's tonic at 12. Neighbors sound good together, but the pitch jumps up and down.
+
+**Colors** run from dark red through orange, yellow, green and blue to light purple. With all 12 notes, dark red is
+the lowest note and light purple the highest, and the colors move round with the octave. In the key, every note
+keeps its own color, whatever the octave or key: C is always dark red and B always light purple.
+
+The **white line**, in a magenta glow, is where the octave starts. With all 12 notes it stands between the lowest and the
+highest. In the key it stands just before the lowest, going clockwise.
+
+The **<** and **>** arrows on the orb's panel move the notes you play
+down or up by half an octave, and the line swings round to its new place. The panel names the lowest and
+highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. The arrows
+don't change the notes the music plays.
+
+**Dragging** with the trigger held plays each note you cross. A fast sweep is spread out to about
+22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
+plays. The core and the panel are silent, and the notes start again when you are back on the halo.
+
+What lights up:
+
+- **A note you play** flashes in a much brighter color, shifted a little round the color wheel, then fades.
+- **A note the music plays** glows softly for as long as it sounds, whatever octave it is in.
 
 ## Thumbstick
 

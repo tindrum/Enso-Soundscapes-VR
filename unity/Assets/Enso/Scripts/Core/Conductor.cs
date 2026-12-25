@@ -143,13 +143,38 @@ namespace Enso
             }
         }
 
-        /// <summary>Play exactly this note (0 = C .. 11 = B) on a voice right now, in the voice's usual octave, whatever the key.</summary>
+        // ---------- notes you play yourself ----------
+
+        // The lowest note you can play goes from C1 (33 Hz) to C6, so the highest is B6 (1976 Hz). Notes
+        // much lower are more felt than heard, and much higher ones are shrill with their overtones.
+        const int LowestStart = 24, HighestStart = 84, HalfOctave = 6;
+
+        /// <summary>The lowest MIDI note you play on a voice; the octave above it goes round the halo.</summary>
+        public int LowestByHand(string voiceId)
+        {
+            var v = Prob.Voice(voiceId);
+            // Unshifted, the same register as the scales: their roots sit between MIDI 48 (C3) and 59 (B3).
+            return Math.Max(LowestStart, Math.Min(HighestStart, 48 + 12 * v.OctaveOffset + HalfOctave * v.HandShift));
+        }
+
+        public bool CanShiftHand(string voiceId, int halfOctaves)
+        {
+            int next = LowestByHand(voiceId) + HalfOctave * halfOctaves;
+            return next >= LowestStart && next <= HighestStart;
+        }
+
+        /// <summary>Move the notes you play on a voice up or down by half octaves. The music's own notes stay.</summary>
+        public void ShiftHand(string voiceId, int halfOctaves)
+        {
+            if (CanShiftHand(voiceId, halfOctaves)) Prob.Voice(voiceId).HandShift += halfOctaves;
+        }
+
+        /// <summary>Play this note (0 = C .. 11 = B) on a voice right now, in the octave you play it in, whatever the key.</summary>
         public void PlayPitchClass(string voiceId, int pitchClass)
         {
             var v = Prob.Voice(voiceId);
             if (v == null) return;
-            // Same register as the scales: their roots sit between MIDI 48 (C3) and 59 (B3).
-            int midi = 48 + Js.Mod(pitchClass, 12) + 12 * v.OctaveOffset;
+            int midi = Theory.AtOrAbove(LowestByHand(voiceId), pitchClass);
             Synth.PlayingByHand = true;
             // The key's own fifth could be a tritone, or belong to a neighboring note, so use a perfect one.
             try { Prob.PlayNote(voiceId, midi, 0.75f, 0f, v.Gain, 0f, midi + 7); }

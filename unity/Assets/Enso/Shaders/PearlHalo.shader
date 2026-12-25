@@ -1,6 +1,7 @@
 // Enso Soundscapes (Unity port) — the halo around a sound orb: a ball of pearly
 // haze with the orb's core inside. It is divided like a clock face into as many
-// regions as there are notes to play, each a slightly different shade.
+// regions as there are notes to play, each tinted by its note's pitch. A white line
+// marks where the octave starts over.
 //
 // The haze has real depth, worked out exactly rather than by stepping through it:
 // it is thicker where you look through more of it, and its swirls lie on three
@@ -14,8 +15,9 @@ Shader "Enso/Pearl Halo"
         _Core ("Size of the core compared with the halo", Float) = 0.55
         _Count ("Number of regions", Float) = 12
         _Hot ("Region pointed at, or -1", Float) = -1
-        _Lit ("Region last played, or -1", Float) = -1
-        _LitAmount ("How brightly the played region shows", Float) = 0
+        _Tinted ("How strongly the notes' colors show", Float) = 0
+        _Split ("Where the white line is, in turns clockwise from the top", Float) = 0
+        _SplitGlow ("How much brighter the line is", Float) = 0
         _White ("Flash toward white", Float) = 0
         _Facing ("From your head to the orb", Vector) = (0,0,1,0)
     }
@@ -32,7 +34,10 @@ Shader "Enso/Pearl Halo"
             #include "UnityCG.cginc"
 
             float4 _Color, _Facing;
-            float _Strength, _Core, _Count, _Hot, _Lit, _LitAmount, _White;
+            float _Strength, _Core, _Count, _Hot, _Split, _SplitGlow, _White;
+            float _Tinted; // how much of a region's color comes from its note
+            float4 _Tints[12]; // for each region: its note's color
+            float4 _Notes[12]; // for each region: x = how strongly the music's note sounds, y = 1 when you play it, then fading
 
             struct appdata
             {

@@ -20,6 +20,8 @@ namespace Enso
         /// <summary>Muted by you in VR; survives track changes.</summary>
         public bool UserMuted;
         public bool Solo;
+        /// <summary>Half octaves that the notes you play yourself are moved up (or down, below 0); see Conductor.</summary>
+        public int HandShift;
         /// <summary>When this voice's next dice rolls come: an orb reaching the start line is one roll.</summary>
         public VoiceOrbit Orbit;
         public string LastOutcome = "IDLE", LastNote = "—";

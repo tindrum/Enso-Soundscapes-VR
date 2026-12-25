@@ -23,10 +23,14 @@ the mouse and keyboard.
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
   - Pull the trigger on the halo around an orb's core to play one note in that
-    instrument's sound. The halo is a clock face laid out as the circle of fifths: C at 12,
-    then G, D, A (3 o'clock), E, B, F# (6), Db, Ab, Eb (9), Bb, F.
-    **Notes** on the orb's card limits it to the current key: its notes in the same
-    order, in equal slices, starting with the key's tonic at 12.
+    instrument's sound. The halo is a clock face of one octave. **Notes** on the
+    orb's card chooses all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
+    or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
+    The notes are tinted from dark red to light purple: from the lowest to the highest with all 12, and always from
+    C to B in the key. A white line marks where the octave starts.
+  - Hold the trigger and drag round the halo to play every note you cross.
+  - The arrows on the card move the notes you play by half an octave, between C1 and B6, and the white line swings round.
+  - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - The core is silent and just flashes when you pull the trigger on it.
   - Grip an orb's core, or the card under it, to move it.
   - Press the bumper on an orb to hide or show its card. **Reset layout** shows them all.
@@ -296,7 +300,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `ArrowButton`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
