@@ -33,10 +33,12 @@ namespace Enso.UnityApp
 
         /// <summary>
         /// What each controller reports: how hard its grip is squeezed, 0 to 1, with the most in the latest
-        /// squeeze, and its bumper. Then which kind of controller the headset says it is.
+        /// squeeze, and its bumper. Then which kind of controller the headset says it is, and in the APK
+        /// whether the Steam Frame shows Enso's flat window too.
         /// </summary>
         public string ControllerReadout => XrActive
-            ? "Left:  " + Numbers(left) + "\nRight:  " + Numbers(right) + "\n" + controllerName
+            ? "Left:  " + Numbers(left) + "\nRight:  " + Numbers(right) + "\n" + controllerName +
+              (AndroidLaunch.FlatWindow == "" ? "" : "   " + AndroidLaunch.FlatWindow)
             : "Mouse:  " + Numbers(mouse);
         static string Numbers(Pointer p) =>
             "grip " + p.Grip.ToString("0.00") + " (most " + p.GripPeak.ToString("0.00") + "),  bumper " + (p.Bumper ? "PRESSED" : "up");
@@ -226,6 +228,7 @@ namespace Enso.UnityApp
             Physics.SyncTransforms();
             if (XrActive)
             {
+                AndroidLaunch.VrHasRun = true;
                 EnsureFloorOrigin();
                 UpdateHeadPose();
                 Locomotion.CenterAtStart(headTracked, left.Tracked || right.Tracked);
