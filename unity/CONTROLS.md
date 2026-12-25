@@ -18,10 +18,9 @@ controls. Each has one job:
 | Point at | Trigger | Grip and hold | Bumper |
 |---|---|---|---|
 | Control panel | Its buttons and sliders | Move it | Hide it in Hatch 12 |
-| Green dome on Hatch 12 | Bring the control panel back | – | Bring the control panel back |
-| Green dome on Hatch 6 | Bring up the monolith | – | Bring up the monolith |
+| Green dome on Hatch 12 | Show or hide the control panel | – | Show or hide the control panel |
+| Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| Hatch 6, while the monolith is out | Put the monolith away | – | Put the monolith away |
 | Sound orb: core | Flash, no sound | Move the orb | Show or hide its panel |
 | Sound orb: halo | Play that note | – | Show or hide its panel |
 | Sound orb: panel | Its buttons and slider | Move the orb | Hide the panel |
@@ -29,10 +28,10 @@ controls. Each has one job:
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
-dome is there only while the control panel is hidden, and pulses green. The panel always comes back to its
+green dome is always there. It pulses while the control panel is hidden, and glows faintly while the panel is out. The panel always comes back to its
 usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the dome also shows in the real room. The app always starts with the panel out.
 
-**Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome pulses green while the
+**Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome works the same way: it pulses while the
 monolith is inside. The monolith stands behind the hatch and faces the middle of the room, and a short guide
 to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
 when you let go, unless it is paused. Each time it comes up, it starts from the top.

@@ -50,7 +50,7 @@
 
 - **Bumper:** shows or hides the control panel, a sound orb's panel or a planet's belt.
 
-- **Green dome on Hatch 12:** trigger or bumper brings the control panel back.
+- **Green dome on Hatch 12:** trigger or bumper shows or hides the control panel.
 
 - **Green dome on Hatch 6:** trigger or bumper brings up this monolith.
 
