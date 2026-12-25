@@ -60,7 +60,7 @@ namespace Enso.UnityApp
         /// <summary>Call every frame. Orbs that can't be seen can't be held.</summary>
         public void Follow()
         {
-            bool exists = Index < Orbit.Count && !Ring.Muted && !Ring.Moving;
+            bool exists = Index < Orbit.Count && !Orbit.Orbs[Index].Leaving && !Ring.Muted && !Ring.Moving;
             if (Held && !(exists && Orbit.Orbs[Index].Held)) LetGo();
             bool on = exists && (Held || Ring.Views[Index].Alpha > 0.3f);
             if (ball.enabled != on) ball.enabled = on;

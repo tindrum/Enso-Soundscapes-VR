@@ -63,6 +63,9 @@ namespace Enso.UnityApp
 
         public bool IsOpen { get; private set; }
 
+        /// <summary>The slice that a pointer is on, or -1.</summary>
+        public int PointedAt => driver != null ? drag.Slice : hoverFrame >= Time.frameCount - 1 ? hoverSlice : -1;
+
         Item[] items = new Item[0];
         readonly List<TextMesh> labels = new List<TextMesh>();
         readonly float[] reach = new float[MostItems], lit = new float[MostItems], able = new float[MostItems];

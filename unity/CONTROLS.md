@@ -45,9 +45,9 @@ while the orb moves on. All belts fold away until it closes.
 
 | Slice | What it does |
 |---|---|
-| Add an orb (top) | Puts a new orb beside this one, halfway across the wider of the two gaps around it. A ring holds up to 8. |
+| Add an orb (top) | A new orb forms where you opened the menu, twice as fast as one that returns after the start line. Orbs in the way are bumped ahead or back. A ring holds up to 8. |
 | Space evenly (right) | Glides this ring's orbs back to even spacing |
-| Delete this orb (bottom) | This orb crumbles away. The last one on a ring can't be deleted. |
+| Delete an orb (bottom) | The next orb behind that place (counterclockwise, seen from above) shrinks and fades away. It lights up while you point at this slice. The last orb on a ring can't be deleted. |
 | Cancel (left) | Closes the menu |
 
 - **In one move:** keep the trigger pulled and drag outward through a slice. It stretches after you, and does its job once it

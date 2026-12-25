@@ -62,7 +62,7 @@ the mouse and keyboard.
   - Belts also fade in by themselves while planets on the outer three rings pass close to
     each other, gradually, and are fully visible at the closest point. Where two belts overlap, an aurora and charged particles fill the space between the
     planets. None show at the start: planets that begin side by side have to part and meet again first.
-  - Pull the trigger on a planet for a round menu: add a planet, delete this one, space them evenly, or cancel. Drag
+  - Pull the trigger on a planet for a round menu: add a planet there, delete the next one behind it, space them evenly, or cancel. Drag
     outward through a slice, or let go and click one. The menu stays where it opened, and the belts fold away meanwhile.
     The ring keeps its speed, so more planets give that instrument more turns to play, and fewer give it fewer. A ring holds 1 to 8.
   - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel beside that instrument's
