@@ -87,13 +87,7 @@ namespace Enso.UnityApp
 
         void BuildRoom()
         {
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            floor.name = "Floor";
-            Destroy(floor.GetComponent<Collider>());
-            floor.transform.localScale = new Vector3(FloorGrid.FloorRadius * 2, 0.005f, FloorGrid.FloorRadius * 2);
-            floor.transform.position = new Vector3(0, -0.005f, 0);
-            floor.GetComponent<MeshRenderer>().sharedMaterial = Ui3D.Unlit(new Color(0.06f, 0.065f, 0.08f));
-            FloorGrid.Create();
+            MoonGround.Create();
 
             // A faint circle where the instruments stand.
             var ringGo = new GameObject("Instrument Ring");
@@ -107,7 +101,8 @@ namespace Enso.UnityApp
             for (int i = 0; i < seg; i++)
             {
                 float a = i * Mathf.PI * 2 / seg;
-                lr.SetPosition(i, new Vector3(Mathf.Sin(a) * RingRadius, 0.002f, Mathf.Cos(a) * RingRadius));
+                float x = Mathf.Sin(a) * RingRadius, z = Mathf.Cos(a) * RingRadius;
+                lr.SetPosition(i, new Vector3(x, MoonGround.HeightAt(x, z) + 0.015f, z));
             }
         }
 

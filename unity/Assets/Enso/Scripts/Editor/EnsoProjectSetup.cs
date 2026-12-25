@@ -50,6 +50,7 @@ namespace Enso.EditorTools
             Shader transparent = Shader.Find("Sprites/Default");
             MakeMaterial(MaterialDir + "/EnsoUnlit.mat", unlit);
             MakeMaterial(MaterialDir + "/EnsoTransparent.mat", transparent);
+            MakeMaterial(MaterialDir + "/EnsoMoon.mat", Shader.Find("Enso/Moon Ground"));
         }
 
         static void MakeMaterial(string path, Shader shader)

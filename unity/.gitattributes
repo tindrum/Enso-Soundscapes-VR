@@ -7,6 +7,7 @@
 *.prefab text eol=lf
 *.mat text eol=lf
 *.cs text eol=lf
+*.shader text eol=lf
 
 *.ogg binary
 *.wav binary
@@ -17,3 +18,5 @@
 *.ttf binary
 *.dll binary
 *.so binary
+*.stl binary
+*.bytes binary
