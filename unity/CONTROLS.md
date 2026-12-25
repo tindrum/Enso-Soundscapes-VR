@@ -2,14 +2,14 @@
 
 > **Keep this in step with the app.** Any change to the controls must update this file in
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
-> `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
+> `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs`, `OrbitMenu.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
 > `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
 > `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`.
 
 Both controllers work the same way. Point with the ray, then use one of three
 controls. Each has one job:
 
-- **Trigger:** press buttons, slide sliders and play notes. It never moves anything.
+- **Trigger:** press buttons, slide sliders, play notes and open the menu on a tempo orb. It never moves anything.
 - **Grip:** move things. It does nothing else.
 - **Bumper** (above the trigger): show or hide the control panel, or an orb's panel or belt, and pause the text on the monolith. It never moves anything.
 
@@ -24,7 +24,7 @@ controls. Each has one job:
 | Sound orb: core | Flash, no sound | Move the orb | Show or hide its panel |
 | Sound orb: halo | Play that note; hold and drag to play every note you cross | – | Show or hide its panel |
 | Sound orb: panel | Its buttons and slider | Move the orb | Hide the panel |
-| Tempo orb | – | Hold it and drag it along its ring | Show or hide its belt |
+| Tempo orb | Open its menu | Hold it and drag it along its ring | Show or hide its belt |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
@@ -39,6 +39,25 @@ when you let go, unless it is paused. Each time it comes up, it starts from the 
 
 The bumper also works on an orb or the control panel while you grip it. A belt that is switched off still shows
 by itself while its tempo orb passes one on another of the outer three rings.
+
+**The menu on a tempo orb** opens around the orb when you pull the trigger on it. It stays where it opened, facing you,
+while the orb moves on. All belts fold away until it closes.
+
+| Slice | What it does |
+|---|---|
+| Add an orb (top) | Puts a new orb beside this one, halfway across the wider of the two gaps around it. A ring holds up to 8. |
+| Space evenly (right) | Glides this ring's orbs back to even spacing |
+| Delete this orb (bottom) | This orb crumbles away. The last one on a ring can't be deleted. |
+| Cancel (left) | Closes the menu |
+
+- **In one move:** keep the trigger pulled and drag outward through a slice. It stretches after you, and does its job once it
+  is a bit more than twice as long as the menu's radius. Until then, drag back to change your mind.
+- **Or in two:** let go of the trigger and the menu stays. Then pull the trigger on a slice.
+- **To cancel:** pull the trigger anywhere else. The menu also closes by itself after 15 seconds without being pointed at.
+- A gray slice can't be used now, for example Space evenly while the spacing is even.
+
+The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
+**Reset layout** brings back the usual number, and so does restarting the app.
 
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
 Until you move it, they start at a height that fits you, about 40 cm above your eyes.
@@ -71,6 +90,8 @@ free if your hand strays too far above or below its ring.
 | Pushing the Re-space breaker back in | One short knock |
 | Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |
 | Touching a tempo orb with an empty hand | Strong throb |
+| Opening a tempo orb's menu, or moving onto another slice | A light tick |
+| Dragging a slice outward | Grows as it stretches, then a strong knock when it does its job |
 
 The control panel's rumbles are in both hands, twice as strong in the one you used.
 Touching means the controller itself, not its ray.

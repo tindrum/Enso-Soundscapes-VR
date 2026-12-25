@@ -4,9 +4,12 @@
 // the web version's phase counter. You can also hold an orb back or push it on
 // by hand, which really does delay or advance the notes it brings.
 //
+// You can add and remove orbs too. The ring keeps its speed, so more of them arrive.
+//
 // Positions are measured in loops: an orb moves 1 every loop, and a whole turn
-// of the ring is Count. They keep counting up, so orbs never change order.
+// of the ring is Count. (With added orbs, 1 is the space between two of them.) They keep counting up, so orbs never change order.
 using System;
+using System.Collections.Generic;
 
 namespace Enso
 {
@@ -38,7 +41,7 @@ namespace Enso
         public int Count => Orbs.Length;
         /// <summary>The closest that the belt lets another orb come to a held one, in loops.</summary>
         public double Gap = 0.2;
-        /// <summary>Loops traveled by an orb that nothing held up.</summary>
+        /// <summary>How far an orb has traveled that nothing held up. Like all positions, a whole turn is Count.</summary>
         public double Travel { get; private set; }
         /// <summary>How often an orb has rolled the dice at the start line, and whether the latest one played.</summary>
         public int Rolls { get; private set; }
@@ -48,11 +51,63 @@ namespace Enso
 
         public VoiceOrbit(double phase) => Spread(1, 1 - phase);
 
-        /// <summary>Changes how many orbs share the ring. Spaces them evenly; the next one arrives when it would have.</summary>
-        public void SetCount(int count) { if (count != Count) Spread(count, LoopsToNext()); }
+        /// <summary>The most orbs that a ring can hold.</summary>
+        public const int Most = 8;
+        /// <summary>How many orbs the ring has when nobody has added or removed any. One of those arrives per loop.</summary>
+        public int Usual { get; private set; }
+        /// <summary>Orbs that arrive per loop. Extra ones don't slow the ring down, so its instrument gets more turns to play.</summary>
+        public double PerLoop => Usual > 0 ? (double)Count / Usual : 1;
 
-        /// <summary>Undoes any holding and dragging.</summary>
-        public void SpreadEvenly() => Spread(Count, LoopsToNext());
+        /// <summary>
+        /// Changes how many orbs usually share the ring, and keeps any that were added or removed by hand.
+        /// Spaces them evenly; the next one arrives when it would have.
+        /// </summary>
+        public void SetCount(int usual)
+        {
+            int count = Usual > 0 ? Math.Max(1, Math.Min(Most, usual + Count - Usual)) : usual;
+            double wait = LoopsToNext();
+            Usual = usual;
+            if (count != Count) Spread(count, wait);
+        }
+
+        /// <summary>Undoes any holding, dragging, adding and removing.</summary>
+        public void SpreadEvenly() => Spread(Usual > 0 ? Usual : Count, LoopsToNext());
+
+        /// <summary>
+        /// Puts a new orb halfway between orb i and its neighbor, on the side with more room. The others stay
+        /// where they are, but the new one takes a place in Orbs, so the ones after it move up. Returns that place.
+        /// </summary>
+        public int Add(int i)
+        {
+            bool behind = i == 0 && Count == 1 || Spacing(i + 1) >= Spacing(i + Count);
+            int at = behind ? i + 1 : i == 0 ? Count : i;
+            double x = (At(at - 1) + At(at)) / 2;
+            var orbs = new List<Orb>(Orbs);
+            orbs.Insert(at, new Orb { X = x, Target = x, NextLine = (long)Math.Floor(x / Count) + 1, Whole = true });
+            if (LastArrived >= at) LastArrived++;
+            Resize(orbs);
+            return at;
+        }
+
+        /// <summary>Takes orb i away. The others stay where they are. A ring keeps at least one.</summary>
+        public void Remove(int i)
+        {
+            if (Count < 2) return;
+            var orbs = new List<Orb>(Orbs);
+            orbs.RemoveAt(i);
+            if (LastArrived > i || LastArrived == orbs.Count) LastArrived--;
+            Resize(orbs);
+        }
+
+        /// <summary>A whole turn is always Count long, so with another count every position is measured anew.</summary>
+        void Resize(List<Orb> orbs)
+        {
+            double scale = (double)orbs.Count / Count;
+            foreach (var o in orbs) { o.X *= scale; o.Target *= scale; }
+            Travel *= scale;
+            Orbs = orbs.ToArray();
+            strayed = null;
+        }
 
         // While re-spacing: the orb the others line up behind, how far each began from its even place, and the time so far.
         int lead;
@@ -106,13 +161,15 @@ namespace Enso
         {
             double wait = 1;
             foreach (var o in Orbs) wait = Math.Min(wait, o.NextLine * Count - o.X);
-            return Math.Max(0, wait);
+            return Math.Max(0, Math.Min(1, wait / PerLoop));
         }
 
         void Spread(int count, double wait)
         {
             var orbs = new Orb[count];
+            if (Usual > 0) wait = Math.Min(1, wait * count / Usual);
             for (int i = 0; i < count; i++) orbs[i] = new Orb { X = count - wait - i, NextLine = 1 };
+            if (Count > 0) Travel *= (double)count / Count;
             Orbs = orbs;
             LastArrived = 0;
             strayed = null;
@@ -158,6 +215,7 @@ namespace Enso
         /// <summary>Moves every orb on by this many loops, apart from held and waiting ones. Returns how many reached the start line.</summary>
         public int Advance(double loops, double seconds)
         {
+            loops *= PerLoop;
             Travel += loops;
             bool anyHeld = false;
             foreach (var o in Orbs) { anyHeld |= o.Held; o.Waiting = false; }
