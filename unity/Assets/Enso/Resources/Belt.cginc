@@ -1,0 +1,58 @@
+// Enso Soundscapes (Unity port) — how the belts in EnsoBelt.shader bend and crackle.
+// OrbitBelt.cs repeats Squeeze, to know where a belt can be touched.
+
+float Rand(float a, float b, float c)
+{
+    float3 p = frac(float3(a, b, c) * float3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return frac((p.x + p.y) * p.z);
+}
+
+// How much of its size a belt keeps in this direction, with an orb pressing on it.
+// press: the orb's place, with the belt's half-width as 1, and in w the room the orb needs around that.
+float Squeeze(float3 toward, float4 press)
+{
+    float far = length(press.xyz);
+    if (press.w <= 0 || far < 0.001) return 1;
+    float deep = clamp(1 - (far - press.w), 0, 0.9);
+    float wide = 1 - sqrt(1 - min(0.9, press.w * press.w / (far * far)));
+    return 1 - deep * exp(-0.4 * (1 - dot(toward, press.xyz) / far) / max(wide, 0.001));
+}
+
+// Where a point of the belt is now. along: 0 to 1 from end to end of its field line. dent: how hard it is pressed there.
+float3 BeltPlace(float3 p, float along, float belt, float spin, float4 press[4], float zap, float tick, out float dent)
+{
+    float s = sin(spin), c = cos(spin);
+    p = float3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
+    float3 toward = p / max(length(p), 0.0001);
+    float keep = 1;
+    for (int i = 0; i < 4; i++) keep = min(keep, Squeeze(toward, press[i]));
+    dent = 1 - keep;
+    // Lightning: every corner of a line jumps to a new place several times a second.
+    float corner = floor(along * 28 + 0.5);
+    float3 jump = float3(Rand(corner, belt, tick), Rand(corner, belt + 40, tick), Rand(corner, belt + 80, tick)) * 2 - 1;
+    return p * keep + jump * 0.075 * max(zap, saturate(dent * 1.5) * 0.4) * sin(along * 3.14159);
+}
+
+// Color and see-throughness of a point. show: how much of the belt is left. reach: how far out from the planet it has grown.
+float4 BeltColor(float4 color, float strength, float along, float belt, float dent, float show, float reach, float zap, float tick)
+{
+    float out01 = sin(along * 3.14159);
+    out01 *= out01;
+    // The lines go out one after another, instead of all fading together.
+    float lit = saturate((show - 0.8 * Rand(belt, 3, 7)) / 0.2);
+    float alpha = strength * lerp(show, lit, zap);
+    // Sparks jump along the lines.
+    float spark = step(0.55, Rand(floor(along * 9), belt, tick));
+    alpha *= lerp(1, 0.35 + 1.6 * spark, zap);
+    if (belt > 27.5) alpha *= 1 - zap; // the skin between the lines doesn't join in
+    float tip = 0;
+    if (reach < 1)
+    {
+        float edge = reach * 1.1;
+        alpha *= 1 - smoothstep(edge - 0.08, edge, out01);
+        tip = saturate(1 - abs(out01 - edge + 0.08) * 8);
+    }
+    float glow = saturate(max(max(zap * spark, tip), dent * 1.2));
+    return float4(lerp(color.rgb, float3(0.85, 0.94, 1), glow * 0.8), saturate(alpha * (1 + tip + dent)) * color.a);
+}

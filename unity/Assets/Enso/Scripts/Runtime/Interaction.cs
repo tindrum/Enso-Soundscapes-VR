@@ -50,6 +50,7 @@ namespace Enso.UnityApp
         public bool Aiming;           // showing a warp arc instead of the ray
         public float WheelDelta;      // mouse wheel in the desktop preview
         public float Rumble;          // set by the thing being held, every frame it should be felt: 0..1
+        public float Touch;           // rumble from what the empty hand is touching: 0..1
         public bool Pressed;          // the trigger
         public float Grip;            // how far the grip is squeezed, 0..1
         public GripStage Stage { get; private set; }
@@ -101,7 +102,7 @@ namespace Enso.UnityApp
         }
 
         /// <summary>The touchable thing that the controller is inside, as a hit at no distance.</summary>
-        bool Touch(out RaycastHit hit)
+        bool TouchedThing(out RaycastHit hit)
         {
             int n = Physics.OverlapSphereNonAlloc(Origin, 0.02f, touching, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < n; i++)
@@ -169,7 +170,7 @@ namespace Enso.UnityApp
 
             IPointerTarget target = null;
             IGrippable grippable = null;
-            HasHit = Touch(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
+            HasHit = TouchedThing(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
             if (HasHit)
             {
                 HitPoint = hit.point;

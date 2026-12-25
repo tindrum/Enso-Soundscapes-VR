@@ -59,6 +59,10 @@ namespace Enso.UnityApp
         public float Tail;
         /// <summary>How much of the belt around it shows.</summary>
         public float Belt;
+        /// <summary>The belt turns to lightning as it goes out with an exploding planet and as it grows back. 0 to 1.</summary>
+        public float BeltZap;
+        /// <summary>The planet has exploded and its belt is gone, so the belt has to grow back from the middle.</summary>
+        public bool BeltRegrows;
         /// <summary>Set by hand to show or hide the belt. Null leaves it to come and go by itself.</summary>
         public bool? BeltSwitch;
         public bool Hovered;
@@ -89,6 +93,7 @@ namespace Enso.UnityApp
         const float RingFadeSeconds = 0.8f;
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
         const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
+        const float BeltFizzleSeconds = 0.9f, BeltRegrowSeconds = 3f;
         const float LargestRipple = 1.1f; // meters
         const int Sparks = 14, TailDots = 6;
         public const int MaxDots = 6 * MaxPlanets * (1 + TailDots) + 6 * Sparks;
@@ -218,7 +223,16 @@ namespace Enso.UnityApp
             float belt = orb.Held ? Mathf.Max(Mathf.InverseLerp(2f, 1.1f, (float)(orbit.Nearest(k) / orbit.Gap)), Mathf.InverseLerp(0.4f, 0.8f, v.Strain)) : 0f;
             if (!orb.Held && v.BeltSwitch == false) v.BeltSwitch = null; // hiding it lasts for one hold
             if (v.BeltSwitch.HasValue) belt = v.BeltSwitch.Value ? 1f : 0f;
-            v.Belt = Mathf.MoveTowards(v.Belt, belt, dt * 2.5f);
+            if (!orb.Whole && past < ReturnAngle + ReturnFade / 2) // exploded, or only just coming back
+            {
+                v.Belt = Mathf.MoveTowards(v.Belt, 0f, dt / BeltFizzleSeconds);
+                v.BeltZap = 1f;
+                v.BeltRegrows = v.Belt <= 0f;
+                return;
+            }
+            v.BeltRegrows &= belt > 0f && v.Belt < 1f;
+            v.Belt = Mathf.MoveTowards(v.Belt, belt, v.BeltRegrows ? dt / BeltRegrowSeconds : dt * 2.5f);
+            v.BeltZap = v.BeltRegrows ? 1f - 0.6f * v.Belt : Mathf.MoveTowards(v.BeltZap, 0f, dt);
         }
 
         /// <summary>The spreading ring at the start line. False when there is none to draw.</summary>
@@ -263,6 +277,7 @@ namespace Enso.UnityApp
                     if (alpha <= 0f) continue;
                     float past = r.PastDegrees(k);
                     float size = normal * Mathf.Lerp(1f, GrowTo, v.Grow) * (1f + 0.15f * v.Lit);
+                    if (!Broken(r, k)) size *= Mathf.Lerp(0.5f, 1f, v.Alpha); // grows as it fades in
                     float bright = Mathf.Max(r.Pulse * 0.25f, 0.6f * v.Grow, 0.5f * v.Lit);
                     if (Broken(r, k)) bright = Mathf.Lerp(1f, bright, v.Alpha); // a flash inside the pieces
                     else { v.Size = size; v.Bright = bright; }
@@ -320,6 +335,7 @@ namespace Enso.UnityApp
         int[] shownRolls;
         readonly List<OrbitBelt> belts = new List<OrbitBelt>(); // made when first needed
         Mesh beltMesh;
+        Shader beltShader;
         readonly List<Object> owned = new List<Object>();
 
         public static OrbitArray Create(Transform parent, Conductor conductor)
@@ -360,6 +376,8 @@ namespace Enso.UnityApp
             shownRolls = new int[model.Rings.Count];
             beltMesh = OrbitBelt.BuildMesh();
             owned.Add(beltMesh);
+            beltShader = Resources.Load<Shader>("EnsoBelt");
+            if (beltShader == null) Debug.LogWarning("[Enso] EnsoBelt shader not found, so the belts won't show.");
 
             var go = new GameObject("Planets");
             go.transform.SetParent(transform, false);
@@ -428,6 +446,7 @@ namespace Enso.UnityApp
             ShowShatters(); // before Fill, while each planet's last size is still that of the moment it broke
             dots.SetParticles(buffer, model.Fill(buffer));
             ShowBalls();
+            FeelHands();
         }
 
         void BuildBalls()
@@ -494,19 +513,54 @@ namespace Enso.UnityApp
             }
         }
 
+        OrbitBelt NewBelt()
+        {
+            var shape = Shape("Belt", beltMesh, Color.white, 3, out _);
+            var mat = new Material(beltShader);
+            owned.Add(mat);
+            shape.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return new OrbitBelt(shape, mat);
+        }
+
         void ShowBelts()
         {
             int used = 0;
             foreach (var o in orbs)
             {
-                float alpha = o.Ring.Views[o.Index].Belt * o.Ring.Shown;
-                if (alpha <= 0f || o.Index >= o.Ring.Voice.Orbit.Count || o.Ring.Muted) continue;
-                if (used == belts.Count) belts.Add(new OrbitBelt(Shape("Belt", beltMesh, Color.white, 3, out var mat), mat));
-                // Reaches to where the next planet's edge stops.
-                float width = OrbitModel.PlanetSize(o.Ring) * (OrbitModel.BeltGap - 0.6f);
-                belts[used++].Show(OrbitModel.PointAt(OrbitModel.StartAngle + o.Ring.PastDegrees(o.Index), o.Ring.Radius), width, o.GripHeight, o.Ring.Color, alpha);
+                var r = o.Ring;
+                var v = r.Views[o.Index];
+                o.Belt = null;
+                if (v.Belt * r.Shown <= 0.01f || o.Index >= r.Voice.Orbit.Count || r.Muted || beltShader == null) continue;
+                if (used == belts.Count) belts.Add(NewBelt());
+                var belt = belts[used++];
+                // Reaches to where the next planet's edge stops. Its height follows from its width, so it always has the same shape.
+                belt.Place(o.transform.localPosition, OrbitModel.PlanetSize(r) * (OrbitModel.BeltGap - 0.6f));
+                foreach (var other in orbs)
+                {
+                    var ov = other.Ring.Views[other.Index];
+                    if (other != o && other.Index < other.Ring.Voice.Orbit.Count && !other.Ring.Muted && !OrbitModel.Broken(other.Ring, other.Index))
+                        belt.PressedBy(other.transform.localPosition, ov.Size * 0.5f * ov.Alpha * other.Ring.Shown);
+                }
+                belt.Show(r.Color, r.Shown, v);
+                o.Belt = belt;
             }
             for (; used < belts.Count; used++) belts[used].Hide();
+        }
+
+        /// <summary>Lets empty hands feel the belts and planets they touch.</summary>
+        void FeelHands()
+        {
+            var rig = EnsoRig.Instance;
+            if (rig == null) return;
+            rig.Left.Touch = rig.Left.Tracked ? Feel(rig.Left.Origin) : 0;
+            rig.Right.Touch = rig.Right.Tracked ? Feel(rig.Right.Origin) : 0;
+        }
+
+        float Feel(Vector3 hand)
+        {
+            float most = 0;
+            foreach (var o in orbs) most = Mathf.Max(most, o.Feel(hand));
+            return most;
         }
 
         // ---------------- shapes ----------------
