@@ -2,8 +2,8 @@
 // controller rays through Unity's built-in XR input (works with OpenXR on the
 // Steam Frame, standalone or over SteamVR), plus a mouse preview in the Editor
 // when no headset is running: left-click to use things, right-drag to look,
-// mouse wheel while dragging to push/pull, WASD to walk, and Space in place of
-// pushing the thumbstick forward.
+// mouse wheel while dragging to push/pull, WASD to walk, and in place of
+// the thumbstick, Space (forward), Q and E (left and right) and X (back).
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
@@ -224,7 +224,7 @@ namespace Enso.UnityApp
             mouse.Direction = ray.direction;
             mouse.Tracked = true;
             mouse.Pressed = DesktopInput.LeftHeld;
-            mouse.Stick = DesktopInput.Key(' ') ? Vector2.up : Vector2.zero;
+            mouse.Stick = DesktopInput.Stick;
             mouse.WheelDelta = DesktopInput.Wheel * 0.25f;
             mouse.Update();
         }
@@ -233,6 +233,9 @@ namespace Enso.UnityApp
     /// <summary>Mouse/keyboard for the desktop preview, with either Unity input setting.</summary>
     static class DesktopInput
     {
+        /// <summary>Keys that stand in for the thumbstick.</summary>
+        public static Vector2 Stick => Key(' ') ? Vector2.up : Key('X') ? Vector2.down : Key('Q') ? Vector2.left : Key('E') ? Vector2.right : Vector2.zero;
+
 #if ENABLE_INPUT_SYSTEM
         public static Vector2 MousePosition => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
         public static Vector2 MouseDelta => Mouse.current != null ? Mouse.current.delta.ReadValue() * 0.5f : Vector2.zero;
@@ -249,6 +252,9 @@ namespace Enso.UnityApp
                 case 'A': return kb.aKey.isPressed;
                 case 'S': return kb.sKey.isPressed;
                 case 'D': return kb.dKey.isPressed;
+                case 'Q': return kb.qKey.isPressed;
+                case 'E': return kb.eKey.isPressed;
+                case 'X': return kb.xKey.isPressed;
                 case ' ': return kb.spaceKey.isPressed;
                 default: return false;
             }
@@ -267,6 +273,9 @@ namespace Enso.UnityApp
                 case 'A': return Input.GetKey(KeyCode.A);
                 case 'S': return Input.GetKey(KeyCode.S);
                 case 'D': return Input.GetKey(KeyCode.D);
+                case 'Q': return Input.GetKey(KeyCode.Q);
+                case 'E': return Input.GetKey(KeyCode.E);
+                case 'X': return Input.GetKey(KeyCode.X);
                 case ' ': return Input.GetKey(KeyCode.Space);
                 default: return false;
             }

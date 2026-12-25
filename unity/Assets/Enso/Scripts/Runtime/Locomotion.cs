@@ -1,7 +1,8 @@
 // Enso Soundscapes (Unity port) — moving around the room with either thumbstick.
-//   • Warp (the default): push the stick and a circle appears on the floor where
-//     the controller points; let go and you are standing there. Pull the trigger
-//     while aiming to cancel.
+//   • Warp (the default): push the stick forward and a circle appears on the
+//     floor where the controller points; let go and you are standing there. Pull
+//     the trigger while aiming to cancel. Push the stick left or right to turn
+//     45 degrees, or pull it back to turn around: one turn per push.
 //   • Push to move: the stick glides you around, relative to where you look.
 // While a controller's trigger is held, its stick belongs to the thing being
 // held (see Grabbable), so it never moves you; let the stick spring back to the
@@ -14,6 +15,7 @@ namespace Enso.UnityApp
     {
         const string PrefKey = "enso.pushToMove";
         const float StickCentered = 0.25f, StickPushed = 0.6f;
+        const float SnapTurn = 45f;                         // degrees
         const float WalkSpeed = 1.5f;                       // meters per second
         const float ThrowSpeed = 7f, Gravity = 9.81f;       // shape of the aiming arc
         const float MaxFromCenter = MoonGround.FloorRadius - 1f;
@@ -88,7 +90,14 @@ namespace Enso.UnityApp
             if (!p.StickFree) return;
 
             if (pushToMove) Walk(p.Stick, push, dt);
-            else if (aiming == null && push > StickPushed) { aiming = p; p.Aiming = true; }
+            else if (aiming == null && push > StickPushed)
+            {
+                // Which way the stick was first pushed decides what this push does, so it can wander
+                // while you aim without turning you.
+                float turn = TurnFor(p.Stick);
+                if (turn == 0) { aiming = p; p.Aiming = true; }
+                else { Turn(turn); p.StickFree = false; }
+            }
             if (aiming == p) Aim(p);
         }
 
@@ -100,14 +109,37 @@ namespace Enso.UnityApp
             arc.enabled = circle.enabled = false;
         }
 
-        /// <summary>Stand in the middle of the room, where the default layout is around you.</summary>
-        public void ReturnToMiddle() => StandAt(Vector3.zero);
+        /// <summary>Degrees to turn for a push of the stick: 0 within 45 degrees of forward, 180 within 45 degrees of back.</summary>
+        static float TurnFor(Vector2 stick)
+        {
+            float side = Mathf.Abs(stick.x);
+            if (stick.y >= side) return 0;
+            if (-stick.y >= side) return 180;
+            return stick.x > 0 ? SnapTurn : -SnapTurn;
+        }
+
+        /// <summary>Turn on the spot: the tracked space swings around your head, so you don't shift sideways.</summary>
+        void Turn(float degrees)
+        {
+            origin.RotateAround(head.position, Vector3.up, degrees);
+            moved = true;
+        }
+
+        /// <summary>
+        /// Stand in the middle of the room, where the default layout is around you, with any thumbstick
+        /// turns undone so that the control panel isn't left behind you.
+        /// </summary>
+        public void ReturnToMiddle()
+        {
+            origin.rotation = Quaternion.identity;
+            StandAt(Vector3.zero);
+        }
 
         /// <summary>
         /// Start in the middle of the room, wherever in your play space you are standing. Call every
         /// frame. It centers you once when the headset is first tracked, and once more when a controller
         /// is: those only reach the app after Steam's launch screen is dismissed, and you may have
-        /// stepped aside by then. It never moves you again after you have used the thumbstick to move.
+        /// stepped aside by then. It never moves you again after you have used the thumbstick to move or turn.
         /// </summary>
         public void CenterAtStart(bool headTracked, bool controllerTracked)
         {
