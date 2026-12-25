@@ -3,6 +3,7 @@
 // that in the generated Gradle project, so nothing in the Unity project changes and there is
 // nothing to commit. The art is Assets/Enso/Resources/Icons/icon-1024.png, or the placeholder
 // AppIcon/app-icon.png if that's missing. Frame Control builds the Steam poster from the APK's icon.
+//
 //   #12     the newest merged pull request in this copy of the code
 //   #12+3   the same, plus 3 commits made after it
 //   #?      Git couldn't be read, so the number is unknown
