@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — puts the control panel away and brings it back.
-// The bumper on the panel breaks it into energy that pours down into Hatch 12, and a
-// green dome swells out of the hatch and pulses. The trigger or the bumper on the dome
+// The bumper on the panel, or the trigger or the bumper on the dome of Hatch 12, breaks it
+// into energy that pours down into the hatch, and the dome starts to pulse. The dome also
 // brings the panel back to its usual place above the hatch, wherever it was before.
 // The app always starts with the panel out.
 //
@@ -11,18 +11,13 @@ using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public sealed class PanelHatch : MonoBehaviour, ITouchable, ISwitchable
+    public sealed class PanelHatch : MonoBehaviour
     {
         // The timing inside these is in PanelEnergy.cginc. A spark's flight takes longer from far away.
         const float RezSeconds = 1.2f, ShortFlight = 0.75f, LongFlight = 1.9f;
         const float Near = 2f, Far = 8f;                         // meters from the hatch, for the shortest and longest flight
         float HideSeconds => 1.5f + far + flight;                // from far away, the sparks also leave over one more second
-        float DomeFrom => 0.7f + flight;                         // seconds into hiding, as the first energy arrives
-        const float DomeGrowth = 0.6f;
-        const float DomeFade = 0.3f;
-        public const float DomeRadius = 0.05f, HaloRadius = 0.2f;       // the dome fits inside the hatch's rim
-        public const float PulseSeconds = 1.5f;
-        const float Reach = 0.1f, ReachWithDistance = 0.045f;    // you can point this far beside it, or more from far away
+        float ArrivesAt => 0.75f + flight;                       // seconds into hiding, when the first energy reaches the hatch
         // Rumble strength, 0 to 1. The hand that did it feels all of it, the other hand a part.
         const float Knock = 0.8f, KnockSeconds = 0.12f, Crackle = 0.5f, FaintPull = 0.12f, FullPull = 0.55f, Shimmer = 0.35f;
         const float CrackleSeconds = 0.9f, OtherHand = 0.5f;
@@ -34,50 +29,35 @@ namespace Enso.UnityApp
 
         State state = State.Out;
         ControlPanel panel;
-        Transform dome;
-        MeshRenderer domeShape;
-        Material domeMat, energyMat;
+        HatchDome dome;
+        Material energyMat;
         Transform energy;
         MeshRenderer energyShape;
         Mesh energyMesh;
-        SphereCollider ball;
         Camera pictureCamera;
         RenderTexture picture;
-        float age, domeSize, pulseFrom, flight = ShortFlight, far;
+        float age, flight = ShortFlight, far;
         int returnFrame;
         Pointer hand;            // that hid the panel or brought it back
-        bool hover, pictured;
+        bool pictured;
 
         public static PanelHatch Create(Transform parent, ControlPanel panel)
         {
-            var go = new GameObject("Hatch 12 Dome");
+            var go = new GameObject("Panel Hatch");
             go.transform.SetParent(parent, false);
             go.transform.position = MoonGround.Hatch;
             var h = go.AddComponent<PanelHatch>();
             h.panel = panel;
             panel.OnHide = h.Hide;
+            h.dome = HatchDome.Create(parent, "Hatch 12 Dome", MoonGround.Hatch, h.Toggle);
+            h.dome.Usable = true;
             h.Build();
             return h;
         }
 
         void Build()
         {
-            ball = gameObject.AddComponent<SphereCollider>();
-            ball.isTrigger = true;
-            ball.enabled = false;
-
-            dome = new GameObject("Dome").transform;
-            dome.SetParent(transform, false);
-            dome.gameObject.AddComponent<MeshFilter>().sharedMesh = BuildDome();
-            domeShape = dome.gameObject.AddComponent<MeshRenderer>();
-            var shader = Resources.Load<Shader>("EnsoHatchDome");
-            if (shader == null) Debug.LogWarning("[Enso] EnsoHatchDome shader not found, so the dome on Hatch 12 looks plain.");
-            domeMat = shader != null ? new Material(shader) : Ui3D.Transparent(Color.green);
-            domeMat.SetFloat("_Halo", HaloRadius);
-            domeShape.sharedMaterial = domeMat;
-            domeShape.enabled = false;
-
-            shader = Resources.Load<Shader>("EnsoPanelEnergy");
+            var shader = Resources.Load<Shader>("EnsoPanelEnergy");
             if (shader == null)
             {
                 Debug.LogWarning("[Enso] EnsoPanelEnergy shader not found, so the control panel hides without an effect.");
@@ -117,13 +97,16 @@ namespace Enso.UnityApp
         void OnDestroy()
         {
             DropPicture();
-            Destroy(dome.GetComponent<MeshFilter>().sharedMesh);
-            Destroy(domeMat);
             if (energyMesh != null) Destroy(energyMesh);
             if (energyMat != null) Destroy(energyMat);
         }
 
         // ---------------- hiding and showing ----------------
+
+        void Toggle(Pointer p)
+        {
+            if (state == State.Out) Hide(p); else Show(p);
+        }
 
         void Hide(Pointer p)
         {
@@ -133,7 +116,6 @@ namespace Enso.UnityApp
             age = 0;
             far = Mathf.InverseLerp(Near, Far, Vector3.Distance(panel.transform.position, transform.position));
             flight = Mathf.Lerp(ShortFlight, LongFlight, far);
-            hover = false;
             state = State.Hiding;
             if (energyMat != null)
             {
@@ -144,7 +126,7 @@ namespace Enso.UnityApp
                 SetLayer(0);
                 ShowEnergy(false);
             }
-            else age = DomeFrom;
+            else age = ArrivesAt;
             panel.gameObject.SetActive(false);
             panel.GoHome?.Invoke(); // now, so that it is also there if you quit while it is hidden
         }
@@ -154,7 +136,6 @@ namespace Enso.UnityApp
             if (state != State.Hidden) return;
             hand = p;
             age = 0;
-            ball.enabled = false;
             state = State.Returning;
             panel.GoHome?.Invoke(); // again, to face you where you are now
             panel.gameObject.SetActive(true);
@@ -171,9 +152,6 @@ namespace Enso.UnityApp
             if (state == State.Hiding)
             {
                 age += Time.deltaTime;
-                float grown = Mathf.Clamp01((age - DomeFrom) / DomeGrowth);
-                if (domeSize == 0 && grown > 0) pulseFrom = Time.time - PulseSeconds / 2; // bright as the energy lands
-                domeSize = Mathf.SmoothStep(0, 1, grown);
                 if (energyMat != null)
                 {
                     energyMat.SetFloat("_Age", age);
@@ -182,7 +160,6 @@ namespace Enso.UnityApp
                 if (age >= HideSeconds)
                 {
                     EndEnergy();
-                    ball.enabled = true;
                     state = State.Hidden;
                 }
             }
@@ -196,21 +173,20 @@ namespace Enso.UnityApp
                     ShowEnergy(true);
                 }
                 else age += Time.deltaTime;
-                domeSize = Mathf.SmoothStep(1, 0, age / DomeFade);
                 if (energyMat != null)
                 {
                     energy.SetPositionAndRotation(panel.transform.position, panel.transform.rotation); // you may already be moving it
                     energyMat.SetFloat("_Age", age);
                 }
-                if (energyMat == null ? domeSize <= 0 : age >= RezSeconds)
+                if (energyMat == null || age >= RezSeconds)
                 {
                     if (energyMat != null) SetLayer(0);
                     EndEnergy();
-                    domeSize = 0;
                     state = State.Out;
                 }
             }
-            DrawDome();
+            dome.Usable = state == State.Out || state == State.Hidden;
+            dome.Pulsing = state == State.Hidden || state == State.Hiding && age >= ArrivesAt;
             Feel(state == State.Hiding ? HidingRumble(age, HideSeconds) : state == State.Returning ? ReturningRumble(age) : 0);
         }
 
@@ -236,29 +212,6 @@ namespace Enso.UnityApp
         /// <summary>A knock, then a fine shimmer that dies away as the panel settles.</summary>
         static float ReturningRumble(float age) =>
             age < KnockSeconds ? Knock : Random.value * Shimmer * Mathf.Clamp01(1 - age / RezSeconds);
-
-        void DrawDome()
-        {
-            domeShape.enabled = domeSize > 0;
-            if (domeSize <= 0) return;
-            float beat = 0.5f - 0.5f * Mathf.Cos((Time.time - pulseFrom) / PulseSeconds * 2 * Mathf.PI);
-            float light = Mathf.Lerp(0.12f, 1, beat);
-            if (hover) light = Mathf.Max(light, 0.8f);
-            domeMat.SetFloat("_Light", light * domeSize);
-            dome.localScale = Vector3.one * (DomeRadius * domeSize);
-            ball.radius = ReachFrom(transform.position);
-        }
-
-        /// <summary>How far beside a hatch you can point from where you are, meters.</summary>
-        public static float ReachFrom(Vector3 hatch) => Mathf.Max(Reach, ReachWithDistance * Vector3.Distance(hatch, EnsoRig.HeadPosition));
-
-        // ---------------- pointing at the dome ----------------
-
-        public void Hover(bool on) => hover = on;
-        public void Press(Pointer p, RaycastHit hit) => Show(p);
-        public void Drag(Pointer p) { }
-        public void Release(Pointer p) { }
-        public void Switch(Pointer p) => Show(p);
 
         // ---------------- the energy ----------------
 
@@ -353,44 +306,6 @@ namespace Enso.UnityApp
             mesh.SetVertices(verts);
             mesh.SetUVs(0, corners);
             mesh.SetTriangles(tris, 0);
-            return mesh;
-        }
-
-        /// <summary>Half a sphere of radius 1, and four corners for the halo.</summary>
-        public static Mesh BuildDome()
-        {
-            const int around = 32, up = 8;
-            var verts = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var corners = new List<Vector3>();
-            var tris = new List<int>();
-            for (int i = 0; i < 4; i++)
-            {
-                verts.Add(new Vector3(0, 0.5f, 0));
-                normals.Add(Vector3.up);
-                corners.Add(new Vector3(i % 2 * 2 - 1, i < 2 ? -1 : 1, 1));
-            }
-            // Drawn before the dome. Its corners run right and up as you see them.
-            tris.AddRange(new[] { 0, 2, 3, 0, 3, 1 });
-            int first = verts.Count;
-            for (int j = 0; j <= up; j++)
-                for (int i = 0; i <= around; i++)
-                {
-                    float a = i * 2 * Mathf.PI / around, h = j * Mathf.PI / 2 / up;
-                    var n = new Vector3(Mathf.Sin(a) * Mathf.Cos(h), Mathf.Sin(h), Mathf.Cos(a) * Mathf.Cos(h));
-                    verts.Add(n);
-                    normals.Add(n);
-                    corners.Add(Vector3.zero);
-                    if (i == around || j == up) continue;
-                    int v = first + j * (around + 1) + i, over = v + around + 1;
-                    tris.AddRange(new[] { v, v + 1, over + 1, v, over + 1, over });
-                }
-            var mesh = new Mesh { name = "Hatch Dome" };
-            mesh.SetVertices(verts);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, corners);
-            mesh.SetTriangles(tris, 0);
-            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (4 * HaloRadius / DomeRadius));
             return mesh;
         }
     }

@@ -1,24 +1,31 @@
-// Enso Soundscapes (Unity port) — the green dome on Hatch 6. It pulses while something is
-// waiting inside. Hatch 12's dome looks the same, but PanelHatch.cs runs that one.
+// Enso Soundscapes (Unity port) — the green dome on a hatch. It is always there, and the
+// trigger or the bumper on it shows or hides whatever belongs to the hatch: the control panel
+// (PanelHatch.cs) or the monolith (Monolith.cs). It pulses while that is inside, and glows
+// faintly while it is out.
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
     public sealed class HatchDome : MonoBehaviour, ITouchable, ISwitchable
     {
-        const float GrowSeconds = 0.4f, HoverSize = 0.6f;
+        const float Radius = 0.05f, HaloRadius = 0.2f;          // meters; the dome fits inside the hatch's rim
+        const float PulseSeconds = 1.5f;
+        const float Dimmest = 0.12f, Steady = 0.22f, PointedAt = 0.8f; // brightness: between pulses, while its thing is out, and at least this when pointed at
+        const float LightPerSecond = 4f;                        // how fast it can change, a little faster than the pulse does
+        const float Reach = 0.1f, ReachWithDistance = 0.045f;   // you can point this far beside it, or more from far away
 
-        /// <summary>Something is inside. If not, the dome only shows while you point at the hatch.</summary>
+        /// <summary>Something is inside.</summary>
         public bool Pulsing;
         /// <summary>It can be pressed.</summary>
         public bool Usable;
 
         Action<Pointer> onUse;
-        Transform dome;
+        Mesh mesh;
         Material mat;
         SphereCollider ball;
-        float size;
+        float light = Steady, pulse;
         bool hover;
 
         public static HatchDome Create(Transform parent, string name, Vector3 at, Action<Pointer> onUse)
@@ -30,34 +37,35 @@ namespace Enso.UnityApp
             h.onUse = onUse;
             h.ball = go.AddComponent<SphereCollider>();
             h.ball.isTrigger = true;
-            h.dome = new GameObject("Dome").transform;
-            h.dome.SetParent(go.transform, false);
-            h.dome.gameObject.AddComponent<MeshFilter>().sharedMesh = PanelHatch.BuildDome();
+            h.ball.enabled = false;
+            var dome = new GameObject("Dome");
+            dome.transform.SetParent(go.transform, false);
+            dome.transform.localScale = Vector3.one * Radius;
+            dome.AddComponent<MeshFilter>().sharedMesh = h.mesh = BuildDome();
             var shader = Resources.Load<Shader>("EnsoHatchDome");
+            if (shader == null) Debug.LogWarning("[Enso] EnsoHatchDome shader not found, so the domes on the hatches look plain.");
             h.mat = shader != null ? new Material(shader) : Ui3D.Transparent(Color.green);
-            h.mat.SetFloat("_Halo", PanelHatch.HaloRadius);
-            h.dome.gameObject.AddComponent<MeshRenderer>().sharedMaterial = h.mat;
+            h.mat.SetFloat("_Halo", HaloRadius);
+            dome.AddComponent<MeshRenderer>().sharedMaterial = h.mat;
             return h;
         }
 
         void OnDestroy()
         {
-            Destroy(dome.GetComponent<MeshFilter>().sharedMesh);
+            Destroy(mesh);
             Destroy(mat);
         }
 
         void LateUpdate()
         {
-            size = Mathf.MoveTowards(size, Pulsing ? 1 : hover && Usable ? HoverSize : 0, Time.deltaTime / GrowSeconds);
-            dome.gameObject.SetActive(size > 0);
             ball.enabled = Usable;
-            ball.radius = PanelHatch.ReachFrom(transform.position);
-            if (size <= 0) return;
-            float light = Mathf.Lerp(0.12f, 1, 0.5f - 0.5f * Mathf.Cos(Time.time / PanelHatch.PulseSeconds * 2 * Mathf.PI));
-            if (hover || !Pulsing) light = Mathf.Max(light, 0.8f);
-            float eased = Mathf.SmoothStep(0, 1, size);
-            mat.SetFloat("_Light", light * eased);
-            dome.localScale = Vector3.one * (PanelHatch.DomeRadius * eased);
+            ball.radius = Mathf.Max(Reach, ReachWithDistance * Vector3.Distance(transform.position, EnsoRig.HeadPosition));
+            // Every spell of pulsing starts at its brightest, as its thing arrives.
+            pulse = Pulsing ? pulse + Time.deltaTime : 0;
+            float target = Pulsing ? Mathf.Lerp(Dimmest, 1, 0.5f + 0.5f * Mathf.Cos(pulse / PulseSeconds * 2 * Mathf.PI)) : Steady;
+            if (hover && Usable) target = Mathf.Max(target, PointedAt);
+            light = Mathf.MoveTowards(light, target, LightPerSecond * Time.deltaTime);
+            mat.SetFloat("_Light", light);
         }
 
         public void Hover(bool on) => hover = on;
@@ -65,5 +73,43 @@ namespace Enso.UnityApp
         public void Drag(Pointer p) { }
         public void Release(Pointer p) { }
         public void Switch(Pointer p) { if (Usable) onUse(p); }
+
+        /// <summary>Half a sphere of radius 1, and four corners for the halo.</summary>
+        static Mesh BuildDome()
+        {
+            const int around = 32, up = 8;
+            var verts = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var corners = new List<Vector3>();
+            var tris = new List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                verts.Add(new Vector3(0, 0.5f, 0));
+                normals.Add(Vector3.up);
+                corners.Add(new Vector3(i % 2 * 2 - 1, i < 2 ? -1 : 1, 1));
+            }
+            // Drawn before the dome. Its corners run right and up as you see them.
+            tris.AddRange(new[] { 0, 2, 3, 0, 3, 1 });
+            int first = verts.Count;
+            for (int j = 0; j <= up; j++)
+                for (int i = 0; i <= around; i++)
+                {
+                    float a = i * 2 * Mathf.PI / around, h = j * Mathf.PI / 2 / up;
+                    var n = new Vector3(Mathf.Sin(a) * Mathf.Cos(h), Mathf.Sin(h), Mathf.Cos(a) * Mathf.Cos(h));
+                    verts.Add(n);
+                    normals.Add(n);
+                    corners.Add(Vector3.zero);
+                    if (i == around || j == up) continue;
+                    int v = first + j * (around + 1) + i, over = v + around + 1;
+                    tris.AddRange(new[] { v, v + 1, over + 1, v, over + 1, over });
+                }
+            var mesh = new Mesh { name = "Hatch Dome" };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, corners);
+            mesh.SetTriangles(tris, 0);
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * (4 * HaloRadius / Radius));
+            return mesh;
+        }
     }
 }

@@ -14,9 +14,10 @@ the mouse and keyboard.
 - **Control panel** in front of you: Play/Stop, **Auto-cycle** (moves to the
   next track every 8 minutes, blending keys), the six **tracks**, and **Key** /
   **Mode** pickers to play any track in your own key. Grip it to move it.
-- **Hiding the control panel**: press the bumper on it, and it breaks into energy that pours into Hatch 12, on the
-  ground ahead of you. The hatch's dome then pulses green. Press the trigger or the bumper on the dome to bring the
-  panel back to its usual place above the hatch, even if you had moved it far away. It always starts out in the open.
+- **Hiding the control panel**: point at the green dome on Hatch 12, on the ground ahead of you, and press the
+  trigger or the bumper. The panel breaks into energy that pours into the hatch, and the dome starts to pulse. Do the
+  same again to bring the panel back to its usual place above the hatch, even if you had moved it far away. The
+  bumper on the panel itself hides it too. It always starts out in the open.
 - **Six instrument orbs** in a ring 2 m around you. Each one's sound comes from
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
