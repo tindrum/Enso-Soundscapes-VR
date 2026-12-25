@@ -1,7 +1,8 @@
 // Enso Soundscapes (Unity port) — Moonbase Alpha in low relief on the ground
 // around you. Its shapes come from Resources/EnsoMoon/moonbase-alpha.fbx, which is
 // exported from Models/moonbase-alpha.blend: edit that in Blender, not this file.
-// The whole model is joined into one mesh, tinted with the materials' base colors.
+// The whole model is joined into one mesh. Parts with the material "Moon base" are colored
+// by the picture Resources/EnsoMoon/moonbase-color.png, others by their own base color.
 //
 // It also works out the shadows the main light casts from the base. Each point
 // of a square map gets the height below which it is in shadow, found by sweeping
@@ -33,7 +34,8 @@ namespace Enso.UnityApp
         readonly byte[] pixels = new byte[MapSize * MapSize];
         readonly List<Vector3> verts = new List<Vector3>();
         readonly List<Vector3> normals = new List<Vector3>();
-        readonly List<Color> colors = new List<Color>();
+        readonly List<Color> colors = new List<Color>();            // alpha 1 = shows the picture
+        readonly List<Vector2> uvs = new List<Vector2>();
         readonly List<int> tris = new List<int>();
         float mapTop = LeastTop;
         Texture2D map;
@@ -53,6 +55,10 @@ namespace Enso.UnityApp
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = b.BuildMesh();
             go.AddComponent<MeshRenderer>().sharedMaterial = template;
+            var picture = Resources.Load<Texture2D>("EnsoMoon/moonbase-color");
+            if (picture != null) Shader.SetGlobalTexture("_MoonBasePicture", picture);
+            else Debug.LogWarning("[Enso] moonbase-color.png is missing from Resources/EnsoMoon.");
+            Shader.SetGlobalFloat("_MoonBasePainted", picture != null ? 1 : 0);
 
             b.map = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true)
             {
@@ -139,6 +145,7 @@ namespace Enso.UnityApp
                 Matrix4x4 place = FromBlender * filter.transform.localToWorldMatrix, turn = place.inverse.transpose;
                 bool mirrored = place.determinant < 0;
                 Vector3[] from = mesh.vertices, fromNormals = mesh.normals;
+                Vector2[] fromUvs = mesh.uv; // empty if the part was never unwrapped
                 var renderer = filter.GetComponent<MeshRenderer>();
                 Material[] materials = renderer != null ? renderer.sharedMaterials : new Material[0];
                 for (int part = 0; part < mesh.subMeshCount; part++)
@@ -146,6 +153,8 @@ namespace Enso.UnityApp
                     if (mesh.GetTopology(part) != MeshTopology.Triangles) continue;
                     var material = part < materials.Length ? materials[part] : null;
                     Color color = material != null && material.HasProperty("_Color") ? material.GetColor("_Color").linear : Color.white;
+                    bool painted = fromUvs.Length > 0 && material != null && material.HasProperty("_Painted") && material.GetFloat("_Painted") > 0.5f;
+                    color.a = painted ? 1 : 0;
                     var added = new Dictionary<int, int>();
                     int[] corners = mesh.GetTriangles(part);
                     for (int t = 0; t < corners.Length; t += 3)
@@ -161,6 +170,7 @@ namespace Enso.UnityApp
                                 verts.Add(at);
                                 normals.Add(turn.MultiplyVector(fromNormals[corner]).normalized);
                                 colors.Add(color);
+                                uvs.Add(painted ? fromUvs[corner] : Vector2.zero);
                                 top = Mathf.Max(top, at.y);
                                 reach = Mathf.Max(reach, Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)));
                             }
@@ -200,7 +210,8 @@ namespace Enso.UnityApp
             var mesh = new Mesh
             {
                 name = "Moonbase Alpha", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32, // room for detailed models
-                vertices = verts.ToArray(), normals = normals.ToArray(), colors = colors.ToArray(), triangles = tris.ToArray()
+                vertices = verts.ToArray(), normals = normals.ToArray(), colors = colors.ToArray(),
+                uv = uvs.ToArray(), triangles = tris.ToArray()
             };
             mesh.RecalculateBounds();
             mesh.UploadMeshData(true);

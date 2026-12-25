@@ -8,6 +8,8 @@ namespace Enso.EditorTools
 {
     public sealed class MoonBaseImport : AssetPostprocessor
     {
+        public override uint GetVersion() => 2; // raise this when the settings below change, so that Unity imports the model again
+
         const string ShaderPath = "Assets/Enso/Shaders/MoonBase.shader";
 
         bool IsMoonBase => assetPath.Replace('\\', '/').EndsWith("/EnsoMoon/moonbase-alpha.fbx");
@@ -39,6 +41,8 @@ namespace Enso.EditorTools
             if (shader != null) material.shader = shader;
             Color color = description.TryGetProperty("DiffuseColor", out Vector4 linear) ? new Color(linear.x, linear.y, linear.z, 1) : Color.white;
             material.SetColor("_Color", color.gamma); // Blender writes linear colors
+            // Told by name, because the picture itself is found by the app and not through the model.
+            material.SetFloat("_Painted", description.materialName.StartsWith("Moon base") ? 1 : 0);
         }
     }
 }
