@@ -50,7 +50,6 @@ namespace Enso.EditorTools
             Shader unlit = srp ? (Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color")) : Shader.Find("Unlit/Color");
             Shader transparent = Shader.Find("Sprites/Default");
             MakeMaterial(MaterialDir + "/EnsoUnlit.mat", unlit);
-            MakeMaterial(MaterialDir + "/EnsoHalo.mat", Shader.Find("Enso/Pearl Halo"));
             MakeMaterial(MaterialDir + "/EnsoTransparent.mat", transparent);
             MakeMaterial(MaterialDir + "/EnsoMoon.mat", Shader.Find("Enso/Moon Ground"));
             MakeMaterial(MaterialDir + "/EnsoMoonBase.mat", Shader.Find("Enso/Moon Base"));

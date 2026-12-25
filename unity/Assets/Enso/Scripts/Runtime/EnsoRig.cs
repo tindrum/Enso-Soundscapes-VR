@@ -4,7 +4,8 @@
 // when no headset is running: left-click to use things, right-drag to look,
 // G (or the middle button) for the grip and F for the bumper, mouse wheel
 // while gripping to push/pull, WASD to walk, and in place of
-// the thumbstick, Space (forward), Q and E (left and right) and X (back).
+// the thumbstick, Space (forward), Q and E (left and right) and X (back). I, J, K and L
+// stand in for the other hand's thumbstick, and O for pressing it in.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
@@ -41,6 +42,7 @@ namespace Enso.UnityApp
 
         Transform origin;
         Pointer left, right, mouse;
+        Pointer offHand; // in the desktop preview: only its thumbstick is used
         ControllerModel leftModel, rightModel;
         float yaw, pitch;
         bool floorChecked, floorKnown, headTracked;
@@ -78,6 +80,11 @@ namespace Enso.UnityApp
             left = new Pointer("Left", origin);
             right = new Pointer("Right", origin);
             mouse = new Pointer("Mouse", origin) { ShowRay = false };
+            offHand = new Pointer("Off Hand", origin) { ShowRay = false };
+            offHand.SetVisible(false);
+            left.Other = right;
+            right.Other = left;
+            offHand.Other = mouse;
             leftModel = ControllerModel.CreateLeft(origin);
             rightModel = ControllerModel.CreateRight(origin);
             Locomotion = new Locomotion(origin, Head);
@@ -180,6 +187,7 @@ namespace Enso.UnityApp
                 p.ShowRay = false;
                 p.Tracked = false;
                 p.Stick = Vector2.zero;
+                p.StickClick = false;
                 if (p.Active != null || p.Held != null) { p.Pressed = false; p.Grip = 0; p.Update(); }
                 p.Grip = 0;
                 p.Bumper = false;
@@ -199,6 +207,7 @@ namespace Enso.UnityApp
                 : dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool a) && a;
             controllerName = dev.name;
             p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
+            p.StickClick = dev.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool click) && click;
             p.Update();
             // Each pulse outlasts a frame, so together they feel continuous, and stop soon after you let go.
             float rumble = p.Rumble > 0 ? p.Rumble : p.Held == null && p.Active == null ? p.Touch : 0;
@@ -206,6 +215,8 @@ namespace Enso.UnityApp
             p.FeltEvent();
             if (rumble > 0) dev.SendHapticImpulse(0, rumble, 0.05f);
         }
+
+        static void Tilt(Pointer p) => p.Tilting?.Tilt(p.Stick, p.StickClick);
 
         void Update()
         {
@@ -223,6 +234,8 @@ namespace Enso.UnityApp
                 Locomotion.Tick(right, Time.unscaledDeltaTime);
                 UpdateController(left, XRNode.LeftHand);
                 UpdateController(right, XRNode.RightHand);
+                Tilt(left);
+                Tilt(right);
             }
             else
             {
@@ -271,6 +284,9 @@ namespace Enso.UnityApp
             mouse.Stick = DesktopInput.Stick;
             mouse.WheelDelta = DesktopInput.Wheel * 0.25f;
             mouse.Update();
+            offHand.Stick = DesktopInput.OtherStick;
+            offHand.StickClick = DesktopInput.Key('O');
+            Tilt(offHand);
         }
     }
 
@@ -279,6 +295,9 @@ namespace Enso.UnityApp
     {
         /// <summary>Keys that stand in for the thumbstick.</summary>
         public static Vector2 Stick => Key(' ') ? Vector2.up : Key('X') ? Vector2.down : Key('Q') ? Vector2.left : Key('E') ? Vector2.right : Vector2.zero;
+
+        /// <summary>Keys that stand in for the other hand's thumbstick.</summary>
+        public static Vector2 OtherStick => new Vector2((Key('L') ? 1 : 0) - (Key('J') ? 1 : 0), (Key('I') ? 1 : 0) - (Key('K') ? 1 : 0));
 
 #if ENABLE_INPUT_SYSTEM
         public static Vector2 MousePosition => Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
@@ -302,6 +321,11 @@ namespace Enso.UnityApp
                 case 'X': return kb.xKey.isPressed;
                 case 'F': return kb.fKey.isPressed;
                 case 'G': return kb.gKey.isPressed;
+                case 'I': return kb.iKey.isPressed;
+                case 'J': return kb.jKey.isPressed;
+                case 'K': return kb.kKey.isPressed;
+                case 'L': return kb.lKey.isPressed;
+                case 'O': return kb.oKey.isPressed;
                 case ' ': return kb.spaceKey.isPressed;
                 default: return false;
             }
@@ -326,6 +350,11 @@ namespace Enso.UnityApp
                 case 'X': return Input.GetKey(KeyCode.X);
                 case 'F': return Input.GetKey(KeyCode.F);
                 case 'G': return Input.GetKey(KeyCode.G);
+                case 'I': return Input.GetKey(KeyCode.I);
+                case 'J': return Input.GetKey(KeyCode.J);
+                case 'K': return Input.GetKey(KeyCode.K);
+                case 'L': return Input.GetKey(KeyCode.L);
+                case 'O': return Input.GetKey(KeyCode.O);
                 case ' ': return Input.GetKey(KeyCode.Space);
                 default: return false;
             }

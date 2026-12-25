@@ -63,6 +63,37 @@ namespace Enso
             return (at + (fifths ? -0.5f : 0.5f)) / notes.Length;
         }
 
+        /// <summary>
+        /// Rolls a clock face of notes round by some regions, and returns its new lowest MIDI note. In order of
+        /// pitch each region is a semitone, so a whole turn is an octave. In fifths, each step up is to the
+        /// next region's note above this one, so a whole turn of a seven-note key is four octaves. It stops before the
+        /// lowest note would leave its limits; steps (positive is up) becomes how far it got.
+        /// </summary>
+        public static int RollLowest(int[] notes, int lowest, bool fifths, int min, int max, ref int steps)
+        {
+            int at = 0, way = Math.Sign(steps), made = 0;
+            if (fifths)
+            {
+                for (int i = 1; i < notes.Length; i++)
+                    if (AtOrAbove(lowest, notes[i]) < AtOrAbove(lowest, notes[at])) at = i;
+                lowest = AtOrAbove(lowest, notes[at]);
+            }
+            while (made != steps)
+            {
+                int next = lowest + way;
+                if (fifths)
+                {
+                    at = Js.Mod(at + way, notes.Length);
+                    next = way > 0 ? AtOrAbove(next, notes[at]) : next - Js.Mod(next - notes[at], 12);
+                }
+                if (next < min || next > max) break;
+                lowest = next;
+                made += way;
+            }
+            steps = made;
+            return lowest;
+        }
+
         /// <summary>Which of a clock face's equal regions a position is in, the first one centered on 12 o'clock.</summary>
         public static int ClockRegion(float right, float up, int count) =>
             Js.Mod((int)Math.Round(Math.Atan2(right, up) * count / (2 * Math.PI)), count);
