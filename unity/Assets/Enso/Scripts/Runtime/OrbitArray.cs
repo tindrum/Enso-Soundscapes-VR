@@ -4,6 +4,8 @@
 // planets share a ring, spaced so that one reaches the white start line exactly
 // once per loop. That is the moment the instrument rolls its dice: a wide
 // colored ripple and burst mean it plays, a small gray one means it rests.
+// You can hold a planet and drag it along its ring (see TempoOrb); its note
+// waits with it, because VoiceOrbit in Core times the music by the same planets.
 //
 // Everything that moves is drawn by one particle system (one draw call).
 // OrbitModel works out where things are; OrbitArray puts them on screen.
@@ -21,14 +23,39 @@ namespace Enso.UnityApp
         public int Rank;
         /// <summary>0 = invisible, 1 = fully shown. Drops to 0 while the ring changes place.</summary>
         public float Shown;
-        public float LastPhase, Pulse;
-        public int LastPasses;
+        /// <summary>The ring is about to change place, or doing so.</summary>
+        public bool Moving;
+        public float Pulse;
+        public int LastRolls;
+        public double BurstTravel;
         public float BurstAge = float.MaxValue;
         public bool BurstPlayed;
         public Vector3[] ShardDirs;
+        public readonly OrbView[] Views = new OrbView[OrbitModel.MaxPlanets];
 
+        /// <summary>Degrees between evenly spaced planets, which is how far each one travels per loop.</summary>
+        public float StepDegrees => 360f / Voice.Orbit.Count;
+        /// <summary>Degrees since planet i was last at the start line.</summary>
+        public float PastDegrees(int i) => (float)(Voice.Orbit.Past(i) * StepDegrees);
         public float Radius => OrbitModel.RadiusOf(Rank);
         public bool Muted => Voice.Muted || Voice.UserMuted;
+    }
+
+    /// <summary>How one planet looks right now. Everything eases, so nothing jumps when you drag it.</summary>
+    public struct OrbView
+    {
+        public float Alpha;
+        /// <summary>0 = normal size, 1 = as big and bright as it gets at the start line.</summary>
+        public float Grow;
+        /// <summary>Lit up because you point at it or hold it.</summary>
+        public float Lit;
+        /// <summary>Length of the tail: 0 when it has stopped.</summary>
+        public float Tail;
+        /// <summary>How much of the belt around it shows.</summary>
+        public float Belt;
+        public bool Hovered;
+        /// <summary>How close the hand is to losing its grip, 0 to 1.</summary>
+        public float Strain;
     }
 
     public sealed class OrbitModel
@@ -40,13 +67,16 @@ namespace Enso.UnityApp
         public const float StartAngle = 45f;
         /// <summary>Planets on each ring, from the middle outward. More planets means a slower-turning ring.</summary>
         static readonly int[] PlanetsPerRing = { 3, 4, 5, 5, 5, 5 };
+        public const int MaxPlanets = 5;
+        /// <summary>How close another planet may come to one you hold, center to center, in planet widths.</summary>
+        public const float BeltGap = 4f;
 
         const float GrowTo = 2.2f;                      // size on reaching the start line, times normal
         const float ReturnAngle = 30f, ReturnFade = 12f; // where a planet starts to fade back in, and over how far
         const float RingFadeSeconds = 0.8f;
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
         const int Shards = 14, TailDots = 6;
-        public const int MaxDots = 6 * 5 * (1 + TailDots) + 6 * Shards;
+        public const int MaxDots = 6 * MaxPlanets * (1 + TailDots) + 6 * Shards;
 
         public readonly List<OrbitRing> Rings = new List<OrbitRing>();
         readonly List<OrbitRing> bySpeed = new List<OrbitRing>();
@@ -57,7 +87,7 @@ namespace Enso.UnityApp
             foreach (var def in voices)
             {
                 var v = prob.Voice(def.Id);
-                var ring = new OrbitRing { Voice = v, Color = colorOf(def.Hue), LastPhase = v.Phase, LastPasses = v.PassCount, ShardDirs = new Vector3[Shards] };
+                var ring = new OrbitRing { Voice = v, Color = colorOf(def.Hue), ShardDirs = new Vector3[Shards] };
                 for (int i = 0; i < Shards; i++)
                 {
                     // Evenly spread directions with a little irregularity.
@@ -68,7 +98,7 @@ namespace Enso.UnityApp
                 bySpeed.Add(ring);
             }
             SortBySpeed();
-            for (int i = 0; i < bySpeed.Count; i++) { bySpeed[i].Rank = i; bySpeed[i].Shown = 1f; }
+            for (int i = 0; i < bySpeed.Count; i++) { Place(bySpeed[i], i); bySpeed[i].Shown = 1f; }
         }
 
         public static float RadiusOf(int rank) => Mathf.Lerp(InnerRadius, OuterRadius, rank / 5f);
@@ -79,7 +109,33 @@ namespace Enso.UnityApp
             return new Vector3(Mathf.Sin(a) * radius, 0, Mathf.Cos(a) * radius);
         }
 
-        static float PlanetSize(OrbitRing r) => (0.07f + 0.022f * r.Radius) * (0.8f + 0.4f * r.Voice.Prob);
+        /// <summary>Clockwise from straight ahead, in degrees: the opposite of PointAt.</summary>
+        public static float AngleOf(Vector3 p) => Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg;
+
+        /// <summary>
+        /// Where a ray meets the upright wall through a ring. Of two such places, the one nearer to where
+        /// it was last; if it misses the wall, its closest point. (Not where it meets the ring's level:
+        /// hands are at about that height, so the ray runs almost along it.)
+        /// </summary>
+        public static Vector3 OnWall(Vector3 from, Vector3 dir, float radius, Vector3 last)
+        {
+            float a = dir.x * dir.x + dir.z * dir.z, b = from.x * dir.x + from.z * dir.z;
+            if (a < 1e-6f) return from;
+            float root = b * b - a * (from.x * from.x + from.z * from.z - radius * radius);
+            root = root > 0 ? Mathf.Sqrt(root) : 0;
+            Vector3 far = from + dir * Mathf.Max(0, (root - b) / a);
+            if (root + b >= 0) return far; // the nearer place is behind the hand
+            Vector3 near = from + dir * ((-b - root) / a);
+            return (near - last).sqrMagnitude < (far - last).sqrMagnitude ? near : far;
+        }
+
+        static void Place(OrbitRing r, int rank)
+        {
+            r.Rank = rank;
+            r.Voice.Orbit.SetCount(PlanetsPerRing[rank]);
+        }
+
+        public static float PlanetSize(OrbitRing r) => (0.07f + 0.022f * r.Radius) * (0.8f + 0.4f * r.Voice.Prob);
 
         /// <summary>Insertion sort: six rings, nearly always in order already, and equal loops never swap.</summary>
         void SortBySpeed()
@@ -96,19 +152,48 @@ namespace Enso.UnityApp
             {
                 var r = bySpeed[i];
                 // A ring whose place has changed fades out, moves, and fades back in.
-                if (r.Rank != i && r.Shown <= 0f) { r.Rank = i; r.BurstAge = float.MaxValue; }
+                if (r.Rank != i && r.Shown <= 0f) { Place(r, i); r.BurstAge = float.MaxValue; }
+                r.Moving = r.Rank != i;
                 r.Shown = Mathf.MoveTowards(r.Shown, r.Rank == i ? 1f : 0f, dt / RingFadeSeconds);
 
                 r.Pulse = Mathf.MoveTowards(r.Pulse, 0, dt * 1.5f);
                 r.BurstAge = r.BurstAge > 100f ? r.BurstAge : r.BurstAge + dt;
-                if (r.Voice.Phase < r.LastPhase) // the loop came round: a planet is on the start line
+                var orbit = r.Voice.Orbit;
+                orbit.Gap = BeltGap * PlanetSize(r) / r.Radius * Mathf.Rad2Deg / r.StepDegrees;
+                if (orbit.Rolls != r.LastRolls) // a planet has reached the start line
                 {
+                    r.LastRolls = orbit.Rolls;
                     r.BurstAge = 0;
-                    r.BurstPlayed = r.Voice.PassCount != r.LastPasses;
+                    r.BurstPlayed = orbit.LastRollPlayed;
+                    r.BurstTravel = orbit.Travel;
                 }
-                r.LastPhase = r.Voice.Phase;
-                r.LastPasses = r.Voice.PassCount;
+                for (int k = 0; k < orbit.Count; k++) Look(r, k, dt);
             }
+        }
+
+        static void Look(OrbitRing r, int k, float dt)
+        {
+            var orbit = r.Voice.Orbit;
+            var orb = orbit.Orbs[k];
+            ref var v = ref r.Views[k];
+            float past = r.PastDegrees(k);
+            if (past < ReturnAngle + ReturnFade && !orb.Whole) // just passed the line: breaks up, then returns farther round
+            {
+                v.Alpha = Mathf.MoveTowards(v.Alpha, Mathf.Clamp01((past - ReturnAngle) / ReturnFade), dt / VanishSeconds);
+                if (v.Alpha <= 0f || past >= ReturnAngle) v.Grow = 0;
+            }
+            else
+            {
+                v.Alpha = Mathf.MoveTowards(v.Alpha, 1f, dt / VanishSeconds);
+                // Grows and brightens over the last loop before the line.
+                float near = Mathf.Clamp01((float)orbit.Past(k) - (orbit.Count - 1));
+                v.Grow = Mathf.MoveTowards(v.Grow, near * near, dt * 4f);
+            }
+            v.Lit = Mathf.MoveTowards(v.Lit, orb.Held ? 1f : v.Hovered ? 0.6f : 0f, dt * 6f);
+            v.Tail = Mathf.MoveTowards(v.Tail, orb.Held || orb.Waiting ? 0f : 1f, dt * 2f);
+            // The belt shows once another planet is within two gaps, or when you are about to lose your grip.
+            float belt = orb.Held ? Mathf.Max(Mathf.InverseLerp(2f, 1.1f, (float)(orbit.Nearest(k) / orbit.Gap)), Mathf.InverseLerp(0.4f, 0.8f, v.Strain)) : 0f;
+            v.Belt = Mathf.MoveTowards(v.Belt, belt, dt * 2.5f);
         }
 
         /// <summary>The spreading ring at the start line. False when there is none to draw.</summary>
@@ -131,39 +216,24 @@ namespace Enso.UnityApp
             foreach (var r in Rings)
             {
                 if (r.Muted || r.Shown <= 0f) continue;
-                int count = PlanetsPerRing[r.Rank];
-                float radius = r.Radius, normal = PlanetSize(r) * (1f + 0.2f * r.Pulse), phase = r.Voice.Phase;
-                float step = 360f / count;
+                var orbit = r.Voice.Orbit;
+                float radius = r.Radius, normal = PlanetSize(r) * (1f + 0.2f * r.Pulse);
 
-                for (int k = 0; k < count; k++)
+                for (int k = 0; k < orbit.Count; k++)
                 {
-                    float past = (k + phase) * step; // degrees since the start line
-                    float size = normal, alpha = 1f, bright = r.Pulse * 0.25f;
-                    if (k == count - 1) // next to reach the line: grows and brightens all the way there
-                    {
-                        float near = phase * phase;
-                        size *= Mathf.Lerp(1f, GrowTo, near);
-                        bright = Mathf.Max(bright, 0.6f * near);
-                    }
-                    if (past < ReturnAngle + ReturnFade) // just passed it: breaks up, then returns farther round
-                    {
-                        alpha = Mathf.Clamp01((past - ReturnAngle) / ReturnFade);
-                        if (past < ReturnAngle && r.BurstAge < VanishSeconds)
-                        {
-                            float t = r.BurstAge / VanishSeconds;
-                            alpha = 1f - t;
-                            size *= GrowTo;
-                            bright = Mathf.Lerp(0.6f, 1f, t);
-                        }
-                    }
-                    alpha *= r.Shown;
+                    var v = r.Views[k];
+                    float alpha = v.Alpha * r.Shown;
                     if (alpha <= 0f) continue;
+                    float past = r.PastDegrees(k);
+                    float size = normal * Mathf.Lerp(1f, GrowTo, v.Grow) * (1f + 0.15f * v.Lit);
+                    float bright = Mathf.Max(r.Pulse * 0.25f, 0.6f * v.Grow, 0.5f * v.Lit);
+                    if (past < ReturnAngle && !orbit.Orbs[k].Whole) bright = Mathf.Lerp(1f, bright, v.Alpha); // whitens as it breaks up
                     var c = Color.Lerp(r.Color, Color.white, bright);
-                    for (int j = TailDots; j >= 1; j--)
+                    for (int j = TailDots; j >= 1 && v.Tail > 0f; j--)
                     {
                         float back = 1f - j / (TailDots + 1f);
-                        float behind = size * 0.32f * j / radius * Mathf.Rad2Deg;
-                        Put(dots, n++, PointAt(StartAngle + past - behind, radius), size * back * 0.75f, c, alpha * back * back * 0.22f);
+                        float behind = size * 0.32f * v.Tail * j / radius * Mathf.Rad2Deg;
+                        Put(dots, n++, PointAt(StartAngle + past - behind, radius), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
                     }
                     Put(dots, n++, PointAt(StartAngle + past, radius), size, c, alpha);
                 }
@@ -173,7 +243,7 @@ namespace Enso.UnityApp
                 float f = r.BurstAge / Mathf.Min(BurstSeconds, loop * 0.9f);
                 if (f >= 1f) continue;
                 float outward = (1f - (1f - f) * (1f - f)) * normal * (r.BurstPlayed ? 3.2f : 1.3f);
-                var center = PointAt(StartAngle + phase * step, radius);
+                var center = PointAt(StartAngle + (float)(orbit.Travel - r.BurstTravel) * r.StepDegrees, radius);
                 var white = Color.Lerp(r.Color, Color.white, 0.6f + 0.4f * Mathf.Clamp01(f * 2f));
                 float fade = (1f - f) * (r.BurstPlayed ? 1f : 0.5f) * r.Shown;
                 for (int i = 0; i < Shards; i++)
@@ -206,6 +276,8 @@ namespace Enso.UnityApp
         readonly ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[OrbitModel.MaxDots];
         Transform[] hoops, ripples;
         Material[] hoopMats, rippleMats;
+        TempoOrb[] orbs;
+        readonly OrbitBelt[] belts = new OrbitBelt[4]; // one per hand, and spares to finish fading out
         readonly List<Object> owned = new List<Object>();
 
         public static OrbitArray Create(Transform parent, Conductor conductor)
@@ -237,6 +309,14 @@ namespace Enso.UnityApp
                 ripples[i] = Shape(ring.Voice.Name + " Ripple", rippleMesh, ring.Color, 1, out rippleMats[i]);
                 ripples[i].gameObject.SetActive(false);
             }
+
+            orbs = new TempoOrb[count * OrbitModel.MaxPlanets];
+            for (int i = 0; i < orbs.Length; i++)
+                orbs[i] = TempoOrb.Create(transform, model.Rings[i / OrbitModel.MaxPlanets], i % OrbitModel.MaxPlanets);
+            var beltMesh = OrbitBelt.BuildMesh();
+            owned.Add(beltMesh);
+            for (int i = 0; i < belts.Length; i++)
+                belts[i] = new OrbitBelt(Shape("Belt", beltMesh, Color.white, 1, out var beltMat), beltMat);
 
             var go = new GameObject("Planets");
             go.transform.SetParent(transform, false);
@@ -275,7 +355,15 @@ namespace Enso.UnityApp
 
         void LateUpdate()
         {
+            foreach (var o in orbs)
+            {
+                ref var v = ref o.Ring.Views[o.Index];
+                v.Hovered = o.Hovered;
+                if (o.Held) v.Strain = o.Strain;
+            }
             model.Tick(Time.deltaTime);
+            foreach (var o in orbs) o.Follow();
+            ShowBelts();
             for (int i = 0; i < hoops.Length; i++)
             {
                 var r = model.Rings[i];
@@ -294,6 +382,20 @@ namespace Enso.UnityApp
                 Ui3D.SetColor(rippleMats[i], rippleColor);
             }
             dots.SetParticles(buffer, model.Fill(buffer));
+        }
+
+        void ShowBelts()
+        {
+            int used = 0;
+            foreach (var o in orbs)
+            {
+                float alpha = o.Ring.Views[o.Index].Belt * o.Ring.Shown;
+                if (alpha <= 0f || o.Index >= o.Ring.Voice.Orbit.Count || o.Ring.Muted || used == belts.Length) continue;
+                // Reaches to where the next planet's edge stops.
+                float width = OrbitModel.PlanetSize(o.Ring) * (OrbitModel.BeltGap - 0.6f);
+                belts[used++].Show(OrbitModel.PointAt(OrbitModel.StartAngle + o.Ring.PastDegrees(o.Index), o.Ring.Radius), width, o.GripHeight, o.Ring.Color, alpha);
+            }
+            for (; used < belts.Length; used++) belts[used].Hide();
         }
 
         // ---------------- shapes ----------------

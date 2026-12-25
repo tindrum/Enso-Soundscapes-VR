@@ -23,10 +23,16 @@ are gone; each track keeps its own sound settings.
   loop. It grows and brightens on the way there, then breaks up. A wide colored
   ripple means the instrument plays; a small gray one means it rests until the
   next planet arrives. Rings swap places when a track has different loop times.
+- **Holding the tempo**: pull the trigger on a planet to stop it, from any distance or by reaching
+  into it. The controller rumbles. Move along the ring to drag it forward or back; let go and it carries on
+  from there. The music follows: an instrument plays only when a planet reaches the start line, so
+  holding one back delays its notes. The ones ahead keep going, and the ones behind wait at a belt that
+  fades in around the one you hold. If your hand strays too far above or below the ring, it slips free. The new spacing
+  stays until you choose **Reset layout** or quit.
 - **Moving things**: point and hold the trigger on a panel header or orb, then
   move. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
-  puts you back in the middle of the room, facing the way you started.
+  puts you back in the middle of the room, facing the way you started. It also spaces the planets evenly again.
 - **Moving yourself**: with the trigger released, push either **thumbstick** forward
   and a circle appears on the floor where that controller points. Let go to warp
   there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
@@ -139,9 +145,9 @@ is selected. Headphones give the strongest effect.
 
 | Folder | What's there |
 |---|---|
-| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (voice cycles and dice rolls), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
+| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
 | `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |

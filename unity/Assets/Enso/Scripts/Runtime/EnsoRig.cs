@@ -167,6 +167,8 @@ namespace Enso.UnityApp
             p.Pressed = trig;
             p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
             p.Update();
+            // Each pulse outlasts a frame, so together they feel continuous, and stop soon after you let go.
+            if (p.Rumble > 0) dev.SendHapticImpulse(0, p.Rumble, 0.05f);
         }
 
         void Update()

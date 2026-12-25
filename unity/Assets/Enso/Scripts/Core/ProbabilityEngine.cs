@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — aleatoric probability engine.
 // Port of js/probability-engine.js: each voice runs on its own (roughly prime)
-// loop cycle; every time its phase wraps, a dice roll against its gate
+// loop cycle; every time it comes round (see VoiceOrbit), a dice roll against its gate
 // probability decides whether it plays (and what) or rests.
 using System;
 using System.Collections.Generic;
@@ -20,7 +20,8 @@ namespace Enso
         /// <summary>Muted by you in VR; survives track changes.</summary>
         public bool UserMuted;
         public bool Solo;
-        public float Phase;
+        /// <summary>When this voice's next dice rolls come: an orb reaching the start line is one roll.</summary>
+        public VoiceOrbit Orbit;
         public string LastOutcome = "IDLE", LastNote = "—";
         public int PassCount, RestCount;
     }
@@ -64,7 +65,7 @@ namespace Enso
                     Cycle = Js.Nz(v.DefaultPrimeCycle, 15f),
                     Gain = Js.Nz(v.DefaultGain, 0.7f),
                     Release = Js.Nz(v.DefaultRelease, 7f),
-                    Phase = InitialPhases[idx % InitialPhases.Length]
+                    Orbit = new VoiceOrbit(InitialPhases[idx % InitialPhases.Length])
                 });
                 idx++;
             }
@@ -93,7 +94,12 @@ namespace Enso
 
         public void Tick(float dt)
         {
-            if (!IsRunning || dt <= 0) return;
+            if (dt <= 0) return;
+            if (!IsRunning)
+            {
+                foreach (var voice in Voices) voice.Orbit.Advance(0, dt); // you can still move orbs by hand, silently
+                return;
+            }
             ListenedSeconds += dt;
             var circadian = GetEffectiveCircadian();
             Synth?.SetCircadian(circadian);
@@ -103,12 +109,8 @@ namespace Enso
             {
                 if (voice.Muted || voice.UserMuted) continue;
                 float cycleDuration = Math.Max(1.5f, voice.Cycle / speed);
-                voice.Phase += dt / cycleDuration;
-                while (voice.Phase >= 1f)
-                {
-                    voice.Phase -= 1f;
-                    EvaluateVoiceGate(voice);
-                }
+                for (int n = voice.Orbit.Advance(dt / cycleDuration, dt); n > 0; n--)
+                    voice.Orbit.Rolled(EvaluateVoiceGate(voice));
             }
         }
 
