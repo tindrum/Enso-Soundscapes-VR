@@ -1,5 +1,6 @@
 // Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
-// tracks, auto-cycling, your own key and mode, and how the thumbstick moves you. Grab the header to move it.
+// tracks, auto-cycling, your own key and mode, how the thumbstick moves you, and
+// whether you see the moon or your real room. Grab the header to move it.
 using System;
 using UnityEngine;
 
@@ -12,7 +13,7 @@ namespace Enso.UnityApp
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
 
-        const float W = 0.84f, H = 0.69f;
+        const float W = 0.84f, H = 0.76f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -89,6 +90,15 @@ namespace Enso.UnityApp
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
                 () => "Push to move", () => move.PushToMove = true, () => move.PushToMove, 0.024f);
 
+            // What is around you
+            y -= 0.07f;
+            var room = EnsoRig.Instance.PassThrough;
+            Ui3D.Text(t, "Around you", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(-0.03f, y, 0),
+                () => "Moon", () => room.Set(false), () => !room.On, 0.024f);
+            Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
+                () => "Real room", () => room.Set(true), () => room.On, 0.024f);
+
             status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
         }
 
@@ -116,7 +126,9 @@ namespace Enso.UnityApp
             trackInfo.text = sc.KeyLabel + " · " + Theory.KeySignatureLabel(sc.KeySigFifths);
 
             string s;
-            if (conductor.UsingCustomKey) s = "Your key: " + sc.Name + ". Auto-cycle is off. Pick a track to return to its key.";
+            string roomProblem = EnsoRig.Instance.PassThrough.Problem;
+            if (roomProblem != null) s = roomProblem;
+            else if (conductor.UsingCustomKey) s = "Your key: " + sc.Name + ". Auto-cycle is off. Pick a track to return to its key.";
             else if (conductor.Cycler.Blending) s = "Moving to " + EnsoData.Presets[conductor.Cycler.ToPresetId].Name + "...";
             else if (conductor.Cycler.Enabled && conductor.IsPlaying)
             {

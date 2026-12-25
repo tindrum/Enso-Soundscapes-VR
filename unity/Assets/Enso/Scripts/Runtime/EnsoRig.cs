@@ -23,6 +23,7 @@ namespace Enso.UnityApp
         public Transform Head => Cam.transform;
         public bool XrActive { get; private set; }
         public Locomotion Locomotion { get; private set; }
+        public PassThrough PassThrough { get; private set; }
 
         Transform origin;
         Pointer left, right, mouse;
@@ -62,6 +63,7 @@ namespace Enso.UnityApp
             right = new Pointer("Right", origin);
             mouse = new Pointer("Mouse", origin) { ShowRay = false };
             Locomotion = new Locomotion(origin, Head);
+            PassThrough = new PassThrough(this);
             Application.onBeforeRender += UpdateHeadPose;
         }
 

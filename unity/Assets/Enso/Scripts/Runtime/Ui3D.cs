@@ -10,7 +10,7 @@ namespace Enso.UnityApp
 {
     public static class Ui3D
     {
-        static Material unlitTemplate, transparentTemplate;
+        static Material unlitTemplate, transparentTemplate, textMaterial;
         static Font font;
 
         public static readonly Color PanelColor = new Color(0.094f, 0.102f, 0.118f);
@@ -28,6 +28,21 @@ namespace Enso.UnityApp
             {
                 if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 return font;
+            }
+        }
+
+        /// <summary>Material for all 3D text (see EnsoText.shader), or the font's own if that shader is missing.</summary>
+        static Material TextMaterial
+        {
+            get
+            {
+                if (textMaterial != null) return textMaterial;
+                var shader = Resources.Load<Shader>("EnsoText");
+                if (shader == null) return Font.material;
+                textMaterial = new Material(shader) { mainTexture = Font.material.mainTexture };
+                // Unity may replace the picture of the letters when new ones are needed.
+                Font.textureRebuilt += f => { if (f == font && textMaterial != null) textMaterial.mainTexture = f.material.mainTexture; };
+                return textMaterial;
             }
         }
 
@@ -102,7 +117,7 @@ namespace Enso.UnityApp
             go.transform.localPosition = localPos;
             var tm = go.AddComponent<TextMesh>();
             tm.font = Font;
-            tm.GetComponent<MeshRenderer>().sharedMaterial = Font.material;
+            tm.GetComponent<MeshRenderer>().sharedMaterial = TextMaterial;
             tm.fontSize = 96;
             tm.characterSize = height / 9.6f; // a TextMesh line is about characterSize × fontSize / 10 units tall
             tm.anchor = anchor;
