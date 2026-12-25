@@ -25,8 +25,8 @@ controls. Each has one job:
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
-dome is there only while the control panel is hidden, and pulses green. The panel comes back where it was. The music
-plays on meanwhile, and the dome also shows in the real room. The app always starts with the panel out.
+dome is there only while the control panel is hidden, and pulses green. The panel always comes back to its
+usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the dome also shows in the real room. The app always starts with the panel out.
 
 The bumper also works on an orb or the control panel while you grip it. A belt that is switched off still shows
 by itself when its tempo orb comes near one on another ring.
@@ -48,10 +48,13 @@ free if your hand strays too far above or below its ring.
 | When | Rumble |
 |---|---|
 | Holding a tempo orb | Steady; stronger while its belt shows, strongest just before it slips free |
-| Showing or hiding a panel, a belt or the control panel | One short knock |
+| Showing or hiding a sound orb's panel or a belt | One short knock |
+| Hiding the control panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
+| Bringing the control panel back | A knock, then a fine shimmer that fades |
 | Touching a belt with an empty hand | Faint, uneven crackle |
 | Touching a tempo orb with an empty hand | Strong throb |
 
+The control panel's rumbles are in both hands, twice as strong in the one you used.
 Touching means the controller itself, not its ray.
 
 ## Notes on the halo

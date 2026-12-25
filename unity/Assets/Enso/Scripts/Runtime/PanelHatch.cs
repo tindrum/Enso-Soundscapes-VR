@@ -1,7 +1,8 @@
 // Enso Soundscapes (Unity port) — puts the control panel away and brings it back.
 // The bumper on the panel breaks it into energy that pours down into Hatch 12, and a
 // green dome swells out of the hatch and pulses. The trigger or the bumper on the dome
-// brings the panel back where it was. The app always starts with the panel out.
+// brings the panel back to its usual place above the hatch, wherever it was before.
+// The app always starts with the panel out.
 //
 // The effect needs a picture of the panel, taken once each time by a camera of its own.
 // Meanwhile the real panel is on a layer that only that camera sees.
@@ -12,13 +13,19 @@ namespace Enso.UnityApp
 {
     public sealed class PanelHatch : MonoBehaviour, ITouchable, ISwitchable
     {
-        const float HideSeconds = 2.25f, RezSeconds = 1.2f;      // the timing inside is in PanelEnergy.cginc
-        const float DomeFrom = 1.45f, DomeGrowth = 0.6f;         // seconds into hiding, as the first energy arrives
+        // The timing inside these is in PanelEnergy.cginc. A spark's flight takes longer from far away.
+        const float RezSeconds = 1.2f, ShortFlight = 0.75f, LongFlight = 1.9f;
+        const float Near = 2f, Far = 8f;                         // meters from the hatch, for the shortest and longest flight
+        float HideSeconds => 1.5f + far + flight;                // from far away, the sparks also leave over one more second
+        float DomeFrom => 0.7f + flight;                         // seconds into hiding, as the first energy arrives
+        const float DomeGrowth = 0.6f;
         const float DomeFade = 0.3f;
         const float DomeRadius = 0.05f, HaloRadius = 0.2f;       // the dome fits inside the hatch's rim
         const float PulseSeconds = 1.5f;
         const float Reach = 0.1f, ReachWithDistance = 0.045f;    // you can point this far beside it, or more from far away
-        const float Rumble = 0.6f;
+        // Rumble strength, 0 to 1. The hand that did it feels all of it, the other hand a part.
+        const float Knock = 0.8f, KnockSeconds = 0.12f, Crackle = 0.5f, FaintPull = 0.12f, FullPull = 0.55f, Shimmer = 0.35f;
+        const float CrackleSeconds = 0.9f, OtherHand = 0.5f;
         const int Columns = 56, Rows = 62, Bolts = 4, BoltSteps = 24;
         const int PictureLayer = 30;
         const int PictureWidth = 1024;
@@ -36,8 +43,9 @@ namespace Enso.UnityApp
         SphereCollider ball;
         Camera pictureCamera;
         RenderTexture picture;
-        float age, domeSize, pulseFrom;
+        float age, domeSize, pulseFrom, flight = ShortFlight, far;
         int returnFrame;
+        Pointer hand;            // that hid the panel or brought it back
         bool hover, pictured;
 
         public static PanelHatch Create(Transform parent, ControlPanel panel)
@@ -120,13 +128,17 @@ namespace Enso.UnityApp
         void Hide(Pointer p)
         {
             if (state != State.Out) return;
-            p.Rumble = Rumble;
+            hand = p;
             panel.Grab.Drop();
             age = 0;
+            far = Mathf.InverseLerp(Near, Far, Vector3.Distance(panel.transform.position, transform.position));
+            flight = Mathf.Lerp(ShortFlight, LongFlight, far);
             hover = false;
             state = State.Hiding;
             if (energyMat != null)
             {
+                energyMat.SetFloat("_Far", far);
+                energyMat.SetFloat("_Flight", flight);
                 SetLayer(PictureLayer);
                 TakePicture();
                 SetLayer(0);
@@ -134,15 +146,17 @@ namespace Enso.UnityApp
             }
             else age = DomeFrom;
             panel.gameObject.SetActive(false);
+            panel.GoHome?.Invoke(); // now, so that it is also there if you quit while it is hidden
         }
 
         void Show(Pointer p)
         {
             if (state != State.Hidden) return;
-            p.Rumble = Rumble;
+            hand = p;
             age = 0;
             ball.enabled = false;
             state = State.Returning;
+            panel.GoHome?.Invoke(); // again, to face you where you are now
             panel.gameObject.SetActive(true);
             pictured = energyMat == null;
             if (pictured) return;
@@ -160,7 +174,11 @@ namespace Enso.UnityApp
                 float grown = Mathf.Clamp01((age - DomeFrom) / DomeGrowth);
                 if (domeSize == 0 && grown > 0) pulseFrom = Time.time - PulseSeconds / 2; // bright as the energy lands
                 domeSize = Mathf.SmoothStep(0, 1, grown);
-                if (energyMat != null) energyMat.SetFloat("_Age", age);
+                if (energyMat != null)
+                {
+                    energyMat.SetFloat("_Age", age);
+                    energyMat.SetVector("_Head", EnsoRig.HeadPosition);
+                }
                 if (age >= HideSeconds)
                 {
                     EndEnergy();
@@ -193,7 +211,31 @@ namespace Enso.UnityApp
                 }
             }
             DrawDome();
+            Feel(state == State.Hiding ? HidingRumble(age, HideSeconds) : state == State.Returning ? ReturningRumble(age) : 0);
         }
+
+        // ---------------- rumble ----------------
+
+        void Feel(float strength)
+        {
+            var rig = EnsoRig.Instance;
+            rig.Left.Event = rig.Left == hand ? strength : strength * OtherHand;
+            rig.Right.Event = rig.Right == hand ? strength : strength * OtherHand;
+        }
+
+        /// <summary>A knock, a crackle as the panel breaks up, a pull that grows while the energy drains, and a knock as the hatch shuts.</summary>
+        static float HidingRumble(float age, float length)
+        {
+            float left = length - age;
+            if (age < KnockSeconds || left < KnockSeconds) return Knock;
+            if (left < KnockSeconds * 2) return 0; // a gap, so that the last knock stands out
+            if (age < CrackleSeconds) return Random.Range(0.3f, 1f) * Crackle;
+            return Mathf.Lerp(FaintPull, FullPull, (age - CrackleSeconds) / (length - CrackleSeconds));
+        }
+
+        /// <summary>A knock, then a fine shimmer that dies away as the panel settles.</summary>
+        static float ReturningRumble(float age) =>
+            age < KnockSeconds ? Knock : Random.value * Shimmer * Mathf.Clamp01(1 - age / RezSeconds);
 
         void DrawDome()
         {
@@ -250,13 +292,14 @@ namespace Enso.UnityApp
             energy.SetPositionAndRotation(panel.transform.position, panel.transform.rotation);
             energyMat.SetFloat("_Rez", returning ? 1 : 0);
             energyMat.SetFloat("_Age", 0);
+            energyMat.SetVector("_Head", EnsoRig.HeadPosition);
             // Room for everything between the panel and the hatch, so that Unity doesn't skip drawing it.
             var room = new Bounds(Vector3.zero, new Vector3(ControlPanel.W + 0.4f, ControlPanel.H + 0.4f, 0.4f));
             if (!returning)
             {
                 room.Encapsulate(energy.InverseTransformPoint(transform.position));
-                room.Encapsulate(energy.InverseTransformPoint(transform.position + Vector3.up * 1.2f));
-                room.Expand(0.5f);
+                room.Encapsulate(energy.InverseTransformPoint(transform.position + Vector3.up * 3.5f));
+                room.Expand(3f);
             }
             energyMesh.bounds = room;
             energyShape.enabled = true;

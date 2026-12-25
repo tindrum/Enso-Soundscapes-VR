@@ -10,6 +10,9 @@ Shader "Enso/Panel Energy"
         _Plain ("Color where the picture is empty", Color) = (0.1,0.1,0.12,1)
         _Block ("Half the size of a block", Vector) = (0.01,0.01,0,0)
         _Hatch ("Hatch 12, in the world", Vector) = (0,0,0,0)
+        _Head ("Your head, in the world", Vector) = (0,1.6,0,0)
+        _Far ("0 beside the hatch, 1 far from it", Float) = 0
+        _Flight ("Seconds a spark takes to the hatch", Float) = 0.75
         _Age ("Seconds since it began", Float) = 0
         _Rez ("0 leaves, 1 comes back", Float) = 0
     }
@@ -28,8 +31,11 @@ Shader "Enso/Panel Energy"
             #include "PanelEnergy.cginc"
 
             sampler2D _MainTex;
-            float4 _Panel, _Plain, _Block, _Hatch;
-            float _Age, _Rez;
+            float4 _Panel, _Plain, _Block, _Hatch, _Head;
+            float _Far, _Flight, _Age, _Rez;
+
+            // Thin things keep some width from far away, or they would flicker between pixels.
+            float Thick(float meters, float3 at) { return max(meters, 0.0022 * distance(_WorldSpaceCameraPos, at)); }
 
             struct appdata
             {
@@ -60,12 +66,12 @@ Shader "Enso/Panel Energy"
                 o.uv = float4(on + corner * _Block.xy / _Panel.xy, corner);
                 if (v.corner.w > 0.5)
                 {
-                    float along = corner.x * 0.5 + 0.5, light = EnergyBoltLight(order, _Age) * (1 - _Rez);
+                    float along = corner.x * 0.5 + 0.5, light = EnergyBoltLight(order, _Age, _Flight + 0.8 * _Far) * (1 - _Rez);
                     float3 from = mul(unity_ObjectToWorld, float4(cell, 0, 1)).xyz;
-                    at = EnergyBolt(from, _Hatch.xyz, along, order, _Age);
-                    float3 way = EnergyBolt(from, _Hatch.xyz, along + 0.04, order, _Age) - at;
+                    at = EnergyBolt(from, _Hatch.xyz, _Head.xyz, along, order, _Age, _Far);
+                    float3 way = EnergyBolt(from, _Hatch.xyz, _Head.xyz, along + 0.04, order, _Age, _Far) - at;
                     float3 side = normalize(cross(way + float3(0, -1e-4, 0), _WorldSpaceCameraPos - at) + 1e-6);
-                    at += side * corner.y * 0.006 * step(0.01, light);
+                    at += side * corner.y * Thick(0.006, at) * step(0.01, light);
                     o.uv.zw = float2(0, corner.y);
                     o.look = float4(EnergyColor(along, 0.7), 1);
                     o.shape = float2(1, light);
@@ -80,20 +86,21 @@ Shader "Enso/Panel Energy"
                 }
                 else
                 {
-                    float gone = EnergyDerez(order, _Age), pull = EnergyPull(order, on.y, random, _Age);
+                    float gone = EnergyDerez(order, _Age), pull = EnergyPull(order, on.y, random, _Age, _Flight, _Far);
                     float2 stray = float2(EnergyRandom(random * 91), EnergyRandom(random * 47)) - 0.5;
                     float3 from = mul(unity_ObjectToWorld, float4(cell + stray * 0.03 * gone, -(0.02 + 0.07 * random) * gone, 1)).xyz;
-                    float3 middle = EnergyPath(from, _Hatch.xyz, pull, random);
+                    float3 middle = EnergyPath(from, _Hatch.xyz, _Head.xyz, pull, random, _Far);
                     // A block lies flat on the panel. A spark faces you, stretched along the way it goes.
                     float3 flat = mul((float3x3)unity_ObjectToWorld, float3(corner * _Block.xy * lerp(1.01, 0.4, gone), 0));
-                    float3 way = EnergyPath(from, _Hatch.xyz, pull + 0.03, random) - middle;
+                    float3 way = EnergyPath(from, _Hatch.xyz, _Head.xyz, pull + 0.03, random, _Far) - middle;
                     float speed = length(way);
                     float3 toward = _WorldSpaceCameraPos - middle;
                     float3 side = normalize(cross(way, toward) + 1e-6);
-                    float3 streak = way / max(speed, 1e-5) * corner.y * clamp(speed * 0.7, 0.005, 0.07) + side * corner.x * 0.004;
+                    float wide = Thick(0.004, middle);
+                    float3 streak = way / max(speed, 1e-5) * corner.y * clamp(speed * 0.7, Thick(0.005, middle), lerp(0.07, 0.2 * saturate(length(toward) * 0.5), _Far)) + side * corner.x * wide;
                     at = middle + lerp(flat, streak, smoothstep(0, 0.12, pull)) * step(pull, 0.999);
                     o.look = float4(EnergyColor(pull, random), gone);
-                    o.shape = float2(gone, 1);
+                    o.shape = float2(gone, lerp(1, sqrt(0.004 / wide), gone)); // wider but dimmer, or a far stream is a white blob
                 }
                 o.pos = mul(UNITY_MATRIX_VP, float4(at, 1));
                 return o;
