@@ -105,7 +105,7 @@ plays. The core and the panel are silent, and the notes start again when you are
 
 What lights up:
 
-- **A note you play** flashes nearly white, then fades through a brighter, shifted color.
+- **A note you play** flashes in a much brighter color, shifted a little round the color wheel, then fades.
 - **A note the music plays** glows softly for as long as it sounds, whatever octave it is in.
 
 ## Thumbstick

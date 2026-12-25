@@ -37,7 +37,7 @@ float4 PearlHalo(float3 eye, float3 dir, float3 facing, float time)
     float2 note = _Notes[index].xy * outside;
     float lit = note.x;
     float played = note.y * note.y;       // a note of yours: bright at once, then fading
-    float strike = played * played * played; // and nearly white for the first moment
+    float strike = played * played * played; // and brightest for the first moment
 
     // The line where the octave starts over stands out from the core to the rim: white, in a magenta glow.
     // Magenta is the one color that the spectrum of the notes leaves out, between its violet and its red.
@@ -73,8 +73,11 @@ float4 PearlHalo(float3 eye, float3 dir, float3 facing, float time)
     // Your notes turn a little way round the color wheel, about 50 degrees, and get much lighter.
     const float3 gray = float3(0.57735, 0.57735, 0.57735);
     float3 turned = c * 0.643 + cross(gray, c) * 0.766 + gray * dot(gray, c) * 0.357;
-    turned = lerp(turned * 1.7, float3(1, 1, 1), 0.3 + 0.6 * strike);
-    c = lerp(c, float3(1, 1, 1), saturate(lerp(0.18, 0.04, outside) * edge + 0.25 * hot + 0.55 * lit + _White));
+    turned = max(turned, 0.0);
+    turned /= max(0.001, max(turned.r, max(turned.g, turned.b))); // as bright as the color goes
+    float whiter = saturate(0.12 + 0.3 * strike + 0.5 * strike * (haze + 0.3 * edge)); // the pearl's swirls stay visible
+    turned = lerp(turned, float3(1, 1, 1), whiter);
+    c = lerp(c, float3(1, 1, 1), saturate(lerp(0.18, 0.04, outside) * edge + 0.25 * hot + 0.32 * lit + _White));
     c = lerp(c, turned, saturate(played * 1.6));
     c = lerp(c, float3(1.0, 0.02, 0.55), 0.9 * splitGlow);
     c = lerp(c, float3(1, 1, 1), split);
