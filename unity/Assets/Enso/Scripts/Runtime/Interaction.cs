@@ -2,10 +2,10 @@
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that each control has one job. The trigger works buttons and
 // sliders and plays notes, and never moves anything. The grip only moves things.
-// The bumper shows or hides things: an orb's card or belt, or the control panel. On the
+// The bumper shows or hides things: a tempo orb's belt, or the control panel. On the
 // monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
-// back to bring it closer.
+// back to bring it closer. The other hand's thumbstick tilts a sound orb that you grip.
 using System;
 using UnityEngine;
 
@@ -46,6 +46,8 @@ namespace Enso.UnityApp
     {
         public Vector3 Origin, Direction = Vector3.forward;
         public Vector2 Stick;         // thumbstick, -1..1 (right and forward = +1)
+        public bool StickClick;       // the thumbstick is pressed in
+        public Pointer Other;         // the other hand
         public bool Tracked;          // the controller's position is known
         public bool StickFree;        // the stick has been let go since you last held something, so it may move you
         public bool Aiming;           // showing a warp arc instead of the ray
@@ -66,6 +68,10 @@ namespace Enso.UnityApp
         /// <summary>The hardest that the grip was squeezed in this squeeze, or the last one.</summary>
         public float GripPeak { get; private set; }
         static readonly Collider[] touching = new Collider[8];
+
+        /// <summary>What the other hand grips, if this thumbstick tilts it. Then it doesn't move you.</summary>
+        public Grabbable Tilting =>
+            Held == null && Other != null && Other.Held is Grabbable g && g.Tilt != null ? g : null;
 
         LineRenderer line;
         Transform cursor;
@@ -252,6 +258,8 @@ namespace Enso.UnityApp
         public Action OnMoved;
         public BuriedMarker Marker;           // set if it can be brought back from under the ground
         public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
+        public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
+        public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
         public bool Grabbed => holder != null;
 
         const float StickSpeed = 1.6f, Deadzone = 0.15f, Nearest = 0.3f, Farthest = 8f;
@@ -277,7 +285,7 @@ namespace Enso.UnityApp
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
             transform.position = p.Origin + p.Direction * dist + offset;
-            EnsoRig.FaceViewer(transform);
+            if (!TurnsItself) EnsoRig.FaceViewer(transform);
         }
 
         public void GripRelease(Pointer p) { if (holder == p) Drop(); }

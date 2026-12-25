@@ -22,21 +22,22 @@ the mouse and keyboard.
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
-  - Pull the trigger on the halo around an orb's core to play one note in that
-    instrument's sound. The halo is a clock face of one octave. **Notes** on the
-    orb's card chooses all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
+  - They are round metal instruments: a glass ball of light, the core, in a ring of colored plates, the halo.
+  - Pull the trigger on the halo to play one note in that
+    instrument's sound. The halo is a clock face of one octave: all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
     The notes are tinted from dark red to light purple: from the lowest to the highest with all 12, and always from
     C to B in the key. A white line marks where the octave starts.
   - Hold the trigger and drag round the halo to play every note you cross.
-  - The arrows on the card move the notes you play by half an octave, between C1 and B6, and the white line swings round.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
-  - The core is silent and just flashes when you pull the trigger on it.
-  - Grip an orb's core, or the card to its right, to move it.
-  - Press the bumper on an orb to hide or show its card. **Reset layout** shows them all.
+  - Hold the trigger on the core and drag sideways to roll the notes you play up or down, between C1 and B6. Drag up or down
+    for the volume, all the way down to mute. Let go without dragging to switch between all 12 notes and the key.
+    Volumes start low, with plenty of room to turn up.
+  - Point at an orb to see its name and notes.
+  - Grip an orb's core to move it. It faces you, until you tilt it with the other hand's thumbstick. Press that
+    stick in to turn it back to you.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
-  - On each orb's card: volume slider and Mute. Volumes start low, with plenty of room to turn up.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the white start line (to the right of the control panel) once per
@@ -65,9 +66,8 @@ the mouse and keyboard.
   - Pull the trigger on a planet for a round menu: add a planet there, delete the next one behind it, space them evenly, or reset their number. Drag
     outward through a slice, or let go and click one. To cancel, point back at the black hole in the middle, or click anywhere else. The menu stays where it opened, and the belts fold away meanwhile.
     The ring keeps its speed, so more planets give that instrument more turns to play, and fewer give it fewer. A ring holds 1 to 8.
-  - Changing the spacing trips a small circuit breaker, **Re-space**, on the panel beside that instrument's
-    orb: its text turns from gray to white, and a black button pops out on red walls. The new spacing stays until you push it back in, choose **Reset layout**, or
-    quit. Re-space leaves the next planet to reach the start line alone, and glides the others back to even
+  - The new spacing stays until you choose **Space evenly** in that menu or **Reset layout**, or
+    quit. Space evenly leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
 - **Moving things**: point at the control panel or an orb's core, squeeze the grip
   and move. The bottom of the control panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
@@ -305,8 +305,9 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `ArrowButton`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
+| `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` turns the shape. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
 | `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |

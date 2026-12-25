@@ -147,37 +147,39 @@ namespace Enso
 
         // The lowest note you can play goes from C1 (33 Hz) to C6, so the highest is B6 (1976 Hz). Notes
         // much lower are more felt than heard, and much higher ones are shrill with their overtones.
-        const int LowestStart = 24, HighestStart = 84, HalfOctave = 6;
+        const int LowestStart = 24, HighestStart = 84;
 
         /// <summary>The lowest MIDI note you play on a voice; the octave above it goes round the halo.</summary>
         public int LowestByHand(string voiceId)
         {
             var v = Prob.Voice(voiceId);
             // Unshifted, the same register as the scales: their roots sit between MIDI 48 (C3) and 59 (B3).
-            return Math.Max(LowestStart, Math.Min(HighestStart, 48 + 12 * v.OctaveOffset + HalfOctave * v.HandShift));
+            return Math.Max(LowestStart, Math.Min(HighestStart, 48 + 12 * v.OctaveOffset + v.HandShift));
         }
 
-        public bool CanShiftHand(string voiceId, int halfOctaves)
+        /// <summary>Choose the lowest note you play on a voice. The music's own notes stay.</summary>
+        public void SetLowestByHand(string voiceId, int midi)
         {
-            int next = LowestByHand(voiceId) + HalfOctave * halfOctaves;
-            return next >= LowestStart && next <= HighestStart;
+            var v = Prob.Voice(voiceId);
+            v.HandShift = Math.Max(LowestStart, Math.Min(HighestStart, midi)) - 48 - 12 * v.OctaveOffset;
         }
 
-        /// <summary>Move the notes you play on a voice up or down by half octaves. The music's own notes stay.</summary>
-        public void ShiftHand(string voiceId, int halfOctaves)
-        {
-            if (CanShiftHand(voiceId, halfOctaves)) Prob.Voice(voiceId).HandShift += halfOctaves;
-        }
+        /// <summary>
+        /// The lowest note after rolling a voice's notes round by some regions from a given lowest note. Positive goes
+        /// up. Stops at the last note you can start from; steps becomes how far it really went.
+        /// </summary>
+        public static int Roll(int[] notes, int lowest, bool fifths, ref int steps) =>
+            Theory.RollLowest(notes, lowest, fifths, LowestStart, HighestStart, ref steps);
 
         /// <summary>Play this note (0 = C .. 11 = B) on a voice right now, in the octave you play it in, whatever the key.</summary>
-        public void PlayPitchClass(string voiceId, int pitchClass)
+        public void PlayPitchClass(string voiceId, int pitchClass, float strength = 0.75f)
         {
             var v = Prob.Voice(voiceId);
             if (v == null) return;
             int midi = Theory.AtOrAbove(LowestByHand(voiceId), pitchClass);
             Synth.PlayingByHand = true;
             // The key's own fifth could be a tritone, or belong to a neighboring note, so use a perfect one.
-            try { Prob.PlayNote(voiceId, midi, 0.75f, 0f, v.Gain, 0f, midi + 7); }
+            try { Prob.PlayNote(voiceId, midi, strength, 0f, v.Gain, 0f, midi + 7); }
             finally { Synth.PlayingByHand = false; }
         }
 

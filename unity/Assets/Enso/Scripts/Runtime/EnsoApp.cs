@@ -63,7 +63,7 @@ namespace Enso.UnityApp
 
             panel = ControlPanel.Create(world, Conductor);
             panel.Grab.OnMoved = SaveLayout;
-            panel.ResetLayout = () => { foreach (var o in orbs) o.CardShown = true; PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.FitHeight(); };
+            panel.ResetLayout = () => { foreach (var o in orbs) o.FaceYou(); PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.FitHeight(); };
 
             panel.GoHome = () => { PlacePanel(); SaveLayout(); };
             PanelHatch.Create(world, panel);
@@ -112,8 +112,8 @@ namespace Enso.UnityApp
 
         // ---------------- layout ----------------
 
-        // Degrees clockwise from straight ahead. The orbs' cards reach about 22 degrees to the right of them, so the
-        // gaps leave room for one beside the control panel, and for the monolith behind you.
+        // Degrees clockwise from straight ahead. The gaps leave room for the control panel
+        // in front of you and the monolith behind you.
         static readonly float[] RingAngles = { -155, -103, -50, 30, 82, 135 };
 
         void DefaultLayout()
@@ -133,13 +133,13 @@ namespace Enso.UnityApp
             panel.transform.rotation *= Quaternion.Euler(15f, 0, 0); // tilt back a little, like a music stand
         }
 
-        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; }
+        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; }
         [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); }
 
         void SaveLayout()
         {
             var data = new LayoutData();
-            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.transform.rotation });
+            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.transform.rotation, tilted = o.Tilted });
             data.items.Add(new Placement { id = "panel", pos = panel.transform.position, rot = panel.transform.rotation });
             PlayerPrefs.SetString(LayoutKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
@@ -156,6 +156,7 @@ namespace Enso.UnityApp
             {
                 Transform t = p.id == "panel" ? panel.transform : orbs.Find(o => o.VoiceId == p.id)?.transform;
                 if (t != null) t.SetPositionAndRotation(p.pos, p.rot);
+                if (t != null && t.TryGetComponent(out VoiceOrb orb)) orb.Tilted = p.tilted;
             }
         }
 

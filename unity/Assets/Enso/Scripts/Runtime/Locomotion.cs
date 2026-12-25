@@ -6,7 +6,7 @@
 //   • Push to move: the stick glides you around, relative to where you look.
 // While a controller's trigger is pulled or its grip holds something, its stick
 // belongs to that (see Grabbable), so it never moves you; let the stick spring back to the
-// middle before it moves you again.
+// middle before it moves you again. The same goes while it tilts what the other hand grips.
 using UnityEngine;
 
 namespace Enso.UnityApp
@@ -75,7 +75,7 @@ namespace Enso.UnityApp
         public void Tick(Pointer p, float dt)
         {
             float push = p.Stick.magnitude;
-            if (!p.Tracked || p.Pressed || p.Active != null || p.Held != null)
+            if (!p.Tracked || p.Pressed || p.Active != null || p.Held != null || p.Tilting != null)
             {
                 p.StickFree = false;
                 if (aiming == p) StopAiming();
