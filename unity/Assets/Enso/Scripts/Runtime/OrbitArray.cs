@@ -35,7 +35,7 @@ namespace Enso.UnityApp
     {
         // ---- the layout: distances in meters, angles in degrees clockwise from straight ahead ----
         public const float InnerRadius = 1.2f;
-        public const float OuterRadius = FloorGrid.FloorRadius * 0.8f;
+        public const float OuterRadius = MoonGround.FloorRadius * 0.8f;
         /// <summary>Off to the right, because the control panel would hide it straight ahead.</summary>
         public const float StartAngle = 45f;
         /// <summary>Planets on each ring, from the middle outward. More planets means a slower-turning ring.</summary>

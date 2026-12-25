@@ -16,7 +16,7 @@ namespace Enso.UnityApp
         const float StickCentered = 0.25f, StickPushed = 0.6f;
         const float WalkSpeed = 1.5f;                       // meters per second
         const float ThrowSpeed = 7f, Gravity = 9.81f;       // shape of the aiming arc
-        const float MaxFromCenter = FloorGrid.FloorRadius - 1f;
+        const float MaxFromCenter = MoonGround.FloorRadius - 1f;
         const float CircleRadius = 0.35f, CircleHeight = 0.03f;
         const int ArcPoints = 24, CirclePoints = 48;
 
@@ -48,14 +48,8 @@ namespace Enso.UnityApp
             arc = Line("Warp Arc", ArcPoints, 0.008f, 0.6f);
             circle = Line("Warp Circle", CirclePoints, 0.03f, 0.9f);
             circle.loop = true;
-            circle.useWorldSpace = false;
-            circle.alignment = LineAlignment.TransformZ; // lie flat on the floor
+            circle.alignment = LineAlignment.TransformZ; // lie flat on the ground
             circle.transform.rotation = Quaternion.Euler(90, 0, 0);
-            for (int i = 0; i < CirclePoints; i++)
-            {
-                float a = i * Mathf.PI * 2 / CirclePoints;
-                circle.SetPosition(i, new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0) * CircleRadius);
-            }
         }
 
         static LineRenderer Line(string name, int points, float width, float alpha)
@@ -64,7 +58,7 @@ namespace Enso.UnityApp
             lr.positionCount = points;
             lr.widthMultiplier = width;
             lr.sharedMaterial = Ui3D.Transparent(new Color(Ui3D.Accent.r, Ui3D.Accent.g, Ui3D.Accent.b, alpha));
-            lr.sharedMaterial.renderQueue = 3100; // over the grid and anything else drawn on the floor
+            lr.sharedMaterial.renderQueue = 3100; // over anything else drawn on the ground
             lr.enabled = false;
             return lr;
         }
@@ -138,19 +132,32 @@ namespace Enso.UnityApp
         void Aim(Pointer p)
         {
             Vector3 from = p.Origin, v = p.Direction * ThrowSpeed;
-            // Time until something thrown from the controller at this angle reaches the floor.
-            float time = (v.y + Mathf.Sqrt(v.y * v.y + 2 * Gravity * Mathf.Max(0, from.y))) / Gravity;
+            // Time until something thrown from the controller at this angle reaches the ground. The
+            // ground's height depends on where it lands, so work that out on level ground first.
+            float time = FallTime(from.y, v.y);
             target = InsideRoom(from + v * time);
-            circle.transform.position = new Vector3(target.x, CircleHeight, target.z);
+            time = FallTime(from.y - MoonGround.HeightAt(target.x, target.z), v.y);
+            target = InsideRoom(from + v * time);
+            Vector3 landing = OnGround(target.x, target.z);
+            for (int i = 0; i < CirclePoints; i++)
+            {
+                float a = i * Mathf.PI * 2 / CirclePoints;
+                circle.SetPosition(i, OnGround(target.x + Mathf.Sin(a) * CircleRadius, target.z + Mathf.Cos(a) * CircleRadius));
+            }
             for (int i = 0; i < ArcPoints; i++)
             {
                 float s = i / (ArcPoints - 1f), t = s * time;
-                Vector3 at = Vector3.Lerp(from, target, s); // sideways, always ends at the circle
-                at.y = Mathf.Max(CircleHeight, from.y + v.y * t - 0.5f * Gravity * t * t);
+                Vector3 at = Vector3.Lerp(from, landing, s); // sideways, always ends at the circle
+                at.y = Mathf.Max(landing.y, from.y + v.y * t - 0.5f * Gravity * t * t);
                 arc.SetPosition(i, at);
             }
             arc.enabled = circle.enabled = true;
         }
+
+        static float FallTime(float height, float upSpeed) =>
+            (upSpeed + Mathf.Sqrt(upSpeed * upSpeed + 2 * Gravity * Mathf.Max(0, height))) / Gravity;
+
+        static Vector3 OnGround(float x, float z) => new Vector3(x, MoonGround.HeightAt(x, z) + CircleHeight, z);
 
         /// <summary>Move the whole tracked space so your head is above this spot; your height doesn't change.</summary>
         void StandAt(Vector3 spot)
