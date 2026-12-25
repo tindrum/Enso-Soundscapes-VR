@@ -1,0 +1,24 @@
+{
+    "name": "Valve.OpenXR.Utils",
+    "rootNamespace": "",
+    "references": [
+        "Unity.XR.OpenXR",
+        "Unity.InputSystem",
+        "Unity.XR.OpenXR.Features.MetaQuestSupport"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "Unity",
+            "expression": "6000.0.0",
+            "define": "USE_XR_DISPLAY_FOVEATION_API"
+        }
+    ],
+    "noEngineReferences": false
+}
