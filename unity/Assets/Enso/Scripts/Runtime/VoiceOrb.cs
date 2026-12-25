@@ -107,6 +107,7 @@ namespace Enso.UnityApp
                 () => IsMuted ? "Muted" : "Mute",
                 () => { var vs = conductor.Prob.Voice(VoiceId); vs.UserMuted = !vs.UserMuted; },
                 () => IsMuted, 0.02f);
+            Ui3D.Button(ui, new Vector2(0.09f, 0.04f), new Vector3(0.12f, -0.125f, 0), () => "Re-space", () => conductor.Prob.Voice(VoiceId).Orbit.Respace(), null, 0.02f);
             Ui3D.Text(ui, "volume", 0.016f, Ui3D.MutedText, new Vector3(-0.06f, -0.12f, -0.004f));
 
             srcL = EnsoAudio.SpatialChannel(transform.parent, def.Name + " L", synth, channelBase);

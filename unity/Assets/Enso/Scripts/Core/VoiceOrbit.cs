@@ -30,6 +30,9 @@ namespace Enso
         /// <summary>How fast the belt pushes back orbs that were already inside it, in gaps per second.</summary>
         const double PushBack = 2;
 
+        /// <summary>How long re-spacing takes.</summary>
+        const double RespaceSeconds = 2.5;
+
         /// <summary>From the front backward: Orbs[1] follows Orbs[0], and Orbs[0] follows the last one.</summary>
         public Orb[] Orbs { get; private set; } = Array.Empty<Orb>();
         public int Count => Orbs.Length;
@@ -49,6 +52,40 @@ namespace Enso
         /// <summary>Undoes any holding and dragging.</summary>
         public void SpreadEvenly() => Spread(Count, LoopsToNext());
 
+        // While re-spacing: the orb the others line up behind, how far each began from its even place, and the time so far.
+        int lead;
+        double[] strayed;
+        double respacing;
+
+        /// <summary>
+        /// Smoothly returns the orbs to even spacing behind the next one to reach the start line, which
+        /// carries on undisturbed. All set off and arrive together, so the ones with farther to go move
+        /// faster, and none pass each other. Does nothing while a hand holds one.
+        /// </summary>
+        public void Respace()
+        {
+            foreach (var o in Orbs) if (o.Held) return;
+            lead = 0;
+            for (int i = 1; i < Count; i++)
+                if (Orbs[i].NextLine * Count - Orbs[i].X < Orbs[lead].NextLine * Count - Orbs[lead].X) lead = i;
+            strayed = new double[Count];
+            for (int m = 1; m < Count; m++)
+            {
+                strayed[m] = At(lead + m) - (At(lead) - m);
+                if (Math.Abs(strayed[m]) > 0.02) Orbs[(lead + m) % Count].Whole = true; // seen all the way
+            }
+            respacing = 0;
+        }
+
+        void MoveToEven(double loops, double seconds)
+        {
+            Orbs[lead].X += loops;
+            respacing = Math.Min(1, respacing + seconds / RespaceSeconds);
+            double left = 1 - respacing * respacing * (3 - 2 * respacing); // ease in and out
+            for (int m = 1; m < Count; m++) Put(lead + m, At(lead) - m + strayed[m] * left);
+            if (respacing >= 1) strayed = null;
+        }
+
         double LoopsToNext()
         {
             double wait = 1;
@@ -61,6 +98,7 @@ namespace Enso
             var orbs = new Orb[count];
             for (int i = 0; i < count; i++) orbs[i] = new Orb { X = count - wait - i, NextLine = 1 };
             Orbs = orbs;
+            strayed = null;
         }
 
         /// <summary>Loops since this orb was last at the start line: 0 up to Count.</summary>
@@ -73,7 +111,7 @@ namespace Enso
         /// <summary>Loops from this orb to the nearest other one, ahead or behind.</summary>
         public double Nearest(int i) => Math.Min(Spacing(i + 1), Spacing(i + Count));
 
-        public void Grab(int i) { Orbs[i].Held = Orbs[i].Whole = true; Orbs[i].Target = Orbs[i].X; }
+        public void Grab(int i) { Orbs[i].Held = Orbs[i].Whole = true; Orbs[i].Target = Orbs[i].X; strayed = null; }
         public void Drag(int i, double loops) => Orbs[i].Target += loops;
         public void Release(int i) => Orbs[i].Held = false;
 
@@ -103,6 +141,7 @@ namespace Enso
                 for (int h = 0; h < Count; h++) if (Orbs[h].Held) FollowHand(h);
                 for (int h = 0; h < Count; h++) if (Orbs[h].Held) MoveFollowers(h, loops, seconds);
             }
+            else if (strayed != null) MoveToEven(loops, seconds);
             else foreach (var o in Orbs) o.X += loops;
 
             int arrived = 0;

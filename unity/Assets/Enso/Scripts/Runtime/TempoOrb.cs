@@ -53,7 +53,7 @@ namespace Enso.UnityApp
             if (Held && !(exists && Orbit.Orbs[Index].Held)) LetGo();
             bool on = exists && (Held || Ring.Views[Index].Alpha > 0.3f);
             if (ball.enabled != on) ball.enabled = on;
-            if (!on) return;
+            if (!exists) return;
             transform.localPosition = OrbitModel.PointAt(OrbitModel.StartAngle + Ring.PastDegrees(Index), Ring.Radius);
             // Easier to point at than it looks: never less than about 3 degrees wide.
             float far = Vector3.Distance(transform.position, EnsoRig.HeadPosition);

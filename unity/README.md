@@ -32,7 +32,8 @@ are gone; each track keeps its own sound settings.
   from there. The music follows: an instrument plays only when a planet reaches the start line, so
   holding one back delays its notes. The ones ahead keep going, and the ones behind wait at a belt that
   fades in around the one you hold. If your hand strays too far above or below the ring, it slips free. The new spacing
-  stays until you choose **Reset layout** or quit.
+  stays until you choose **Re-space** under that instrument's orb, **Reset layout**, or quit. Re-space
+  leaves the next planet to reach the start line alone, and glides the others back to even spacing behind it.
 - **Moving things**: point and hold the trigger on a panel header or orb, then
   move. While holding, push the **thumbstick** forward to send it farther away,
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
@@ -152,6 +153,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
