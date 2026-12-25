@@ -25,6 +25,7 @@ namespace Enso.UnityApp
         Pointer aiming;
         Vector3 target;
         bool pushToMove;
+        bool moved, centered, centeredWithControllers;
 
         public bool PushToMove
         {
@@ -81,7 +82,7 @@ namespace Enso.UnityApp
             if (push < StickCentered)
             {
                 p.StickFree = true;
-                if (aiming == p) { StandAt(target); StopAiming(); }
+                if (aiming == p) { StandAt(target); moved = true; StopAiming(); }
                 return;
             }
             if (!p.StickFree) return;
@@ -102,6 +103,24 @@ namespace Enso.UnityApp
         /// <summary>Stand in the middle of the room, where the default layout is around you.</summary>
         public void ReturnToMiddle() => StandAt(Vector3.zero);
 
+        /// <summary>
+        /// Start in the middle of the room, wherever in your play space you are standing. Call every
+        /// frame. It centers you once when the headset is first tracked, and once more when a controller
+        /// is: those only reach the app after Steam's launch screen is dismissed, and you may have
+        /// stepped aside by then. It never moves you again after you have used the thumbstick to move.
+        /// </summary>
+        public void CenterAtStart(bool headTracked, bool controllerTracked)
+        {
+            if (moved || !headTracked) return;
+            if (centered && (centeredWithControllers || !controllerTracked)) return;
+            ReturnToMiddle();
+            centered = true;
+            centeredWithControllers |= controllerTracked;
+        }
+
+        /// <summary>The headset's idea of the room's origin changed, so the start position needs centering again.</summary>
+        public void TrackingOriginChanged() => centered = false;
+
         void Walk(Vector2 stick, float push, float dt)
         {
             // "Forward" is where you look, flattened onto the floor. Looking almost straight up or
@@ -113,6 +132,7 @@ namespace Enso.UnityApp
             var right = new Vector3(f.z, 0, -f.x);
             float speed = WalkSpeed * Mathf.InverseLerp(StickCentered, 1f, push);
             StandAt(head.position + (right * stick.x + f * stick.y) / push * (speed * dt));
+            moved = true;
         }
 
         void Aim(Pointer p)
