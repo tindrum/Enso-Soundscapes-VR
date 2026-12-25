@@ -271,6 +271,17 @@ the log says why (search it for `No controller model`).
 - Copy the APK to the Frame and, in Desktop Mode, right-click it to install
   (SteamOS 0.5.6+), or use `adb install Enso.apk`.
 
+#### If Steam's menu is in front of Enso at launch
+
+Look at the last line at the bottom of the control panel. On the Frame it should say
+**Flat window: hidden**.
+
+- **SHOWN:** the APK was installed as a flat app. Set **Android display** to **VR app** in Frame
+  Control and install it again.
+- **hidden:** Enso is installed correctly, and the menu most likely comes from Steam itself. Choose **Resume**.
+
+When you quit, `AndroidLaunch.cs` ends Enso's Android process, so Steam goes back to **Play**.
+
 #### Which version is this?
 
 Every Android build stamps its icon with the newest merged pull request it contains,
