@@ -95,13 +95,24 @@ OpenXR is already in the project's package list, so there is nothing to install.
 7. Android tab only: under **OpenXR Feature Groups**, leave every **Meta Quest** and
    **Meta XR** feature off, as [Valve's Unity guide](https://partner.steamgames.com/doc/steamhardware/steamframe/engines/unity)
    says.
-8. Optional, for Valve's own **Steam Frame Controller Profile** and its checks for
-   settings that stop an APK running on the Frame: in **Window → Package Manager**,
-   choose **+ → Install package from git URL** and enter
-   `https://github.com/ValveSoftware/Unity.git?path=com.valvesoftware.openxr.utils`.
-   Unity 6.7 allows only packages from Unity, the Asset Store and your own
-   organizations by default. If it blocks this one, go to **Project Settings →
-   Package Manager → Security**, tick **Advanced**, and choose **Any Signature Status**.
+
+#### Your controllers in VR
+
+There are no controller models in the project: the headset supplies them, so they match
+the controllers you hold. Two packages do the work, and both arrive with the project:
+
+- **Valve OpenXR Utilities** 1.1.0 asks the headset for the models. It is a copy inside
+  `Packages/com.valvesoftware.openxr.utils`, because installing it from GitHub needs Git
+  on your PATH. To update it, replace that folder with the one from
+  [Valve's repository](https://github.com/ValveSoftware/Unity).
+- **Unity glTFast** turns them into Unity objects. Unity downloads it by itself.
+
+`EnsoOpenXRFeatures` switches on **Valve Utils: Display Time** and **Valve Utils: Render
+Models** for PC and Android whenever the project opens. Leave Valve's other features and
+the Steam Frame Controller Profile off; Enso's controls use the Oculus Touch profile.
+
+If the headset offers no model within 3 seconds, a plain grey handle appears instead, and
+the log says why (search it for `No controller model`).
 
 ### Play on the Frame from a PC (SteamVR) — easiest to start with
 
@@ -151,8 +162,8 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
-| `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `ControllerModel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
 | `Tools` | Scripts that regenerate `EnsoData.cs` from the web version's JavaScript, and `moon_heights.py`, which makes the height map from `images/Apollo_15-Landing_Site.stl`. |
@@ -185,4 +196,5 @@ Other differences from the web version:
 ## Credits
 
 Original Enso Soundscapes by Bill Tribble. Piano samples: Salamander Grand
-Piano V3 by Alexander Holm (CC BY 3.0).
+Piano V3 by Alexander Holm (CC BY 3.0). Controller models: Valve OpenXR Utilities
+(BSD 3-Clause) and Unity glTFast.

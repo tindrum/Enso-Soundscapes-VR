@@ -27,6 +27,7 @@ namespace Enso.UnityApp
 
         Transform origin;
         Pointer left, right, mouse;
+        ControllerModel leftModel, rightModel;
         float yaw, pitch;
         bool floorChecked, headTracked;
         static readonly List<XRInputSubsystem> subsystems = new List<XRInputSubsystem>();
@@ -62,6 +63,8 @@ namespace Enso.UnityApp
             left = new Pointer("Left", origin);
             right = new Pointer("Right", origin);
             mouse = new Pointer("Mouse", origin) { ShowRay = false };
+            leftModel = ControllerModel.CreateLeft(origin);
+            rightModel = ControllerModel.CreateRight(origin);
             Locomotion = new Locomotion(origin, Head);
             PassThrough = new PassThrough(this);
             Application.onBeforeRender += UpdateHeadPose;
@@ -197,6 +200,8 @@ namespace Enso.UnityApp
                 Locomotion.Tick(right, 0);
                 UpdateDesktop();
             }
+            leftModel.Tick(left);
+            rightModel.Tick(right);
         }
 
         // ---------------- desktop preview ----------------

@@ -25,6 +25,7 @@ namespace Enso.EditorTools
             CreateMaterials();
             ConfigurePlayer();
             ConfigureSpatializer();
+            EnsoOpenXRFeatures.Enable();
             CreateScene();
             AssetDatabase.SaveAssets();
             EditorUtility.DisplayDialog("Enso Soundscapes",
@@ -52,6 +53,7 @@ namespace Enso.EditorTools
             MakeMaterial(MaterialDir + "/EnsoTransparent.mat", transparent);
             MakeMaterial(MaterialDir + "/EnsoMoon.mat", Shader.Find("Enso/Moon Ground"));
             MakeMaterial(MaterialDir + "/EnsoMoonBase.mat", Shader.Find("Enso/Moon Base"));
+            MakeMaterial(MaterialDir + "/EnsoController.mat", Shader.Find("Enso/Controller"));
         }
 
         static void MakeMaterial(string path, Shader shader)
