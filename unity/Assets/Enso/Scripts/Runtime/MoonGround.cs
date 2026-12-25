@@ -50,8 +50,16 @@ namespace Enso.UnityApp
         static float[] heights; // meters, 0 where you start
 
         static MoonBase moonBase;
+        static MoonGround ground;
 
         Material material;
+
+        /// <summary>False hides the ground and the base, for seeing the real floor instead.</summary>
+        public static bool Shown
+        {
+            get => ground != null && ground.gameObject.activeSelf;
+            set { if (ground != null) ground.gameObject.SetActive(value); }
+        }
 
         public static void Create()
         {
@@ -74,6 +82,7 @@ namespace Enso.UnityApp
             moon.material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
             go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
             moonBase = MoonBase.Create(go.transform);
+            ground = moon;
         }
 
         void Update()
@@ -109,8 +118,8 @@ namespace Enso.UnityApp
 
         // ---------------- the land ----------------
 
-        /// <summary>Height of whatever is underfoot at a spot in the room, meters: the base, or the ground around it.</summary>
-        public static float HeightAt(float x, float z) => LandAt(x, z) + (moonBase != null ? moonBase.HeightAt(x, z) : 0);
+        /// <summary>Height of whatever is underfoot at a spot in the room, meters: the base, or the ground around it. 0 while they are hidden.</summary>
+        public static float HeightAt(float x, float z) => !Shown ? 0 : LandAt(x, z) + (moonBase != null ? moonBase.HeightAt(x, z) : 0);
 
         /// <summary>Height of the bare ground at a spot in the room, meters. 0 around where you start.</summary>
         public static float LandAt(float x, float z)

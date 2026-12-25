@@ -33,6 +33,11 @@ are gone; each track keeps its own sound settings.
   **Push to move** on the control panel; your choice is saved. You can go up to 9 m from the middle. The app always starts
   with you in the middle, wherever you stand in your play space.
 
+- **Your real room**: choose **Real room** next to *Around you* on the control panel to see
+  through the headset's cameras. The room takes the place of the black sky and the moon; the
+  planets, orbs and panel stay. **Moon** switches back, and the app always starts there. It works
+  in the APK, and streamed from a PC with SteamOS 0.5 and SteamVR 2.19 or later. The Frame's own
+  cameras are black and white.
 - **The ground** is NASA's model of the Apollo 15 landing site, 120 m across, with heights
   cut by 60%. Where you can go, it is within about 13 cm of level. The light on it follows
   the real time: it comes from where the minute hand points on a clock lying on the floor, with 12
@@ -134,7 +139,7 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (voice cycles and dice rolls), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `MoonGround`, `MoonBase`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `MoonGround`, `MoonBase`, `PassThrough`, `ControlPanel`, `Interaction`, `Ui3D`, `EnsoAudio`. |
 | `Scripts/Editor` | `Enso → Configure Project` and the sample import settings. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
