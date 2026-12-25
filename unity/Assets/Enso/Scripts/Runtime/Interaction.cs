@@ -51,6 +51,7 @@ namespace Enso.UnityApp
         public float WheelDelta;      // mouse wheel in the desktop preview
         public float Rumble;          // set by the thing being held, every frame it should be felt: 0..1
         public float Touch;           // rumble from what the empty hand is touching: 0..1
+        public float Event;           // rumble from something happening elsewhere, whatever the hand is doing: 0..1
         public bool Pressed;          // the trigger
         public float Grip;            // how far the grip is squeezed, 0..1
         public bool Bumper;

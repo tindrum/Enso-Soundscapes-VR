@@ -14,6 +14,8 @@ namespace Enso.UnityApp
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
         public Action<Pointer> OnHide;
+        /// <summary>Puts it in its usual place, facing you.</summary>
+        public Action GoHome;
 
         public const float W = 0.84f, H = 0.93f;
 
