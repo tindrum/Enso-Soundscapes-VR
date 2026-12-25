@@ -94,7 +94,8 @@ use that or a later version.
    `Assets/Enso/Resources/EnsoMoon/moonbase-alpha.fbx`, and says so.
 4. Switch back to Unity, which imports the new file by itself. Press **Play**, or build. The look, the
    shadows and the heights the warp circle rests on all come from that file.
-5. Commit both files, `moonbase-alpha.blend` and `moonbase-alpha.fbx`.
+5. Commit the files you changed: `moonbase-alpha.blend`, `moonbase-alpha.fbx`, and the picture
+   `moonbase-color.png` if you painted.
 
 - **By hand instead of step 3:** **File → Export → FBX (.fbx)**, leaving every setting as it comes
   (Scale 1.00, Apply Scalings *All Local*, Forward *-Z Forward*, Up *Y Up*), and save over the `.fbx` above.
@@ -104,13 +105,52 @@ use that or a later version.
   ground is at 0. 1 m in Blender is 1 m in the headset, and you start at the origin.
 - **Limits:** parts more than 3.3 m from the middle, to the side or ahead, cast no shadow. Whatever is under a
   roof or an overhang counts as solid for the shadows.
-- **Colors:** a material's *Base Color* tints the part. White is the usual moon gray. Textures are not used.
+- **Colors:** parts with the material *Moon base* are colored by one picture; see *Painting Moonbase Alpha* below. Parts
+  with any other material, such as the Hatch 12 lettering, show that material's *Base Color*. White is the usual moon gray.
 - **Hiding:** the script leaves out objects hidden with the eye icon; Shift-click the eye to include the boxes on
   a roof. The export menu ignores hiding.
 
+## Painting Moonbase Alpha
+
+One picture colors the whole base: `Assets/Enso/Resources/EnsoMoon/moonbase-color.png`, 4096 × 4096 pixels. It
+is a map of the base from above, north at the top, 6.2 m across, so one pixel is 1.5 mm. It starts out plain gray.
+
+- **Roofs, tubes and pads** are where they stand on the base. The sides of the tubes and pads are folded outward beside them.
+- **Walls** of the buildings are strips on the empty ground nearby, labeled with the building's number. The wall
+  numbers match the numbers along that building's roof edge. The rows of small strips below are the sides of
+  the round boxes on its roof.
+- **Two layers to help you**, in `images/moon-guides`, the same size as the picture. `moonbase-template.png` shows
+  every part with its name. `moonbase-plan-lines.png` is the line drawing from the plan, turned to fit. Put them on
+  layers above your paint, and hide the template before you save. Keep the plan lines if you like them.
+- **Neutral** is middle gray, RGB 128, 128, 128, as for the ground. Darker darkens, lighter lightens, a tint tints. Paint
+  only color: the app adds the light and the shadows.
+- **Save over the same file**, as an 8-bit RGB PNG in sRGB, square, with no transparency. Unity picks it
+  up when you switch back to it. You don't need Blender or an export for that.
+
+**To see it on the model in Blender**, open `Models/moonbase-alpha.blend` from inside the project. The
+3D view shows the picture. (If it doesn't, open the small arrow at the top right of the 3D view and choose Color: **Texture**.)
+
+- *Painting in another program:* save there, then in Blender open the **UV Editing** tab, put the mouse over the
+  picture on the left, and press **Alt+R** (**Option+R** on a Mac) to load it again.
+- *Painting in Blender:* click a building, open the **Texture Paint** tab, and paint on the model or on the picture.
+  Then choose **Image → Save** above the picture. *Export to Enso* saves it too. Saving the `.blend` alone doesn't.
+- *If the model turns pink,* Blender can't find the picture: choose **File → External Data → Find Missing Files** and
+  pick the `EnsoMoon` folder.
+
+**To give a new part a place in the picture:**
+
+1. Put the part where it belongs on the base, and select it in the 3D view.
+2. In the **Scripting** tab, pick *Map to picture* from the list at the top of the text area, and press **▶**. The part now
+   shows the paint at its own spot on the map, with its walls folded outward around it. A part without a material gets *Moon base*.
+3. Pick *Export to Enso* again and press **▶**.
+
+A copy made with Shift+D shows the same paint as the original until you do this. Parts you move keep their paint. Don't use
+*Map to picture* on the original buildings, because their walls have their own strips. If two walls would share a
+spot, select the part, press **Tab**, and drag its faces to empty gray in the **UV Editing** tab.
+
 ## Painting the moon
 
-Two ordinary PNG pictures color the ground. They are in `Assets/Enso/Resources/EnsoMoon`, 2048 × 2048 each:
+Two more PNG pictures color the ground. They are in `Assets/Enso/Resources/EnsoMoon`, 2048 × 2048 each:
 
 | Picture | Covers | One pixel |
 |---|---|---|
