@@ -69,17 +69,18 @@ namespace Enso.UnityApp
             presses[pressCount++] = new Vector4(from.x, from.y, from.z, room);
         }
 
-        public void Show(Color color, float ringShown, in OrbView v)
+        /// <summary>fold: 0 = as usual, 1 = drawn back into the planet.</summary>
+        public void Show(Color color, float ringShown, in OrbView v, float fold)
         {
             if (!shape.gameObject.activeSelf) shape.gameObject.SetActive(true);
             shape.localScale = Vector3.one * width;
-            Solid = v.Belt > 0.3f && v.BeltRelease <= 0f;
+            Solid = v.Belt > 0.3f && fold < 0.3f && v.BeltRelease <= 0f;
             color = Color.Lerp(color, Color.white, 0.35f);
             color.a = ringShown;
             mat.SetColor("_Color", color);
             mat.SetFloat("_Spin", Time.time * 0.2f % (2 * Mathf.PI));
             mat.SetFloat("_Show", v.Belt);
-            mat.SetFloat("_Reach", Mathf.SmoothStep(0f, 1f, v.BeltReach));
+            mat.SetFloat("_Reach", Mathf.SmoothStep(0f, 1f, v.BeltReach * (1f - fold)));
             mat.SetFloat("_Release", v.BeltRelease);
             mat.SetFloat("_Clock", Time.time);
             mat.SetFloat("_Zap", v.BeltZap);
