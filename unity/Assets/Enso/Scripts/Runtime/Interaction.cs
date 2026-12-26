@@ -2,7 +2,7 @@
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that each control has one job. The trigger works buttons and
 // sliders and plays notes, and never moves anything. The grip only moves things.
-// The bumper shows or hides things: a tempo orb's belt, or the control panel. On the
+// The bumper brings up a tempo orb's menu and hides the control panel. On the
 // monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
 // back to bring it closer. The other hand's thumbstick tilts a sound orb that you grip.
@@ -41,6 +41,16 @@ namespace Enso.UnityApp
     /// <summary>Something that the bumper shows or hides, or that has such a part, whether or not a grip is holding it.</summary>
     public interface ISwitchable { void Switch(Pointer p); }
 
+    /// <summary>
+    /// Something that the bumper can also be held on. Switch comes when it goes down, SwitchDrag every frame while it
+    /// stays down, wherever the ray points by then, and SwitchRelease once when it is let go.
+    /// </summary>
+    public interface ISwitchHold : ISwitchable
+    {
+        void SwitchDrag(Pointer p);
+        void SwitchRelease(Pointer p);
+    }
+
     /// <summary>One ray: a controller, or the mouse in the desktop preview.</summary>
     public sealed class Pointer
     {
@@ -59,6 +69,8 @@ namespace Enso.UnityApp
         public float Grip;            // how far the grip is squeezed, 0..1
         public bool Bumper;
         public IGrippable Held { get; private set; }
+        /// <summary>What the bumper is held on, if that is something that wants to know.</summary>
+        public ISwitchHold Switching { get; private set; }
         public IPointerTarget Hovered, Active;
         public bool HasHit;
         public Vector3 HitPoint;
@@ -157,7 +169,17 @@ namespace Enso.UnityApp
                 Held = grippable;
                 Held.Grip(this, hit);
             }
-            if (Bumper && !wasBumper) (Held is Component held ? held.GetComponent<ISwitchable>() : switchable)?.Switch(this);
+            if (Switching != null)
+            {
+                if (Bumper) Switching.SwitchDrag(this);
+                else { Switching.SwitchRelease(this); Switching = null; }
+            }
+            if (Bumper && !wasBumper)
+            {
+                if (Held is Component held) switchable = held.GetComponent<ISwitchable>();
+                Switching = switchable as ISwitchHold;
+                switchable?.Switch(this);
+            }
             wasBumper = Bumper;
             if (Active == null)
             {

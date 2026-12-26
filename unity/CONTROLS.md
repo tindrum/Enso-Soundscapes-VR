@@ -9,9 +9,9 @@
 Both controllers work the same way. Point with the ray, then use one of three
 controls. Each has one job:
 
-- **Trigger:** press buttons, slide sliders, play notes, work the core of a sound orb and open the menu on a tempo orb. It never moves anything.
+- **Trigger:** press buttons, slide sliders, play notes, work the core of a sound orb and show or hide a tempo orb's belt. It never moves anything.
 - **Grip:** move things. It does nothing else.
-- **Bumper** (above the trigger): show or hide the control panel or a tempo orb's belt, and pause the text on the monolith. It never moves anything.
+- **Bumper** (above the trigger): open the menu on a tempo orb, show or hide the control panel, and pause the text on the monolith. It never moves anything.
 
 ## Trigger, grip and bumper
 
@@ -23,7 +23,7 @@ controls. Each has one job:
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
 | Sound orb: core | Drag sideways for the octave, up or down for the volume; pull and let go to switch notes | Move the orb | – |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | – | – |
-| Tempo orb | Open its menu | Hold it and drag it along its ring | Show or hide its belt |
+| Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
@@ -54,7 +54,7 @@ turn it back to face you. From then on it follows you again. **Reset layout** do
 The bumper also works on a tempo orb or the control panel while you grip it. A belt that is switched off still shows
 by itself while its tempo orb passes one on another of the outer three rings.
 
-**The menu on a tempo orb** opens around the orb when you pull the trigger on it. It stays where it opened, facing you,
+**The menu on a tempo orb** opens around the orb when you press the bumper on it. It stays where it opened, facing you,
 while the orb moves on. All belts fold away until it closes.
 
 | Slice | What it does |
@@ -64,11 +64,11 @@ while the orb moves on. All belts fold away until it closes.
 | Delete an orb (bottom) | The next orb behind that place (counterclockwise, seen from above) shrinks and fades away. It lights up while you point at this slice. The last orb on a ring can't be deleted. |
 | Reset orb count (left) | Brings back the usual number of orbs on this ring: added ones fade away, and missing ones form where there is most room |
 
-- **In one move:** keep the trigger pulled and drag outward through a slice. It stretches after you, and does its job once it
+- **In one move:** keep the bumper down and drag outward through a slice. It stretches after you, and does its job once it
   is a bit more than twice as long as the menu's radius. Until then, drag back to change your mind.
-- **Or in two:** let go of the trigger and the menu stays. Then pull the trigger on a slice.
-- **To cancel:** point back at the middle for about half a second, with or without the trigger, and the small black hole there sucks the whole menu in. Once it starts, there is no undo.
-  Pointing there right after opening doesn't count: you have to have pointed outside it first. Pulling the trigger in the middle, or anywhere away from the menu, also cancels. The menu also closes by itself after 15 seconds without being pointed at.
+- **Or in two:** let go of the bumper and the menu stays. Then press the bumper on a slice. While the menu is open, the trigger works on it too.
+- **To cancel:** point back at the middle for about half a second, with or without the bumper, and the small black hole there sucks the whole menu in. Once it starts, there is no undo.
+  Pointing there right after opening doesn't count: you have to have pointed outside it first. Pressing the bumper or trigger in the middle, or anywhere away from the menu, also cancels. The menu also closes by itself after 15 seconds without being pointed at.
 - A gray slice can't be used now, for example Space evenly while the spacing is even.
 
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.

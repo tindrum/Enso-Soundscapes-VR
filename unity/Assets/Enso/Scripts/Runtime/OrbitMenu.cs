@@ -1,9 +1,9 @@
 // Enso Soundscapes (Unity port) — the round menu that opens around a tempo orb when you
-// pull the trigger on it. It stays where it opened, while the orb moves on, and faces you. Keep
-// the trigger pulled and drag outward through a slice: it stretches after you, and at
-// its limit it does what it says. Or let go, and pick a slice later by pulling the trigger on
-// it. To cancel, point back at the middle, where a small black hole swallows the menu, or pull the
-// trigger anywhere else.
+// press the bumper on it. It stays where it opened, while the orb moves on, and faces you. Keep
+// the bumper down and drag outward through a slice: it stretches after you, and at
+// its limit it does what it says. Or let go, and pick a slice later by pressing the bumper on
+// it. Once the menu is open, the trigger does the same as the bumper. To cancel, point back at the middle, where a small black hole swallows the menu, or press
+// either one anywhere else.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -63,7 +63,7 @@ namespace Enso.UnityApp
         }
     }
 
-    public sealed class OrbitMenu : MonoBehaviour, IHoverPoint
+    public sealed class OrbitMenu : MonoBehaviour, IHoverPoint, ISwitchHold
     {
         public readonly struct Item
         {
@@ -93,7 +93,7 @@ namespace Enso.UnityApp
         Item[] items = new Item[0];
         readonly List<TextMesh> labels = new List<TextMesh>();
         readonly float[] reach = new float[MostItems], lit = new float[MostItems], able = new float[MostItems];
-        readonly bool[] wasPressed = new bool[3];
+        readonly bool[] wasPressed = new bool[3], wasBumper = new bool[3];
         Material mat, funnelMat;
         Mesh quad, funnel;
         Transform funnelShape;
@@ -107,8 +107,8 @@ namespace Enso.UnityApp
         CenterCancel cancel;
         bool swallowed;
         float gone;           // how far the black hole is with that, 0 to 1. There is no way back
-        Pointer driver;       // the one whose trigger is pulled on the orb or on the menu
-        bool byHand, tapping; // tapping: the trigger was pulled on a slice, and hasn't left it
+        Pointer driver;       // the one whose bumper or trigger is held on the orb or on the menu
+        bool byHand, tapping; // tapping: it was pressed on a slice, and hasn't left it
         int tapSlice;
         RadialDrag drag;
         Vector2 last;
@@ -190,7 +190,7 @@ namespace Enso.UnityApp
         }
 
         /// <summary>
-        /// Opens around an orb, with its trigger still pulled by p. byHand: the controller is in the orb, so its own
+        /// Opens around an orb, while p still holds the bumper on it. byHand: the controller is in the orb, so its own
         /// place counts instead of where its ray points. The first item is at the top, and the others follow clockwise.
         /// </summary>
         public void Open(Pointer p, bool byHand, Vector3 at, float orbRadius, Color ringColor, params Item[] list)
@@ -253,9 +253,14 @@ namespace Enso.UnityApp
             hoverFrame = Time.frameCount;
         }
 
-        public void Press(Pointer p, RaycastHit hit)
+        public void Press(Pointer p, RaycastHit hit) => PressAt(p, hit.point);
+        public void Switch(Pointer p) => PressAt(p, p.HitPoint);
+        public void SwitchDrag(Pointer p) => DragBy(p);
+        public void SwitchRelease(Pointer p) => LetGo(p);
+
+        void PressAt(Pointer p, Vector3 point)
         {
-            Vector3 at = transform.InverseTransformPoint(hit.point);
+            Vector3 at = transform.InverseTransformPoint(point);
             last = new Vector2(at.x, at.y);
             // The collider is square, so its corners count as clicking away.
             if (last.magnitude < hole) Swallow(p);
@@ -264,7 +269,7 @@ namespace Enso.UnityApp
         }
 
         /// <summary>
-        /// For when the trigger is pulled on an orb that is passing in front of the menu: true if it points at a
+        /// For when the bumper or trigger is pressed on an orb that is passing in front of the menu: true if it points at a
         /// slice, which then has it, and not the orb.
         /// </summary>
         public bool Takes(Pointer p)
@@ -292,7 +297,7 @@ namespace Enso.UnityApp
         public void Drag(Pointer p) => DragBy(p);
         public void Release(Pointer p) => LetGo(p);
 
-        /// <summary>Call every frame while the trigger that opened the menu, or was pulled on it, stays pulled.</summary>
+        /// <summary>Call every frame while the bumper or trigger that was pressed on the orb or the menu stays down.</summary>
         public void DragBy(Pointer p)
         {
             if (!IsOpen || p != driver) return;
@@ -307,7 +312,7 @@ namespace Enso.UnityApp
             else if (ready && drag.Reach > 1f) p.Rumble = PullRumble * (drag.Reach - 1f) / (RadialDrag.Limit - 1f);
         }
 
-        /// <summary>The trigger is let go. Short of the limit, nothing is chosen, unless it was a click on one slice.</summary>
+        /// <summary>It is let go. Short of the limit, nothing is chosen, unless it was a click on one slice.</summary>
         public void LetGo(Pointer p)
         {
             if (!IsOpen || p != driver) return;
@@ -357,20 +362,29 @@ namespace Enso.UnityApp
 
         // ---------------- every frame ----------------
 
-        /// <summary>True if a trigger was pulled since the last frame on something other than the menu.</summary>
+        /// <summary>True if a trigger or bumper was pressed since the last frame on something other than the menu.</summary>
         bool ClickedAway()
         {
             bool click = false;
             for (int i = 0; i < 3; i++)
             {
                 var p = Hand(i);
-                if (p.Tracked && p.Pressed && !wasPressed[i] && p != driver && !ReferenceEquals(p.Active, this)) click = true;
+                if (!p.Tracked || p == driver) continue;
+                click |= p.Pressed && !wasPressed[i] && !ReferenceEquals(p.Active, this);
+                click |= p.Bumper && !wasBumper[i] && !ReferenceEquals(p.Switching, this);
             }
             NotePresses();
             return click && Time.frameCount != openedFrame;
         }
 
-        void NotePresses() { for (int i = 0; i < 3; i++) wasPressed[i] = Hand(i).Pressed; }
+        void NotePresses()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                wasPressed[i] = Hand(i).Pressed;
+                wasBumper[i] = Hand(i).Bumper;
+            }
+        }
 
         static Pointer Hand(int i) => i == 0 ? EnsoRig.Instance.Left : i == 1 ? EnsoRig.Instance.Right : EnsoRig.Instance.MousePointer;
 

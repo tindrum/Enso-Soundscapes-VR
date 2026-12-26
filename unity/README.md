@@ -57,13 +57,13 @@ the mouse and keyboard.
     holding one back delays its notes. The ones ahead keep going, and the ones behind wait at a belt that
     fades in around the one you hold.
   - If your hand strays too far above or below the ring, the planet slips free.
-  - Press the bumper on a planet to show or hide its belt. One you show stays after you let go.
+  - Pull the trigger on a planet to show or hide its belt. One you show stays after you let go.
     It dents where another planet presses on it, drifts apart when its planet shatters, and
     grows back from the middle, in lightning, once the planet returns.
   - Belts also fade in by themselves while planets on the outer three rings pass close to
     each other, gradually, and are fully visible at the closest point. Where two belts overlap, an aurora and charged particles fill the space between the
     planets. None show at the start: planets that begin side by side have to part and meet again first.
-  - Pull the trigger on a planet for a round menu: add a planet there, delete the next one behind it, space them evenly, or reset their number. Drag
+  - Press the bumper on a planet for a round menu: add a planet there, delete the next one behind it, space them evenly, or reset their number. Drag
     outward through a slice, or let go and click one. To cancel, point back at the black hole in the middle, or click anywhere else. The menu stays where it opened, and the belts fold away meanwhile.
     The ring keeps its speed, so more planets give that instrument more turns to play, and fewer give it fewer. A ring holds 1 to 8.
   - The new spacing stays until you choose **Space evenly** in that menu or **Reset layout**, or
