@@ -9,8 +9,9 @@
 // red for C to light violet for B, darker in the low octaves and lighter in the high ones.
 // A white line marks where the octave starts.
 // The notes that the music plays glow softly there for as long as they sound; yours flash.
-// The bumper works the rest. Hold it anywhere on the orb and drag sideways to roll the octave up or
-// down, or drag up or down to fill the core with light, which is the volume; empty is muted. A click
+// The bumper works the rest. Hold it anywhere on the orb and drag right for a higher octave or left for a
+// deeper one, or drag up or down for the volume; all the way down is muted. The core in the middle shows both, like an
+// airplane's artificial horizon: more ground is louder, more sky is quieter, and it banks with the octave. A click
 // switches between all twelve notes and the key. CoreGesture.cs tells these apart. The core
 // turns see-through while a drag is too slanted to be either, and for a moment after a missed click.
 // Its name and notes show above it while you point at it.
@@ -38,7 +39,7 @@ namespace Enso.UnityApp
         Material[] mats; // the metal and the core, and the notes
         TextMesh nameLabel, stateLabel;
         readonly TextMesh[] letters = new TextMesh[12];
-        float level, pulse, flash, fill, aim;
+        float level, pulse, flash, fill, bank, aim;
         int hotRegion = -1, hotFrame = -1;
         float[] sounding;                             // by pitch class: how strongly the music's notes sound
         readonly float[] played = new float[12];      // by pitch class: 1 when you play it, then fading
@@ -80,14 +81,11 @@ namespace Enso.UnityApp
             mats = InstrumentBody.Create(transform);
             foreach (var mat in mats) Ui3D.SetColor(mat, Color);
 
-            // What you point at: a ball for the core, a thin disc for the plates, and a thick one for the wall behind them.
-            var ball = new GameObject("Core").AddComponent<SphereCollider>();
-            ball.transform.SetParent(transform, false);
-            ball.radius = InstrumentBody.CoreRadius;
-            coreHit = ball;
-            plateHit = InstrumentBody.Disc(transform, "Plates", -InstrumentBody.PlateFront - 0.005f, -InstrumentBody.PlateFront + 0.005f);
+            // What you point at: a small disc for the core, a thin one for the plates just behind it, and a thick one for the wall.
+            coreHit = InstrumentBody.Disc(transform, "Core", InstrumentBody.CoreRadius, -InstrumentBody.PlateFront - 0.012f, -InstrumentBody.PlateFront);
+            plateHit = InstrumentBody.Disc(transform, "Plates", InstrumentBody.Radius, -InstrumentBody.PlateFront - 0.005f, -InstrumentBody.PlateFront + 0.005f);
             plates = plateHit.transform;
-            InstrumentBody.Disc(transform, "Wall", -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
+            InstrumentBody.Disc(transform, "Wall", InstrumentBody.Radius, -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
 
             Grab = gameObject.AddComponent<Grabbable>();
             Grab.Handle = hit => hit.collider != plateHit || ((Vector2)plates.InverseTransformPoint(hit.point)).magnitude > InstrumentBody.PlateOuter;
@@ -343,9 +341,27 @@ namespace Enso.UnityApp
         Vector2 dragFrom;
         float dragStart, missedUntil, ghost;
         int rollFrom, rollNote = -1;
-        float splitStart, fillStart, roll, rollStart;
+        float splitStart, fillStart;
         bool Dragging(CoreGesture.Kind way) => rolling != null && !over && gesture.Now == way;
-        bool Rolling => Dragging(CoreGesture.Kind.Sideways);
+        bool Rolling => Dragging(CoreGesture.Kind.Sideways) || Dragging(CoreGesture.Kind.Both);
+
+        const string SlantedPref = "enso.slantedDrags";
+        static int slanted = -1; // not read yet
+        /// <summary>The advanced setting: one slanted drag changes the octave and the volume together.</summary>
+        public static bool SlantedDrags
+        {
+            get
+            {
+                if (slanted < 0) slanted = PlayerPrefs.GetInt(SlantedPref, 0);
+                return slanted > 0;
+            }
+            set
+            {
+                slanted = value ? 1 : 0;
+                PlayerPrefs.SetInt(SlantedPref, slanted);
+                PlayerPrefs.Save();
+            }
+        }
 
         /// <summary>
         /// How full of light the core is, 0 to 1, which is the volume. Loudness grows with its square, so that the quiet
@@ -395,11 +411,11 @@ namespace Enso.UnityApp
             dragUp = flat && transform.position.y > EnsoRig.HeadPosition.y ? -1f : 1f;
             rolling = p;
             over = false;
+            gesture.Free = SlantedDrags;
             gesture.Start();
             dragStart = Time.unscaledTime;
             rollFrom = conductor.LowestByHand(VoiceId);
             splitStart = splitTo;
-            rollStart = roll;
             fillStart = Fill;
         }
 
@@ -409,31 +425,29 @@ namespace Enso.UnityApp
             if (rolling != p || over || !p.Bumper || !Beside(p, out Vector2 at)) return;
             var way = gesture.Move(Time.unscaledTime - dragStart, at.x - dragFrom.x, (at.y - dragFrom.y) * dragUp);
             // What it does depends only on where you are now, so one that turns out to be slanted or the other way undoes itself.
-            if (way == CoreGesture.Kind.Upright)
+            if (way == CoreGesture.Kind.Upright || way == CoreGesture.Kind.Both)
             {
                 float was = Fill;
                 Fill = Mathf.Clamp01(fillStart + gesture.Up / FullVolume);
                 if (Fill != was && (Fill == 0 || Fill == 1f)) p.Rumble = EndRumble;
             }
             else if (Fill != fillStart) Fill = fillStart;
-            if (way == CoreGesture.Kind.Sideways) RollTo(p, gesture.Right / FullTurn);
+            if (Rolling) RollTo(p, gesture.Right / FullTurn);
             else if (conductor.LowestByHand(VoiceId) != rollFrom)
             {
                 conductor.SetLowestByHand(VoiceId, rollFrom);
                 rollNote = -1;
-                roll = rollStart;
             }
         }
 
-        /// <summary>Right turns the white line clockwise, left counterclockwise. In order of pitch, that makes right lower; in fifths, higher.</summary>
+        /// <summary>Right is higher and left is deeper, like the keys of a piano. In order of pitch, higher turns the white line counterclockwise; in fifths, clockwise.</summary>
         void RollTo(Pointer p, float turns)
         {
             bool fifths = notesScale != null;
-            int higher = fifths ? 1 : -1, want = Mathf.RoundToInt(turns * notes.Length) * higher, steps = want;
+            int want = Mathf.RoundToInt(turns * notes.Length), steps = want;
             int low = Conductor.Roll(notes, rollFrom, fifths, ref steps);
-            if (steps != want) turns = steps * higher / (float)notes.Length; // as far as it goes
-            roll = rollStart + turns;
-            split = splitFrom = splitTo = splitStart + turns;
+            if (steps != want) turns = steps / (float)notes.Length; // as far as it goes
+            split = splitFrom = splitTo = splitStart + (fifths ? turns : -turns);
             splitMove = 1f;
             if (steps == 0) low = rollFrom;
             if (low == conductor.LowestByHand(VoiceId)) return;
@@ -584,7 +598,11 @@ namespace Enso.UnityApp
             for (int i = 0; i < notes.Length; i++) glows[i] = new Vector4(sounding[notes[i]], played[notes[i]], 0, 0);
             TintNotes();
             wave = Mathf.MoveTowards(wave, 1f, Time.deltaTime / WaveSeconds);
-            fill = Mathf.Lerp(fill, Fill, 1f - Mathf.Exp(-14f * Time.deltaTime));
+            float follow = 1f - Mathf.Exp(-14f * Time.deltaTime);
+            fill = Mathf.Lerp(fill, Fill, follow);
+            // Level at the middle of the range.
+            float octave = Mathf.InverseLerp(Conductor.LowestStart, Conductor.HighestStart, conductor.LowestByHand(VoiceId));
+            bank = Mathf.Lerp(bank, (octave * 2f - 1f) * MostBank, follow);
 
             bool muted = IsMuted, pointedAt = hotFrame == Time.frameCount;
             bool busy = pointedAt || rolling != null || Grab.Grabbed;
@@ -603,8 +621,7 @@ namespace Enso.UnityApp
                 mat.SetFloat("_White", flash);
                 mat.SetFloat("_Ghost", ghost);
                 mat.SetFloat("_Aim", pointedAt && coreHover || rolling != null ? 1f : 0f);
-                mat.SetFloat("_Roll", roll);
-                mat.SetFloat("_Rolling", shownRoll);
+                mat.SetFloat("_Bank", bank * Mathf.Deg2Rad);
                 mat.SetFloat("_Dim", muted ? 1f : 0f);
                 mat.SetFloat("_Count", notes.Length);
                 mat.SetFloat("_OldCount", oldCount);
@@ -621,6 +638,7 @@ namespace Enso.UnityApp
 
         const int AfterSky = 2600;
         const float WaveSeconds = 0.7f;
+        const float MostBank = 60f; // degrees, at the lowest and highest octave. Instrument.cginc has it too
         float shownRoll;
         int shownLow = -1, shownHigh = -1;
         string shownState;

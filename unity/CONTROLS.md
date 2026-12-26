@@ -39,10 +39,22 @@ when you let go, unless it is paused. Each time it comes up, it starts from the 
 **The settings of a sound orb** are all on the bumper, and the trigger never changes them. There is no panel beside it. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
 
-- **Drag right or left** to change the octave you play in. Right turns the white line clockwise and left counterclockwise. See *Notes on the halo* below.
-- **Drag up or down** to fill the core with light, or drain it. That is the volume. The ball starts a bit under half full.
-- **Drain it all the way** to mute the instrument. The orb goes gray. Drag up to bring it back.
+- **Drag right or left** to change the octave you play in. Right is higher and left is deeper, like the keys of a piano. See *Notes on the halo* below.
+- **Drag up or down** to make it louder or quieter. It starts a bit under the middle.
+- **Drag it all the way down** to mute the instrument. The orb goes gray. Drag up to bring it back.
 - **Click** to switch between all 12 notes and only the notes in the key.
+
+**The core shows both settings**, like the artificial horizon in an airplane. The yellow airplane stays still and the world moves behind it:
+
+| You see | It means |
+|---|---|
+| More brown ground | Louder. At full volume the nose points almost straight down, and it is all ground |
+| More blue sky | Quieter. When muted the nose points almost straight up: all sky, and gray |
+| The airplane banks left, so the horizon tips clockwise | A deeper octave |
+| The airplane banks right, so the horizon tips counterclockwise | A higher octave |
+| The black line across the horizon | It is upright at the middle of the octaves, and always in sight, even when the horizon isn't. The white marks on the edge are one octave apart |
+
+You don't turn the gauge itself. It only follows the bumper's drags.
 
 How it tells them apart, with distances for an orb up to 2 m away:
 
@@ -55,6 +67,10 @@ How it tells them apart, with distances for an orb up to 2 m away:
 | Held longer, without moving | Nothing, shown like a missed click |
 
 You can drag past the edge of the orb.
+
+**Orb drags** on the control panel sets how strict this is. *Simple*, the setting it starts with, is the table above. With *Advanced*, a slanted drag
+changes the octave and the volume together. Only within 5° of level or upright does a drag change just one of them, and no drag is too slanted.
+Clicks and missed clicks stay the same. Enso remembers your choice.
 
 The core and the letters always stay upright, however the orb is rolled. An orb that lies flat, within 10° of level, has no upright, so there
 "up" means away from you, both for how the core is drawn and for the bumper. Dragging up is then dragging away from you.
@@ -134,7 +150,7 @@ free if your hand strays too far above or below its ring.
 | Pulling one out of a stack | One strong knock |
 | Rolling an orb to the next slice while it is snapped | A light tick |
 | Rolling a sound orb's octave | A light tick at each note |
-| Filling its core to the top, or draining it | One short knock |
+| Reaching full volume, or muting it | One short knock |
 | Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |
 | Touching a tempo orb with an empty hand | Strong throb |
 | Opening a tempo orb's menu, or moving onto another slice | A light tick |
@@ -163,11 +179,11 @@ greens, teal and blues, up to light violet for B. A note gets darker the lower i
 The **white line**, in a magenta glow, is where the octave starts. With all 12 notes it stands between the lowest and the
 highest. In the key it stands just before the lowest, going clockwise.
 
-**Dragging sideways with the bumper** moves the notes you play. The white line turns with your hand, clockwise for right, and the
+**Dragging sideways with the bumper** moves the notes you play. Right is higher and left is deeper, whichever notes it shows. The white line turns, and the
 new lowest note plays quietly at each step:
 
-- With all 12 notes, each slice is a semitone, so a full turn of the line is one octave. The notes rise counterclockwise, so left is higher and right is lower.
-- In the key, each slice is about a fifth, so a full turn is four octaves. The line turns clockwise as you go up, so right is higher.
+- With all 12 notes, each slice is a semitone, so a full turn of the line is one octave. The notes rise counterclockwise, so the line turns that way when you drag right.
+- In the key, each slice is about a fifth, so a full turn is four octaves. The notes rise clockwise, so the line turns clockwise when you drag right.
 
 A full turn takes about 45 cm of dragging at an orb 2 m away. The words above the orb name the lowest and
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't

@@ -1,5 +1,5 @@
 // Enso Soundscapes (Unity port) — the shape of a sound orb: a round metal
-// instrument with a thick wall and a glass ball in the middle. It is a Blender model,
+// instrument with a thick wall and a flat gauge in the middle. It is a Blender model,
 // unity/Models/sound-orb.blend, exported to Resources/EnsoInstrument/sound-orb.fbx. All six share it.
 // EnsoInstrument.shader draws it, and picks the look of each part by its material's name in Blender.
 using System;
@@ -108,15 +108,15 @@ namespace Enso.UnityApp
             return whole;
         }
 
-        /// <summary>Something to point at, as wide as the instrument, from one depth to another. Its front is at negative depth.</summary>
-        public static Collider Disc(Transform parent, string name, float front, float back)
+        /// <summary>Something to point at, this wide, from one depth to another. Its front is at negative depth.</summary>
+        public static Collider Disc(Transform parent, string name, float radius, float front, float back)
         {
             var verts = new Vector3[DiscSides * 2];
             var tris = new List<int>();
             for (int i = 0; i < DiscSides; i++)
             {
                 float a = i * 2 * Mathf.PI / DiscSides;
-                verts[i] = new Vector3(Mathf.Sin(a) * Radius, Mathf.Cos(a) * Radius, front);
+                verts[i] = new Vector3(Mathf.Sin(a) * radius, Mathf.Cos(a) * radius, front);
                 verts[i + DiscSides] = new Vector3(verts[i].x, verts[i].y, back);
                 int j = (i + 1) % DiscSides;
                 tris.AddRange(new[] { i, i + DiscSides, j + DiscSides, i, j + DiscSides, j });
