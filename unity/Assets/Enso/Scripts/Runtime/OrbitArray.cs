@@ -761,7 +761,6 @@ namespace Enso.UnityApp
 
         void OpenMenu(TempoOrb o, Pointer p, bool byHand)
         {
-            if (menu.Takes(p)) return;
             var ring = o.Ring;
             var orbit = ring.Voice.Orbit;
             double turn = orbit.Past(o.Index) / orbit.Count; // new orbs come here, although this one moves on

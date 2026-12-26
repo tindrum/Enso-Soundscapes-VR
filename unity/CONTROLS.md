@@ -2,16 +2,16 @@
 
 > **Keep this in step with the app.** Any change to the controls must update this file in
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
-> `EnsoRig.cs`, `VoiceOrb.cs`, `TempoOrb.cs`, `OrbitMenu.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
+> `EnsoRig.cs`, `VoiceOrb.cs`, `OrbStack.cs`, `CoreGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
 > `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
 > `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`.
 
 Both controllers work the same way. Point with the ray, then use one of three
 controls. Each has one job:
 
-- **Trigger:** press buttons, slide sliders, play notes, work the core of a sound orb and open the menu on a tempo orb. It never moves anything.
+- **Trigger:** press buttons, slide sliders, play notes and show or hide a tempo orb's belt. It never moves anything.
 - **Grip:** move things. It does nothing else.
-- **Bumper** (above the trigger): show or hide the control panel or a tempo orb's belt, and pause the text on the monolith. It never moves anything.
+- **Bumper** (above the trigger): work the octave, volume and notes of a sound orb, open the menu on a tempo orb, show or hide the control panel, and pause the text on the monolith. It never moves anything.
 
 ## Trigger, grip and bumper
 
@@ -21,9 +21,9 @@ controls. Each has one job:
 | Green dome on Hatch 12 | Show or hide the control panel | – | Show or hide the control panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| Sound orb: core | Drag sideways for the octave, up or down for the volume; pull and let go to switch notes | Move the orb | – |
-| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | – | – |
-| Tempo orb | Open its menu | Hold it and drag it along its ring | Show or hide its belt |
+| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | – | Drag sideways for the octave, up or down for the volume; click to switch notes |
+| Sound orb: core, or the wall round the outside | – | Move the orb, and any stacked with it | The same |
+| Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
@@ -36,25 +36,47 @@ turned a little to one side, and leaves the same way. That takes about 5 seconds
 respond meanwhile. A short guide to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
-**The core of a sound orb** is its only control. There is no panel beside it. Point at the orb and its name and
-notes appear above it, and a letter on every note. They fade when you look for something else. Hold the trigger on the core, then:
+**The settings of a sound orb** are all on the bumper, and the trigger never changes them. There is no panel beside it. Point at the orb and its name and
+notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
 
 - **Drag right or left** to roll the notes you play up or down. See *Notes on the halo* below.
 - **Drag up or down** to fill the core with light, or drain it. That is the volume. The ball starts a bit under half full.
 - **Drain it all the way** to mute the instrument. The orb goes gray. Drag up to bring it back.
-- **Let go without dragging** to switch between all 12 notes and only the notes in the key.
+- **Click** to switch between all 12 notes and only the notes in the key.
 
-Whichever way you drag first counts until you let go, so rolling the octave can't change the volume. You can drag past the
-edge of the core.
+How it tells them apart, with distances for an orb up to 2 m away:
 
-**Tilting a sound orb:** grip it with one hand and push the other hand's **thumbstick**. The orb's face turns the way you
-push, faster the farther you push, and stays at that angle when you let go, even if you walk around it. **Press that thumbstick in**, still gripping the orb, to
-turn it back to face you. From then on it follows you again. **Reset layout** does that for all of them.
+| Bumper | What it means |
+|---|---|
+| Let go within 0.3 seconds, less than 10 cm from where you pressed | A click, even if your hand shook |
+| Let go within 0.3 seconds, but farther away | A **missed click**: nothing changes, and the core turns see-through for a moment |
+| Held longer, within 30° of level or of upright | A drag, from where you pressed. The first 3 cm don't count |
+| Held longer, at more of a slant | Neither yet: the core is see-through and the setting is back where it was. Line it up better to carry on, or let go to cancel |
+| Held longer, without moving | Nothing, shown like a missed click |
+
+You can drag past the edge of the orb.
+
+**The trigger goes through sound orbs.** It plays every sound orb along the ray, so a stack plays together, each in its own octave. The pull
+also reaches the first tempo orb behind them, and shows or hides its belt. Dragging on doesn't, and nothing else behind a sound orb is pressed.
+
+**Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
+evenly spaced, with a small gap between them. Before you let go, you can still pull it out again.
+
+- Grip any orb of a stack to move, turn or tilt all of it. Bring it to another stack to join them.
+- **To take one out,** grip it and jerk your hand away very fast, or hold the stack with one hand and jerk an orb out with the other. The rest close the gap.
+- Stacks are kept when you restart the app. **Reset layout** takes them apart.
+
+**Turning a sound orb:** grip it with one hand and push the other hand's **thumbstick**. It turns faster the farther you push, as far round as you like,
+and stays at that angle when you let go, even if you walk around it.
+
+- **Up or down** turns it on an axis that runs the way your arms do when you hold them straight out to your sides: up tips its top away from you, down tips it toward you. Looking up or down makes no difference.
+- **Left or right** turns it on an upright axis. Right turns its face to your right, which is counterclockwise seen from above.
+- **Press that thumbstick in**, still gripping the orb, to turn it back to face you. From then on it follows you again. **Reset layout** does that for all of them.
 
 The bumper also works on a tempo orb or the control panel while you grip it. A belt that is switched off still shows
 by itself while its tempo orb passes one on another of the outer three rings.
 
-**The menu on a tempo orb** opens around the orb when you pull the trigger on it. It stays where it opened, facing you,
+**The menu on a tempo orb** opens around the orb when you press the bumper on it. It stays where it opened, facing you,
 while the orb moves on. All belts fold away until it closes.
 
 | Slice | What it does |
@@ -64,11 +86,11 @@ while the orb moves on. All belts fold away until it closes.
 | Delete an orb (bottom) | The next orb behind that place (counterclockwise, seen from above) shrinks and fades away. It lights up while you point at this slice. The last orb on a ring can't be deleted. |
 | Reset orb count (left) | Brings back the usual number of orbs on this ring: added ones fade away, and missing ones form where there is most room |
 
-- **In one move:** keep the trigger pulled and drag outward through a slice. It stretches after you, and does its job once it
+- **In one move:** keep the bumper down and drag outward through a slice. It stretches after you, and does its job once it
   is a bit more than twice as long as the menu's radius. Until then, drag back to change your mind.
-- **Or in two:** let go of the trigger and the menu stays. Then pull the trigger on a slice.
-- **To cancel:** point back at the middle for about half a second, with or without the trigger, and the small black hole there sucks the whole menu in. Once it starts, there is no undo.
-  Pointing there right after opening doesn't count: you have to have pointed outside it first. Pulling the trigger in the middle, or anywhere away from the menu, also cancels. The menu also closes by itself after 15 seconds without being pointed at.
+- **Or in two:** let go of the bumper and the menu stays. Then press the bumper on a slice. While the menu is open, the trigger works on it too.
+- **To cancel:** point back at the middle for about half a second, with or without the bumper, and the small black hole there sucks the whole menu in. Once it starts, there is no undo.
+  Pointing there right after opening doesn't count: you have to have pointed outside it first. Pressing the bumper or trigger in the middle, or anywhere away from the menu, also cancels. The menu also closes by itself after 15 seconds without being pointed at.
 - A gray slice can't be used now, for example Space evenly while the spacing is even.
 
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
@@ -97,7 +119,9 @@ free if your hand strays too far above or below its ring.
 | Bringing the control panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
-| Rolling a sound orb's core | A light tick at each note |
+| A sound orb snapping to another | One short knock |
+| Pulling one out of a stack | One strong knock |
+| Rolling a sound orb's octave | A light tick at each note |
 | Filling its core to the top, or draining it | One short knock |
 | Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |
 | Touching a tempo orb with an empty hand | Strong throb |
@@ -110,7 +134,7 @@ Touching means the controller itself, not its ray.
 
 ## Notes on the halo
 
-The halo around a sound orb is a clock face of one octave. A short pull of the trigger on the core switches between two views:
+The halo around a sound orb is a clock face of one octave. A click of the bumper on the orb switches between two views:
 
 - **All 12:** the chromatic scale in order of pitch, rising counterclockwise, with C at 12:
 
@@ -121,14 +145,13 @@ The halo around a sound orb is a clock face of one octave. A short pull of the t
 - **Only the key:** the notes of the current key in equal slices, in the order of the circle of fifths,
   clockwise from the key's tonic at 12. Neighbors sound good together, but the pitch jumps up and down.
 
-**Colors** run from dark red through orange, yellow, green and blue to light purple. With all 12 notes, dark red is
-the lowest note and light purple the highest, and the colors move round with the octave. In the key, every note
-keeps its own color, whatever the octave or key: C is always dark red and B always light purple.
+**Colors** belong to the notes, in both views and in every key and octave: C is always red, then counterclockwise with all 12 notes come burnt orange, ochre, olive,
+greens, teal and blues, up to light violet for B. A note gets darker the lower its octave is and whiter the higher it is, so rolling the octave changes only how dark they are.
 
 The **white line**, in a magenta glow, is where the octave starts. With all 12 notes it stands between the lowest and the
 highest. In the key it stands just before the lowest, going clockwise.
 
-**Rolling the core** moves the notes you play. Right is always higher. The white line turns with your hand, and the
+**Dragging sideways with the bumper** moves the notes you play. Right is always higher. The white line turns with your hand, and the
 new lowest note plays quietly at each step:
 
 - With all 12 notes, each slice is a semitone, so a full turn of the line is one octave. The line turns counterclockwise as you go up.
@@ -153,7 +176,7 @@ What lights up:
 |---|---|---|
 | Holding the control panel or a sound orb | Forward or back | Push it away or pull it closer |
 | Holding a tempo orb | Along its ring, as you see it | Steer it around the ring |
-| The other hand holds a sound orb | Any way | Tilt that orb. Press the stick in to turn it back to face you |
+| The other hand holds a sound orb | Any way | Turn that orb, and its stack. Press the stick in to turn it back to face you |
 | Holding nothing, **Warp** mode | Forward, then let go | Warp to the circle (pull the trigger to cancel) |
 | | Left or right | Turn 45° |
 | | Back | Turn around |
@@ -176,7 +199,7 @@ These work when you press Play without a headset.
 | **F** | Bumper |
 | Mouse wheel while gripping | Push away or pull closer |
 | **Space**, **X**, **Q**, **E** | Thumbstick forward, back, left, right |
-| **I**, **K**, **J**, **L** while gripping a sound orb | The other hand's thumbstick: tilt it up, down, left, right |
+| **I**, **K**, **J**, **L** while gripping a sound orb | The other hand's thumbstick: tip its top away or toward you, turn it left or right |
 | **O** while gripping a sound orb | Pressing that thumbstick in: turn it back to face you |
 | Right button and drag | Look around |
 | **W** **A** **S** **D** | Walk |

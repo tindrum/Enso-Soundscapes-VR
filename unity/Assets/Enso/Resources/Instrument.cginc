@@ -1,5 +1,5 @@
 // The look of a sound orb, a round metal instrument; see EnsoInstrument.shader and
-// InstrumentBody.cs. Lengths are in the instrument's own radius, measured from its center, and
+// the Blender model unity/Models/sound-orb.blend. Lengths are in the instrument's own radius, measured from its center, and
 // its front faces -z. Nothing in the room lights it: the metal mirrors a made-up room with a
 // bright ring overhead, so its highlights move when it tilts or you walk past.
 
@@ -7,6 +7,8 @@
 #define CORE 0.47
 #define PLATE_IN 0.55
 #define PLATE_OUT 0.89
+#define BAND_AT 0.16
+#define BAND_HALF 0.05
 
 // What the metal mirrors in one direction of the room. Rougher metal mirrors it more blurred.
 float3 Mirrored(float3 d, float rough)
@@ -27,7 +29,7 @@ float Fan(float3 along, float3 view, float3 light, float sharp)
 }
 
 // p, n: the place and the way the surface faces. eye: where you look from. wx, wy, wz: which way the
-// instrument's own axes point in the room. part: 0 core, 1 smooth metal, 2 plates, 3 knurled rim, 4 back.
+// instrument's own axes point in the room. part: 0 core, 1 smooth metal, 2 plates, 3 outside of the wall, 4 back.
 float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 wz, float part, float time)
 {
     float3 fine = fwidth(p); // the size of a pixel here
@@ -68,7 +70,16 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
     {
         // Ridges round the rim, to look like something you could turn. They fade out where they'd be too fine to see.
         float ridge = turn * 72.0 * TAU;
-        n = normalize(n + around * sin(ridge) * 0.55 * (1.0 - smoothstep(0.6, 2.0, (fine.x + fine.y) * 72.0)));
+        // Between two smooth grooves, a band of enamel in the instrument's color, which you can tell it by in a stack.
+        float fromBand = abs(p.z - BAND_AT) - BAND_HALF;
+        float knurled = smoothstep(0.012, 0.02, fromBand);
+        n = normalize(n + around * sin(ridge) * 0.55 * knurled * (1.0 - smoothstep(0.6, 2.0, (fine.x + fine.y) * 72.0)));
+        if (fromBand < 0.012)
+        {
+            float3 m = reflect(-view, n);
+            float3 band = _Color.rgb * (0.30 + 0.9 * _Glow + 0.5 * Mirrored(wx * m.x + wy * m.y + wz * m.z, 0.15));
+            return band * lerp(0.12, 1.0, 1.0 - smoothstep(-0.004, 0.0, fromBand));
+        }
     }
 
     if (part > 1.5 && part < 2.5)

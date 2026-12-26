@@ -75,7 +75,7 @@ namespace Enso.UnityApp
         public void Tick(Pointer p, float dt)
         {
             float push = p.Stick.magnitude;
-            if (!p.Tracked || p.Pressed || p.Active != null || p.Held != null || p.BumperHeld != null || p.Tilting != null)
+            if (!p.Tracked || p.Pressed || p.Active != null || p.Held != null || p.Switching != null || p.Tilting != null)
             {
                 p.StickFree = false;
                 if (aiming == p) StopAiming();

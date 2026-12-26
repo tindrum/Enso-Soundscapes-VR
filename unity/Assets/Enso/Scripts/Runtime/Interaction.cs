@@ -2,10 +2,10 @@
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that each control has one job. The trigger works buttons and
 // sliders and plays notes, and never moves anything. The grip only moves things.
-// The bumper shows or hides things: a tempo orb's belt, or the control panel. On the
+// The bumper works a sound orb's settings, brings up a tempo orb's menu and hides the control panel. On the
 // monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
-// back to bring it closer. The other hand's thumbstick tilts a sound orb that you grip.
+// back to bring it closer. The other hand's thumbstick turns a sound orb that you grip.
 using System;
 using UnityEngine;
 
@@ -42,23 +42,20 @@ namespace Enso.UnityApp
     public interface ISwitchable { void Switch(Pointer p); }
 
     /// <summary>
-    /// Something the bumper can hold and drag, as the trigger does with an IPointerTarget. BumperPress comes
-    /// once, then BumperDrag every frame while it stays down, wherever it points, then BumperRelease. If a grip holds
-    /// something, the bumper goes to that. While the bumper is on something, that thumbstick doesn't move you.
+    /// Something that the bumper can also be held on. Switch comes when it goes down, SwitchDrag every frame while it
+    /// stays down, wherever the ray points by then, and SwitchRelease once when it is let go.
     /// </summary>
-    public interface IBumperTarget
+    public interface ISwitchHold : ISwitchable
     {
-        void BumperPress(Pointer p, RaycastHit hit);
-        void BumperDrag(Pointer p);
-        void BumperRelease(Pointer p);
+        void SwitchDrag(Pointer p);
+        void SwitchRelease(Pointer p);
     }
 
     /// <summary>
-    /// A target that the trigger can go through, to what is behind it. PointAt comes every frame that a ray is on it and
-    /// no trigger is held, and says whether the trigger does something at that spot. If not, the trigger
-    /// goes to the next thing along the ray.
+    /// A sound orb: the trigger plays it without being stopped by it. While the trigger is held, PlayAt comes every frame
+    /// for each one along the ray. first: it is the nearest. The pull that starts it also reaches a tempo orb behind them.
     /// </summary>
-    public interface ISeeThrough : IPointerTarget { bool PointAt(Pointer p, RaycastHit hit); }
+    public interface IPlayThrough : IPointerTarget { void PlayAt(Pointer p, RaycastHit hit, bool first); }
 
     /// <summary>One ray: a controller, or the mouse in the desktop preview.</summary>
     public sealed class Pointer
@@ -78,17 +75,19 @@ namespace Enso.UnityApp
         public float Grip;            // how far the grip is squeezed, 0..1
         public bool Bumper;
         public IGrippable Held { get; private set; }
+        /// <summary>What the bumper is held on, if that is something that wants to know.</summary>
+        public ISwitchHold Switching { get; private set; }
         public IPointerTarget Hovered, Active;
         public bool HasHit;
         public Vector3 HitPoint;
         bool wasPressed;
         const float GripOn = 0.25f, GripOff = 0.15f; // lets go at a looser squeeze than it takes hold, so it doesn't flicker
         bool gripping, wasBumper;
-        /// <summary>What the bumper is held down on.</summary>
-        public IBumperTarget BumperHeld { get; private set; }
         const float BumperSettle = 0.05f; // seconds that the bumper must stay up to count as let go, in case its switch bounces
         float bumperSeen = -1;
-        static readonly RaycastHit[] along = new RaycastHit[24];
+        static readonly RaycastHit[] along = new RaycastHit[32];
+        static readonly System.Collections.Generic.List<IPlayThrough> passed = new System.Collections.Generic.List<IPlayThrough>();
+        TempoOrb behind; // the tempo orb that this pull of the trigger reached through sound orbs
         /// <summary>The hardest that the grip was squeezed in this squeeze, or the last one.</summary>
         public float GripPeak { get; private set; }
         static readonly Collider[] touching = new Collider[8];
@@ -130,33 +129,30 @@ namespace Enso.UnityApp
             if (cursor.gameObject.activeSelf != on) cursor.gameObject.SetActive(on);
         }
 
-        /// <summary>Everything along the ray, nearest first. The array is used again by the next call.</summary>
-        public RaycastHit[] Along(out int count, float maxDistance = 25f)
-        {
-            count = Physics.RaycastNonAlloc(Origin, Direction, along, maxDistance, ~0, QueryTriggerInteraction.Collide);
-            Array.Sort(along, 0, count, Nearest.First);
-            return along;
-        }
         sealed class Nearest : System.Collections.Generic.IComparer<RaycastHit>
         {
             public static readonly Nearest First = new Nearest();
             public int Compare(RaycastHit a, RaycastHit b) => a.distance.CompareTo(b.distance);
         }
 
-        /// <summary>What the trigger works here: the first thing, or if that lets it through, the next one that doesn't.</summary>
-        IPointerTarget TriggerTarget(IPointerTarget first, ref RaycastHit hit)
+        /// <summary>
+        /// Plays every sound orb along the ray, up to the first other thing in the way. Returns that thing if it is a tempo orb.
+        /// </summary>
+        TempoOrb PlayThrough(out RaycastHit hit)
         {
-            if (!(first is ISeeThrough s) || s.PointAt(this, hit)) return first;
-            var hits = Along(out int n);
-            var seen = hit.collider;
+            int n = Physics.RaycastNonAlloc(Origin, Direction, along, 25f, ~0, QueryTriggerInteraction.Collide);
+            Array.Sort(along, 0, n, Nearest.First);
+            passed.Clear();
             for (int i = 0; i < n; i++)
             {
-                if (hits[i].collider == seen) continue;
-                var next = hits[i].collider.GetComponentInParent<IPointerTarget>();
-                if (next == first || next is ISeeThrough t && !t.PointAt(this, hits[i])) continue;
-                hit = hits[i];
-                return next; // null for something solid that the trigger does nothing with
+                hit = along[i];
+                var thing = hit.collider.GetComponentInParent<IPointerTarget>();
+                if (!(thing is IPlayThrough orb)) return thing as TempoOrb;
+                if (passed.Contains(orb)) continue; // another part of the same one
+                orb.PlayAt(this, hit, passed.Count == 0);
+                passed.Add(orb);
             }
+            hit = default;
             return null;
         }
 
@@ -182,8 +178,19 @@ namespace Enso.UnityApp
             bool down = Pressed && !wasPressed;
             if (Active != null)
             {
-                if (Pressed) Active.Drag(this);
-                else { Active.Release(this); Active = null; }
+                if (Pressed)
+                {
+                    Active.Drag(this);
+                    if (Active is IPlayThrough) PlayThrough(out _);
+                    behind?.Drag(this);
+                }
+                else
+                {
+                    Active.Release(this);
+                    Active = null;
+                    behind?.Release(this);
+                    behind = null;
+                }
             }
             bool wasGripping = gripping;
             gripping = Grip >= (wasGripping ? GripOff : GripOn);
@@ -197,7 +204,6 @@ namespace Enso.UnityApp
             if (Bumper) bumperSeen = Time.unscaledTime;
             bool bumper = Bumper || wasBumper && Tracked && Time.unscaledTime - bumperSeen < BumperSettle;
             IPointerTarget target = null;
-            IBumperTarget bumpable = null;
             IGrippable grippable = null;
             ISwitchable switchable = null;
             HasHit = TouchedThing(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
@@ -208,31 +214,22 @@ namespace Enso.UnityApp
                 grippable = hit.collider.GetComponentInParent<IGrippable>();
                 if (grippable != null && !grippable.CanGrip(hit)) grippable = null;
                 switchable = hit.collider.GetComponentInParent<ISwitchable>();
-                bumpable = hit.collider.GetComponentInParent<IBumperTarget>();
             }
             if (gripping && !wasGripping && Held == null && grippable != null)
             {
                 Held = grippable;
                 Held.Grip(this, hit);
             }
-            if (BumperHeld != null)
+            if (Switching != null)
             {
-                if (bumper) BumperHeld.BumperDrag(this);
-                else { BumperHeld.BumperRelease(this); BumperHeld = null; }
+                if (bumper) Switching.SwitchDrag(this);
+                else { Switching.SwitchRelease(this); Switching = null; }
             }
-            else if (bumper && !wasBumper)
+            if (bumper && !wasBumper)
             {
-                if (Held is Component held)
-                {
-                    switchable = held.GetComponent<ISwitchable>();
-                    bumpable = held.GetComponent<IBumperTarget>();
-                }
+                if (Held is Component held) switchable = held.GetComponent<ISwitchable>();
+                Switching = switchable as ISwitchHold;
                 switchable?.Switch(this);
-                if (bumpable != null)
-                {
-                    BumperHeld = bumpable;
-                    bumpable.BumperPress(this, hit);
-                }
             }
             wasBumper = bumper;
             if (Active == null)
@@ -244,12 +241,15 @@ namespace Enso.UnityApp
                     Hovered?.Hover(true);
                 }
                 if (target is IHoverPoint spot) spot.HoverAt(hit);
-                RaycastHit at = hit;
-                var works = TriggerTarget(target, ref at);
-                if (down && works != null)
+                if (down && target != null)
                 {
-                    Active = works;
-                    works.Press(this, at);
+                    Active = target;
+                    target.Press(this, hit);
+                    if (target is IPlayThrough)
+                    {
+                        behind = PlayThrough(out RaycastHit far);
+                        behind?.Press(this, far);
+                    }
                 }
             }
             wasPressed = Pressed;
@@ -338,12 +338,21 @@ namespace Enso.UnityApp
         public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
         public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
         public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
+        public Action Dropped;                // the hold has just ended; comes before OnMoved
         public bool Grabbed => holder != null;
+        /// <summary>The hand that holds it, or null.</summary>
+        public Pointer Holder => holder;
+        /// <summary>How fast that hand moves or flicks, in m/s, measured a forearm's length ahead of it.</summary>
+        public float HandSpeed { get; private set; }
 
         const float StickSpeed = 1.6f, Deadzone = 0.15f, Nearest = 0.3f, Farthest = 8f;
         Pointer holder;
         float dist;
-        Vector3 offset;
+        Vector3 offset, handAt;
+        const float Forearm = 0.5f, SpeedSeconds = 0.04f; // the speed is evened out over this long
+
+        /// <summary>Something else has moved it, so hold it where it is now.</summary>
+        public void HoldHere() { if (holder != null) offset = transform.position - holder.Origin - holder.Direction * dist; }
 
         public bool CanGrip(RaycastHit hit) => holder == null && (Handle == null || Handle(hit));
 
@@ -353,11 +362,17 @@ namespace Enso.UnityApp
             dist = hit.distance;
             if (Marker != null && Marker.Owns(hit.collider)) Marker.Raise();
             offset = transform.position - hit.point;
+            handAt = p.Origin + p.Direction * Forearm;
+            HandSpeed = 0;
         }
 
         public void GripMove(Pointer p)
         {
             if (holder != p) return; // it was dropped
+            Vector3 at = p.Origin + p.Direction * Forearm;
+            float seconds = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
+            HandSpeed = Mathf.Lerp(HandSpeed, Vector3.Distance(at, handAt) / seconds, 1f - Mathf.Exp(-seconds / SpeedSeconds));
+            handAt = at;
             float push = p.WheelDelta;
             if (Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
@@ -373,6 +388,7 @@ namespace Enso.UnityApp
         {
             if (holder == null) return;
             holder = null;
+            Dropped?.Invoke();
             OnMoved?.Invoke();
         }
     }
