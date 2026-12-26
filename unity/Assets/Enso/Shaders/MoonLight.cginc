@@ -22,12 +22,18 @@ float PastMonolith(float3 world)
 {
     float level = length(_MoonSunDir.xz);
     float2 dir = _MoonSunDir.xz / level, to = _Monolith.xy - world.xz;
-    float ahead = dot(to, dir), aside = abs(to.x * dir.y - to.y * dir.x);
-    float halfWidth = _Monolith.z * abs(dir.x * _MonolithShade.y - dir.y * _MonolithShade.x)
-                    + _Monolith.w * abs(dot(dir, _MonolithShade.xy));
-    float soft = 0.004 + 0.006 * max(ahead, 0);
+    float2 wide = _MonolithShade.xy, deep = float2(-wide.y, wide.x); // along its width, and through it
+    float aside = abs(to.x * dir.y - to.y * dir.x);
+    float halfWidth = _Monolith.z * abs(dir.x * wide.y - dir.y * wide.x) + _Monolith.w * abs(dot(dir, wide));
+    // How far toward the light its faces are: the one that the light leaves by on its way here, and the one it enters by.
+    // Measured to the faces, because a shadow measured to the middle comes loose when the light is at an angle.
+    float2 along = float2(dot(dir, wide), dot(dir, deep));
+    along = (along < 0 ? -1 : 1) * max(abs(along), 0.0001);
+    float2 middle = float2(dot(to, wide), dot(to, deep)) / along, reach = _Monolith.zw / abs(along);
+    float leaves = max(middle.x - reach.x, middle.y - reach.y), enters = min(middle.x + reach.x, middle.y + reach.y);
+    float ahead = max(leaves, 0), soft = 0.004 + 0.006 * ahead;
     float ray = world.y + ahead * _MoonSunDir.y / level; // height of the light on its way past
-    return 1 - _MonolithShade.w * step(0, ahead) * smoothstep(-soft, soft, halfWidth - aside) * smoothstep(-soft, soft, _MonolithShade.z - ray);
+    return 1 - _MonolithShade.w * step(0, enters) * smoothstep(-soft, soft, halfWidth - aside) * smoothstep(-soft, soft, _MonolithShade.z - ray);
 }
 
 float3 MoonLight(float3 world, float3 n)
