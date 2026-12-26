@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — makes the orbs that go round the rings
 // something you can hold. Grip one to stop it, move along the ring to drag it
 // forward or back, or steer it with the thumbstick, and let go to set it off again
-// from there. Press the bumper on one to show or hide its belt, and the trigger for a
+// from there. Pull the trigger on one to show or hide its belt, and press the bumper for a
 // menu to add or delete orbs, or space them evenly (OrbitMenu.cs).
 // Stray too far above or below its ring and it slips out of your grip. While
 // you hold one, a thin belt shaped like the Van Allen belts fades in to keep
@@ -11,7 +11,7 @@ using UnityEngine;
 namespace Enso.UnityApp
 {
     /// <summary>Orb number Index on one ring. OrbitArray moves it along with the orb you see.</summary>
-    public sealed class TempoOrb : MonoBehaviour, ITouchable, IGrippable, ISwitchable
+    public sealed class TempoOrb : MonoBehaviour, ITouchable, IGrippable, ISwitchHold
     {
         // Rumble strength, 0 to 1.
         const float HoldRumble = 0.25f, BeltRumble = 0.55f, SlipRumble = 0.8f, SwitchRumble = 1f, SwitchSeconds = 0.12f;
@@ -39,7 +39,7 @@ namespace Enso.UnityApp
         float reach;         // distance along the ray to the hand's hold, when it's close
         Vector3 hold;        // where the hand or ray is on the ring's wall, seen from the center
         float startHeight;
-        float switchedAt = -1; // when the bumper last switched the belt
+        float switchedAt = -1; // when the trigger last switched the belt
 
         public bool Held => holder != null;
         VoiceOrbit Orbit => Ring.Voice.Orbit;
@@ -84,8 +84,14 @@ namespace Enso.UnityApp
 
         public void Hover(bool on) => Hovered = on;
 
-        // The trigger opens a menu, which then follows that pointer until the trigger is let go.
-        public void Press(Pointer p, RaycastHit hit) => OpenMenu(this, p, hit.distance < MenuByHand);
+        // The trigger shows or hides the belt, unless the orb is passing in front of an open menu and you point at that.
+        public void Press(Pointer p, RaycastHit hit)
+        {
+            if (Menu.Takes(p)) return;
+            SwitchBelt();
+            switchedAt = Time.unscaledTime;
+            p.Rumble = SwitchRumble; // for when nothing holds the orb, and GripMove doesn't come
+        }
         public void Drag(Pointer p) => Menu.DragBy(p);
         public void Release(Pointer p) => Menu.LetGo(p);
 
@@ -137,12 +143,13 @@ namespace Enso.UnityApp
             return true;
         }
 
+        // The bumper opens a menu, which then follows that pointer until the bumper is let go.
         public void Switch(Pointer p)
         {
-            SwitchBelt();
-            switchedAt = Time.unscaledTime;
-            p.Rumble = SwitchRumble; // for when nothing holds the orb, and GripMove doesn't come
+            if (!Menu.Takes(p)) OpenMenu(this, p, Vector3.Distance(p.Origin, transform.position) < Ring.Views[Index].Size * 0.5f + MenuByHand);
         }
+        public void SwitchDrag(Pointer p) => Menu.DragBy(p);
+        public void SwitchRelease(Pointer p) => Menu.LetGo(p);
 
         /// <summary>Turns its belt on or off. One that is off still shows by itself near other planets.</summary>
         public void SwitchBelt()

@@ -44,13 +44,13 @@
 
 ## The controls
 
-- **Trigger:** plays notes on a sound orb's halo, one at a time or by dragging, and works buttons and sliders. On a planet, it opens a menu to add or delete planets or space them evenly.
+- **Trigger:** plays notes on a sound orb's halo, one at a time or by dragging, and works buttons and sliders. On a planet, it shows or hides the belt.
 
 - **A sound orb's core:** hold the trigger on it. Drag sideways for the octave, up or down for the volume. Just pull and let go to switch between all notes and the key.
 
 - **Grip:** moves things. Hold a planet to stop it, or drag it along its ring.
 
-- **Bumper:** shows or hides the control panel or a planet's belt.
+- **Bumper:** shows or hides the control panel. On a planet, it opens a menu to add or delete planets or space them evenly.
 
 - **Green dome on Hatch 12:** trigger or bumper shows or hides the control panel.
 
