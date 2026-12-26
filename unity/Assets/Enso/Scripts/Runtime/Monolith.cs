@@ -17,6 +17,7 @@ namespace Enso.UnityApp
         // Where it stands, seen from the middle of the room: between the third ring and the fourth, so that no
         // planet flies through it. It is turned far enough to show a little of one side from there.
         const float Bearing = 180f, FromMiddle = 3.95f, Turned = 24f; // degrees, meters, degrees
+        const float Buried = 0.1f;                              // meters of it below the ground
 
         // The barrier's timing, seconds. What happens in between is in Monolith.cginc.
         const float ArriveSeconds = 4.4f, LeaveSeconds = 4.7f;
@@ -63,13 +64,14 @@ namespace Enso.UnityApp
         {
             Vector3 outward = Quaternion.Euler(0, Bearing, 0) * Vector3.forward, at = outward * FromMiddle;
             transform.rotation = Quaternion.Euler(0, Bearing + Turned, 0);
-            // Sunk to the lowest ground under its corners, so that none of them hangs in the air.
+            // Sunk below the lowest ground under its corners, so that none of its foot shows.
             at.y = float.MaxValue;
             for (int i = 0; i < 4; i++)
             {
                 Vector3 corner = at + transform.rotation * new Vector3(i % 2 == 0 ? Width / 2 : -Width / 2, 0, i < 2 ? Depth / 2 : -Depth / 2);
                 at.y = Mathf.Min(at.y, MoonGround.LandAt(corner.x, corner.z));
             }
+            at.y -= Buried;
             transform.position = at;
 
             cube = Cube();

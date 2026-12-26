@@ -96,8 +96,9 @@ namespace Enso.UnityApp
         // ---- the layout: distances in meters, angles in degrees clockwise from straight ahead ----
         public const float InnerRadius = 1.2f;
         public const float OuterRadius = MoonGround.FloorRadius * 0.8f;
-        /// <summary>From the middle outward. The wide gap after the third ring is kept free for an asteroid belt.</summary>
-        static readonly float[] RingRadii = { InnerRadius, 2.5f, 3.5f, 5.6f, 6.8f, OuterRadius };
+        /// <summary>From the middle outward. The wide gap after the third ring is kept free for an asteroid belt, and
+        /// for the monolith, whose nearest corner is 3.54 m from the middle.</summary>
+        static readonly float[] RingRadii = { InnerRadius, 2.5f, 3.24f, 5.6f, 6.8f, OuterRadius };
         /// <summary>Planet widths, loosely after the solar system: three small ones, then three giants.</summary>
         static readonly float[] PlanetWidths = { 0.10f, 0.16f, 0.13f, 0.39f, 0.34f, 0.27f };
         /// <summary>Off to the right, because the control panel would hide it straight ahead.</summary>
@@ -115,7 +116,7 @@ namespace Enso.UnityApp
         /// How far the belts on each ring reach from their planets, in meters. Only the giants' belts are large
         /// enough to touch one on another ring, and then only while the planets pass each other.
         /// </summary>
-        static readonly float[] BeltSizes = { 0.34f, 0.54f, 0.44f, 0.70f, 0.60f, 0.67f };
+        static readonly float[] BeltSizes = { 0.34f, 0.40f, 0.33f, 0.70f, 0.60f, 0.67f };
 
         const float GrowTo = 2.2f, GiantGrowTo = 1.5f;  // size on reaching the start line, times normal
         const float GiantSize = 0.2f;                   // planets wider than this are giants. They grow less, to stay clear of heads
