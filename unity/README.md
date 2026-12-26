@@ -37,7 +37,7 @@ the mouse and keyboard.
   - Grip an orb's core or its wall to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.
   - Bring one close in front of or behind another and they snap together into a stack, like checkers. A stack moves
-    and plays as one. Jerk an orb away very fast to take it out.
+    and plays as one. Yank an orb to take it out, however long you have held it.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
@@ -327,7 +327,7 @@ is selected. Headphones give the strongest effect.
 
 | Folder | What's there |
 |---|---|
-| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `EnsoData` (generated data). |
+| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
 | `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |

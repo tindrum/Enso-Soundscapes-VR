@@ -63,7 +63,7 @@ It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 evenly spaced, with a small gap between them. Before you let go, you can still pull it out again.
 
 - Grip any orb of a stack to move, turn or tilt all of it. Bring it to another stack to join them.
-- **To take one out,** grip it and jerk your hand away very fast, or hold the stack with one hand and jerk an orb out with the other. The rest close the gap.
+- **To take one out,** grip it and yank your hand away. You can hold it as long as you like first; only a sudden, quick move counts. Or hold the stack with one hand and yank an orb out with the other. The rest go back to where they were and close the gap.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
 
 **Turning a sound orb:** grip it with one hand and push the other hand's **thumbstick**. It turns faster the farther you push, as far round as you like,

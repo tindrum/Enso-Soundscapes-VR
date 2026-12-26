@@ -332,14 +332,18 @@ namespace Enso.UnityApp
         public bool Grabbed => holder != null;
         /// <summary>The hand that holds it, or null.</summary>
         public Pointer Holder => holder;
-        /// <summary>How fast that hand moves or flicks, in m/s, measured a forearm's length ahead of it.</summary>
-        public float HandSpeed { get; private set; }
+        /// <summary>That hand has just yanked or flicked it away.</summary>
+        public bool Yanked => holder != null && pull.Yanked;
+        /// <summary>Where this was when that hand last rested, and how many seconds ago that was.</summary>
+        public Vector3 RestedAt { get; private set; }
+        public float SinceRest => pull.SinceRest;
 
         const float StickSpeed = 1.6f, Deadzone = 0.15f, Nearest = 0.3f, Farthest = 8f;
         Pointer holder;
         float dist;
-        Vector3 offset, handAt;
-        const float Forearm = 0.5f, SpeedSeconds = 0.04f; // the speed is evened out over this long
+        Vector3 offset;
+        const float Forearm = 0.5f; // the pull is measured this far ahead of the hand, so that a flick of the wrist counts too
+        readonly PullGesture pull = new PullGesture();
 
         /// <summary>Something else has moved it, so hold it where it is now.</summary>
         public void HoldHere() { if (holder != null) offset = transform.position - holder.Origin - holder.Direction * dist; }
@@ -352,22 +356,22 @@ namespace Enso.UnityApp
             dist = hit.distance;
             if (Marker != null && Marker.Owns(hit.collider)) Marker.Raise();
             offset = transform.position - hit.point;
-            handAt = p.Origin + p.Direction * Forearm;
-            HandSpeed = 0;
+            Vector3 at = p.Origin + p.Direction * Forearm;
+            pull.Start(at.x, at.y, at.z);
+            RestedAt = transform.position;
         }
 
         public void GripMove(Pointer p)
         {
             if (holder != p) return; // it was dropped
             Vector3 at = p.Origin + p.Direction * Forearm;
-            float seconds = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
-            HandSpeed = Mathf.Lerp(HandSpeed, Vector3.Distance(at, handAt) / seconds, 1f - Mathf.Exp(-seconds / SpeedSeconds));
-            handAt = at;
+            pull.Move(Time.unscaledDeltaTime, at.x, at.y, at.z);
             float push = p.WheelDelta;
             if (Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
             transform.position = p.Origin + p.Direction * dist + offset;
+            if (pull.SinceRest <= 0) RestedAt = transform.position;
             if (!TurnsItself) EnsoRig.FaceViewer(transform);
         }
 

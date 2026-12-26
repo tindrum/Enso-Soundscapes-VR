@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — sound orbs that lie on one another like checkers, evenly spaced
 // along the line they face. Bring one close in front of or behind another and it snaps
 // into place; let go, and they are a stack. A stack moves, turns and tilts as one, whichever orb you grip.
-// A very quick pull takes only the orb you hold. An orb by itself is a stack of one.
+// A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,8 +12,8 @@ namespace Enso.UnityApp
         const float Spacing = InstrumentBody.Radius * 0.66f;  // the rims are 0.57 of the radius thick, so this leaves a small gap
         const float SnapNear = 0.09f, SnapKeep = 0.13f;       // meters from its place in the stack: snaps in, and stays in
         const float SnapSeconds = 0.1f, SettleSpeed = 14f;
-        const float PullApart = 2.2f;                         // m/s of the hand
-        const float PulledSeconds = 0.6f;                     // after that pull, it doesn't snap for this long
+        const float PulledClear = 0.2f;                       // after a yank, it must be this far from any place before it can snap again
+        const float GoBackSeconds = 0.3f;                     // the others go back if the hand left its resting point this recently
         const float SnapRumble = 0.6f, PullRumble = 0.9f;
 
         static readonly List<OrbStack> all = new List<OrbStack>();
@@ -23,7 +23,9 @@ namespace Enso.UnityApp
         VoiceOrb lead;                                        // the one that the others follow
         OrbStack near;                                        // the stack it is snapped to while you still hold it
         bool inFront;                                         // on which side of it
-        float snap, pulledAt = -10f;
+        float snap;
+        bool pulled;                                          // yanked out, and not clear of the others yet
+        Vector3? home;                                        // where the lead slides back to after a yank
 
         public OrbStack(VoiceOrb orb)
         {
@@ -62,7 +64,7 @@ namespace Enso.UnityApp
 
         public static void TakeApart()
         {
-            foreach (var s in all) s.near = null;
+            foreach (var s in all) { s.near = null; s.home = null; }
             foreach (var s in all.ToArray())
                 while (s.orbs.Count > 1) s.Split(s.orbs[s.orbs.Count - 1]);
         }
@@ -87,9 +89,12 @@ namespace Enso.UnityApp
         /// <summary>Takes it out. Those behind it close the gap.</summary>
         void Split(VoiceOrb orb)
         {
+            bool goBack = orb == lead && orb.Grab.Yanked && orb.Grab.SinceRest < GoBackSeconds;
+            int at = orbs.IndexOf(orb);
             Remove(orb);
             orb.FaceLike(lead);
-            orb.Stack = new OrbStack(orb) { pulledAt = Time.unscaledTime };
+            orb.Stack = new OrbStack(orb) { pulled = orb.Grab.Grabbed };
+            if (goBack) home = orb.Grab.RestedAt + lead.transform.forward * (Spacing * ((at == 0 ? 1 : 0) - at));
         }
 
         /// <summary>Puts every orb in its place. The first call in a frame does it, after all hands have moved.</summary>
@@ -103,7 +108,7 @@ namespace Enso.UnityApp
                 for (int k = s.orbs.Count - 1; k >= 0 && s.orbs.Count > 1; k--)
                 {
                     var orb = s.orbs[k];
-                    if (orb.Grab.HandSpeed < PullApart || !orb.Grab.Grabbed) continue;
+                    if (!orb.Grab.Yanked) continue;
                     s.Split(orb);
                     orb.Grab.Holder.Feel(PullRumble);
                 }
@@ -134,9 +139,9 @@ namespace Enso.UnityApp
         {
             Vector3 hand = lead.transform.position;
             if (near != null && (!all.Contains(near) || Vector3.Distance(hand, PlaceBeside(near, inFront)) > SnapKeep)) near = null;
-            if (near == null && Time.unscaledTime - pulledAt > PulledSeconds)
+            if (near == null)
             {
-                float best = SnapNear;
+                float best = pulled ? PulledClear : SnapNear;
                 foreach (var other in all)
                 {
                     if (other == this || other.near == this || other.lead.Grab.Marker.Hiding) continue;
@@ -149,7 +154,12 @@ namespace Enso.UnityApp
                         inFront = side == 0;
                     }
                 }
-                if (near != null)
+                if (pulled)
+                {
+                    pulled = near != null;
+                    near = null;
+                }
+                else if (near != null)
                 {
                     snap = 0;
                     lead.Grab.Holder.Feel(SnapRumble);
@@ -159,6 +169,12 @@ namespace Enso.UnityApp
 
         void Place()
         {
+            if (lead.Grab.Grabbed) home = null;
+            else if (home is Vector3 to)
+            {
+                lead.transform.position = Vector3.Lerp(to, lead.transform.position, Mathf.Exp(-SettleSpeed * Time.unscaledDeltaTime));
+                if (Vector3.Distance(to, lead.transform.position) < 0.001f) home = null;
+            }
             lead.TurnToYou();
             Quaternion way = lead.Way;
             if (near != null)
@@ -173,11 +189,11 @@ namespace Enso.UnityApp
             {
                 var orb = orbs[i];
                 if (orb == lead) { orb.Settled = 1f; continue; }
-                Vector3 to = lead.transform.position + way * Vector3.forward * (Spacing * (i - at));
+                Vector3 place = lead.transform.position + way * Vector3.forward * (Spacing * (i - at));
                 orb.Settled = 1f - (1f - orb.Settled) * left;
                 if (orb.Settled > 0.99f) orb.Settled = 1f;
                 // Slides into place when it joins or the gap closes, and from then on moves as one with the rest.
-                orb.transform.SetPositionAndRotation(Vector3.Lerp(orb.transform.position, to, orb.Settled), Quaternion.Slerp(orb.transform.rotation, way, orb.Settled));
+                orb.transform.SetPositionAndRotation(Vector3.Lerp(orb.transform.position, place, orb.Settled), Quaternion.Slerp(orb.transform.rotation, way, orb.Settled));
                 orb.Grab.HoldHere(); // a second hand on the same stack only pulls one off
             }
         }
@@ -185,6 +201,7 @@ namespace Enso.UnityApp
         /// <summary>You let go of one of its orbs. If they had snapped to another stack, now they belong to it.</summary>
         public void LetGo(VoiceOrb orb)
         {
+            if (orb == lead) pulled = false;
             if (orb != lead || near == null) return;
             var other = near;
             near = null;
