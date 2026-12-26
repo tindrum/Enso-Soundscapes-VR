@@ -12,9 +12,9 @@ namespace Enso.UnityApp
     {
         // These follow the model. Instrument.cginc also has the core and the plates.
         /// <summary>The size of the whole instrument and of its core, in meters.</summary>
-        public const float Radius = 0.2f, CoreRadius = Radius * 0.47f;
-        /// <summary>The middle of the ring of plates, and how far it stands in front of the instrument's middle, in meters.</summary>
-        public const float PlateRadius = Radius * 0.72f, PlateFront = Radius * 0.07f;
+        public const float Radius = 0.2f, CoreRadius = Radius * 0.27f;
+        /// <summary>The middle of the ring of notes, how far it stands in front of the instrument's middle, and its outer edge, in meters.</summary>
+        public const float PlateRadius = Radius * 0.62f, PlateFront = Radius * 0.07f, PlateOuter = Radius * 0.89f;
         /// <summary>How far the wall reaches behind the instrument's middle, in meters.</summary>
         public const float WallBack = Radius * 0.42f;
 
@@ -22,10 +22,12 @@ namespace Enso.UnityApp
         static readonly string[] Parts = { "Core", "Metal", "Plates", "Wall", "Back" };
         // The FBX arrives facing backwards, like the moon base.
         static readonly Matrix4x4 FromBlender = Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0));
-        const int DiscSides = 32;
+        const int DiscSides = 32, Notes = 2; // Notes: the part that is see-through
+        const int GelQueue = 2990;           // before the letters, which stand in front of it
         static Mesh shape;
 
-        public static Material Create(Transform parent)
+        /// <summary>Returns two materials: one for the metal and the core, and one for the notes, which are see-through.</summary>
+        public static Material[] Create(Transform parent)
         {
             if (shape == null) shape = Load();
             var go = new GameObject("Body");
@@ -34,9 +36,15 @@ namespace Enso.UnityApp
             go.AddComponent<MeshFilter>().sharedMesh = shape;
             var shader = Resources.Load<Shader>("EnsoInstrument");
             if (shader == null) Debug.LogWarning("[Enso] EnsoInstrument shader not found, so the sound orbs are plain.");
-            var mat = shader != null ? new Material(shader) : Ui3D.Unlit(Color.gray);
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            return mat;
+            var solid = shader != null ? new Material(shader) : Ui3D.Unlit(Color.gray);
+            var gel = shader != null ? new Material(shader) : Ui3D.Unlit(Color.gray);
+            gel.SetFloat("_Source", (float)UnityEngine.Rendering.BlendMode.One);
+            gel.SetFloat("_Depth", 0);
+            gel.SetFloat("_Sides", (float)UnityEngine.Rendering.CullMode.Off);
+            gel.renderQueue = GelQueue;
+            var mats = new[] { solid, gel };
+            go.AddComponent<MeshRenderer>().sharedMaterials = mats;
+            return mats;
         }
 
         /// <summary>The model as one mesh, with its radius as the unit and each part's number in UV.x.</summary>
@@ -45,7 +53,7 @@ namespace Enso.UnityApp
             var verts = new List<Vector3>();
             var normals = new List<Vector3>();
             var parts = new List<Vector2>();
-            var tris = new List<int>();
+            List<int> solid = new List<int>(), gel = new List<int>();
             var model = Resources.Load<GameObject>("EnsoInstrument/sound-orb");
             if (model == null) Debug.LogError("[Enso] sound-orb.fbx is missing from Resources/EnsoInstrument, so the sound orbs can't be seen.");
             else foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
@@ -78,6 +86,7 @@ namespace Enso.UnityApp
                         normals.Add(turn.MultiplyVector(way[i]).normalized);
                         parts.Add(new Vector2(part, 0));
                     }
+                    var tris = part == Notes ? gel : solid;
                     int[] corners = mesh.GetTriangles(sub);
                     for (int i = 0; i < corners.Length; i += 3)
                     {
@@ -92,7 +101,9 @@ namespace Enso.UnityApp
             whole.SetVertices(verts);
             whole.SetNormals(normals);
             whole.SetUVs(0, parts);
-            whole.SetTriangles(tris, 0);
+            whole.subMeshCount = 2;
+            whole.SetTriangles(solid, 0);
+            whole.SetTriangles(gel, 1);
             whole.RecalculateBounds();
             return whole;
         }

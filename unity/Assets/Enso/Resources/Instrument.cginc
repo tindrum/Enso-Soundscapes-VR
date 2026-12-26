@@ -4,9 +4,11 @@
 // bright ring overhead, so its highlights move when it tilts or you walk past.
 
 #define TAU 6.2831853
-#define CORE 0.47
-#define PLATE_IN 0.55
+#define CORE 0.27
+#define PLATE_IN 0.33
 #define PLATE_OUT 0.89
+#define GEL_COVER 0.36 // how much an unlit note hides, 0 to 1
+#define GEL_LIGHT 0.16 // and how much of its own color it adds on top
 #define BAND_AT 0.16
 #define BAND_HALF 0.05
 
@@ -30,8 +32,10 @@ float Fan(float3 along, float3 view, float3 light, float sharp)
 
 // p, n: the place and the way the surface faces. eye: where you look from. wx, wy, wz: which way the
 // instrument's own axes point in the room. part: 0 core, 1 smooth metal, 2 plates, 3 outside of the wall, 4 back.
-float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 wz, float part, float time)
+// cover: how much it hides what is behind it. The light of the gels already allows for that.
+float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 wz, float part, float time, out float cover)
 {
+    cover = 1.0;
     float3 fine = fwidth(p); // the size of a pixel here
     float3 view = normalize(eye - p);
     float r = max(length(p.xy), 0.0001);
@@ -44,9 +48,12 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
     {
         // A glass ball, filled with light up to the volume. The light stands on a flat plane through the
         // ball's middle, seen through the glass, so it shifts as you move.
-        float3 dir = -view;
+        // It is always upright, however the instrument is rolled.
+        float2 north = _North.xy;
+        float2 face = float2(dot(p.xy, float2(north.y, -north.x)), dot(p.xy, north));
+        float3 dir = float3(dot(-view.xy, float2(north.y, -north.x)), dot(-view.xy, north), -view.z);
         float reach = min(-p.z / max(dir.z, 0.25), 2.0 * CORE);
-        float2 q = (p.xy + dir.xy * reach) / CORE;
+        float2 q = (face + dir.xy * reach) / CORE;
         float top = _Fill * 2.0 - 1.0 + 0.022 * sin(q.x * 4.0 + time * 1.7) * smoothstep(0.0, 0.06, _Fill);
         float under = top - q.y;
         float soft = 0.02 + fine.y / CORE;
@@ -55,9 +62,9 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
         light += (0.10 + 0.25 * _Glow) * exp(-abs(under) * 9.0);
         float3 c = lerp(_Color.rgb * 0.045 + 0.012, light, full);
         // Etched lines from pole to pole, which show only while you roll it.
-        float line1 = (atan2(p.x, -p.z) / TAU + _Roll) * 10.0;
+        float line1 = (atan2(face.x, -p.z) / TAU + _Roll) * 10.0;
         float off = abs(line1 - floor(line1 + 0.5));
-        c += (1.0 - smoothstep(0.02, 0.05, off)) * _Rolling * 0.55 * sqrt(saturate(1.0 - p.y * p.y / (CORE * CORE)));
+        c += (1.0 - smoothstep(0.02, 0.05, off)) * _Rolling * 0.55 * sqrt(saturate(1.0 - face.y * face.y / (CORE * CORE)));
         float3 m = reflect(-view, n);
         float rim = pow(1.0 - saturate(dot(n, view)), 4.0);
         c += Mirrored(wx * m.x + wy * m.y + wz * m.z, 0.02) * (0.10 + 0.75 * rim);
@@ -84,7 +91,8 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
 
     if (part > 1.5 && part < 2.5)
     {
-        // The notes: one anodized plate for each. After a switch, the new ones spread out from the core.
+        // The notes: one gel for each, lit from both sides. After a switch, the new ones spread out from the core.
+        if (dot(n, view) < 0.0) n = -n;
         float across01 = (r - PLATE_IN) / (PLATE_OUT - PLATE_IN);
         float older = _Wave < 1.0 && across01 > _Wave ? 1.0 : 0.0;
         float count = older > 0.5 ? _OldCount : _Count;
@@ -130,8 +138,14 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
         float ahead = step(0.0, dot(p.xy, way));
         float wide = 1.0 + 0.6 * _SplitGlow;
         float glow1 = aside / (0.075 * wide), line2 = aside / (0.020 * wide);
-        c = lerp(c, float3(1.0, 0.02, 0.55), 0.9 * ahead * exp(-glow1 * glow1));
-        return lerp(c, float3(1.0, 1.0, 1.0), ahead * exp(-line2 * line2 * line2 * line2));
+        float halo = 0.9 * ahead * exp(-glow1 * glow1), bar = ahead * exp(-line2 * line2 * line2 * line2);
+        c = lerp(lerp(c, float3(1.0, 0.02, 0.55), halo), float3(1.0, 1.0, 1.0), bar);
+
+        // A gel hides little of what is behind it but glows in its color. A note that sounds is more solid.
+        float solid = max(max(0.6 * saturate(note.x), saturate(played * 1.6)), max(front, max(0.8 * halo, bar)));
+        cover = lerp(GEL_COVER, 0.95, solid);
+        cover = max(cover, 0.55 * gap);
+        return c * min(1.0, cover + GEL_LIGHT * (1.0 - solid) * (1.0 - gap));
     }
 
     float back = part > 3.5 ? 1.0 : 0.0;

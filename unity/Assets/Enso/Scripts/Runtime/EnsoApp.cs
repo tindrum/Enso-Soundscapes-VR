@@ -133,13 +133,13 @@ namespace Enso.UnityApp
             panel.transform.rotation *= Quaternion.Euler(15f, 0, 0); // tilt back a little, like a music stand
         }
 
-        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; }
+        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; public float spin; }
         [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); }
 
         void SaveLayout()
         {
             var data = new LayoutData();
-            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.transform.rotation, tilted = o.Tilted });
+            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.Stack.Lead.Way, tilted = o.Stack.Lead.Tilted, spin = o.Spin });
             data.items.Add(new Placement { id = "panel", pos = panel.transform.position, rot = panel.transform.rotation });
             data.stacks = OrbStack.Save();
             PlayerPrefs.SetString(LayoutKey, JsonUtility.ToJson(data));
@@ -156,7 +156,7 @@ namespace Enso.UnityApp
             foreach (var p in data.items)
             {
                 if (p.id == "panel") panel.transform.SetPositionAndRotation(p.pos, p.rot);
-                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted);
+                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted, p.spin);
             }
             if (data.stacks == null) return;
             foreach (string line in data.stacks)

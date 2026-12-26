@@ -22,7 +22,7 @@ the mouse and keyboard.
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
-  - They are round metal instruments: a glass ball of light, the core, in a ring of colored plates, the halo.
+  - They are round metal instruments: a glass ball of light, the core, in a ring of see-through colored notes, the halo.
   - Pull the trigger on the halo to play one note in that
     instrument's sound. The halo is a clock face of one octave: all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
@@ -36,8 +36,8 @@ the mouse and keyboard.
   - Point at an orb to see its name and notes.
   - Grip an orb's core or its wall to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.
-  - Bring one close in front of or behind another and they snap together into a stack, like checkers. A stack moves
-    and plays as one. Jerk an orb away very fast to take it out.
+  - Bring one close in front of or behind another that shows the same kind of notes and they snap together into a stack, like checkers. A stack moves
+    and plays as one. Yank an orb to take it out, however long you have held it.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
@@ -120,7 +120,7 @@ All six are one model, `Models/sound-orb.blend`, made with **Blender 5.3**. In f
 3. Go back to Unity, which imports it by itself, and press Play.
 
 The text **Read me** in the same list says which material names to keep and which four sizes are also in the code.
-The colors, the metal and the plates between the notes are drawn by the app and not in Blender; they are in
+The colors, the metal and the lines between the notes are drawn by the app and not in Blender; they are in
 `Resources/Instrument.cginc`. What an orb does is in `VoiceOrb.cs`.
 
 ## Editing Moonbase Alpha
@@ -327,7 +327,7 @@ is selected. Headphones give the strongest effect.
 
 | Folder | What's there |
 |---|---|
-| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `EnsoData` (generated data). |
+| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
 | `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |

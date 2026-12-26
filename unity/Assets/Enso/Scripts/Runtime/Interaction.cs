@@ -5,7 +5,7 @@
 // The bumper works a sound orb's settings, brings up a tempo orb's menu and hides the control panel. On the
 // monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
-// back to bring it closer. The other hand's thumbstick turns a sound orb that you grip.
+// back to bring it closer. Left and right roll a sound orb. The other hand's thumbstick turns a sound orb that you grip.
 using System;
 using UnityEngine;
 
@@ -327,19 +327,24 @@ namespace Enso.UnityApp
         public BuriedMarker Marker;           // set if it can be brought back from under the ground
         public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
         public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
+        public Action<float> Roll;            // set if this hand's thumbstick rolls it: how far the stick is pushed right, -1..1
         public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
         public Action Dropped;                // the hold has just ended; comes before OnMoved
         public bool Grabbed => holder != null;
         /// <summary>The hand that holds it, or null.</summary>
         public Pointer Holder => holder;
-        /// <summary>How fast that hand moves or flicks, in m/s, measured a forearm's length ahead of it.</summary>
-        public float HandSpeed { get; private set; }
+        /// <summary>That hand has just yanked or flicked it away.</summary>
+        public bool Yanked => holder != null && pull.Yanked;
+        /// <summary>Where this was when that hand last rested, and how many seconds ago that was.</summary>
+        public Vector3 RestedAt { get; private set; }
+        public float SinceRest => pull.SinceRest;
 
         const float StickSpeed = 1.6f, Deadzone = 0.15f, Nearest = 0.3f, Farthest = 8f;
         Pointer holder;
         float dist;
-        Vector3 offset, handAt;
-        const float Forearm = 0.5f, SpeedSeconds = 0.04f; // the speed is evened out over this long
+        Vector3 offset;
+        const float Forearm = 0.5f; // the pull is measured this far ahead of the hand, so that a flick of the wrist counts too
+        readonly PullGesture pull = new PullGesture();
 
         /// <summary>Something else has moved it, so hold it where it is now.</summary>
         public void HoldHere() { if (holder != null) offset = transform.position - holder.Origin - holder.Direction * dist; }
@@ -352,22 +357,25 @@ namespace Enso.UnityApp
             dist = hit.distance;
             if (Marker != null && Marker.Owns(hit.collider)) Marker.Raise();
             offset = transform.position - hit.point;
-            handAt = p.Origin + p.Direction * Forearm;
-            HandSpeed = 0;
+            Vector3 at = p.Origin + p.Direction * Forearm;
+            pull.Start(at.x, at.y, at.z);
+            RestedAt = transform.position;
         }
 
         public void GripMove(Pointer p)
         {
             if (holder != p) return; // it was dropped
             Vector3 at = p.Origin + p.Direction * Forearm;
-            float seconds = Mathf.Max(Time.unscaledDeltaTime, 0.001f);
-            HandSpeed = Mathf.Lerp(HandSpeed, Vector3.Distance(at, handAt) / seconds, 1f - Mathf.Exp(-seconds / SpeedSeconds));
-            handAt = at;
+            pull.Move(Time.unscaledDeltaTime, at.x, at.y, at.z);
             float push = p.WheelDelta;
-            if (Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
+            // One or the other, so that a push that isn't quite straight doesn't do both.
+            bool sideways = Roll != null && Mathf.Abs(p.Stick.x) > Mathf.Abs(p.Stick.y);
+            if (sideways && Mathf.Abs(p.Stick.x) > Deadzone) Roll(p.Stick.x);
+            if (!sideways && Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
             transform.position = p.Origin + p.Direction * dist + offset;
+            if (pull.SinceRest <= 0) RestedAt = transform.position;
             if (!TurnsItself) EnsoRig.FaceViewer(transform);
         }
 
