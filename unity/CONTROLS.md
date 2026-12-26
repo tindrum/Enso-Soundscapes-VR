@@ -22,7 +22,7 @@ controls. Each has one job:
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | – | Drag sideways for the octave, up or down for the volume; click to switch notes |
-| Sound orb: core, or the wall round the outside | – | Move the orb, and any stacked with it | The same |
+| Sound orb: core, or the rim and wall round the outside | – | Move the orb, and any stacked with it | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
@@ -39,7 +39,7 @@ when you let go, unless it is paused. Each time it comes up, it starts from the 
 **The settings of a sound orb** are all on the bumper, and the trigger never changes them. There is no panel beside it. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
 
-- **Drag right or left** to roll the notes you play up or down. See *Notes on the halo* below.
+- **Drag right or left** to change the octave you play in. Right turns the white line clockwise and left counterclockwise. See *Notes on the halo* below.
 - **Drag up or down** to fill the core with light, or drain it. That is the volume. The ball starts a bit under half full.
 - **Drain it all the way** to mute the instrument. The orb goes gray. Drag up to bring it back.
 - **Click** to switch between all 12 notes and only the notes in the key.
@@ -56,6 +56,9 @@ How it tells them apart, with distances for an orb up to 2 m away:
 
 You can drag past the edge of the orb.
 
+The core and the letters always stay upright, however the orb is rolled. An orb that lies flat, within 10° of level, has no upright, so there
+"up" means away from you, both for how the core is drawn and for the bumper. Dragging up is then dragging away from you.
+
 **The trigger goes through sound orbs.** It plays every sound orb along the ray, so a stack plays together, each in its own octave.
 It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 
@@ -64,14 +67,22 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
 
 - Grip any orb of a stack to move, turn or tilt all of it. Bring it to another stack to join them.
 - **To take one out,** grip it and yank your hand away. You can hold it as long as you like first; only a sudden, quick move counts. Or hold the stack with one hand and yank an orb out with the other. The rest go back to where they were and close the gap.
+- **Only the same kind snaps together:** orbs that show all 12 notes with each other, and orbs that show the key with each other. Clicking the bumper on one orb of a stack switches all of it.
+- **Their notes line up.** An orb you have rolled snaps to the nearest slice: 1/12 of a turn with all 12 notes, 1/7 in the key. Exactly halfway, it goes counterclockwise as you look at it.
+  While it is snapped and you still hold it, the thumbstick rolls it one slice at a time.
+- The notes are see-through, like colored gel in light, so you can see the orbs behind.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
+
+**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. That turns
+it on the level axis that points straight away from you. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer; whichever way you push
+more counts. A stack rolls as one.
 
 **Turning a sound orb:** grip it with one hand and push the other hand's **thumbstick**. It turns faster the farther you push, as far round as you like,
 and stays at that angle when you let go, even if you walk around it.
 
 - **Up or down** turns it on an axis that runs the way your arms do when you hold them straight out to your sides: up tips its top away from you, down tips it toward you. Looking up or down makes no difference.
 - **Left or right** turns it on an upright axis. Right turns its face to your right, which is counterclockwise seen from above.
-- **Press that thumbstick in**, still gripping the orb, to turn it back to face you. From then on it follows you again. **Reset layout** does that for all of them.
+- **Press that thumbstick in**, still gripping the orb, to turn it back to face you, upright. From then on it follows you again. **Reset layout** does that for all of them.
 
 The bumper also works on a tempo orb or the control panel while you grip it. A belt that is switched off still shows
 by itself while its tempo orb passes one on another of the outer three rings.
@@ -121,6 +132,7 @@ free if your hand strays too far above or below its ring.
 | Pausing the monolith's text | One short knock |
 | A sound orb snapping to another | One short knock |
 | Pulling one out of a stack | One strong knock |
+| Rolling an orb to the next slice while it is snapped | A light tick |
 | Rolling a sound orb's octave | A light tick at each note |
 | Filling its core to the top, or draining it | One short knock |
 | Reaching into a belt with an empty hand, or back out | One quick, strong punch each way; almost nothing while inside |
@@ -151,11 +163,11 @@ greens, teal and blues, up to light violet for B. A note gets darker the lower i
 The **white line**, in a magenta glow, is where the octave starts. With all 12 notes it stands between the lowest and the
 highest. In the key it stands just before the lowest, going clockwise.
 
-**Dragging sideways with the bumper** moves the notes you play. Right is always higher. The white line turns with your hand, and the
+**Dragging sideways with the bumper** moves the notes you play. The white line turns with your hand, clockwise for right, and the
 new lowest note plays quietly at each step:
 
-- With all 12 notes, each slice is a semitone, so a full turn of the line is one octave. The line turns counterclockwise as you go up.
-- In the key, each slice is about a fifth, so a full turn is four octaves. The line turns clockwise as you go up.
+- With all 12 notes, each slice is a semitone, so a full turn of the line is one octave. The notes rise counterclockwise, so left is higher and right is lower.
+- In the key, each slice is about a fifth, so a full turn is four octaves. The line turns clockwise as you go up, so right is higher.
 
 A full turn takes about 45 cm of dragging at an orb 2 m away. The words above the orb name the lowest and
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't
@@ -175,6 +187,7 @@ What lights up:
 | When | Push | What it does |
 |---|---|---|
 | Holding the control panel or a sound orb | Forward or back | Push it away or pull it closer |
+| Holding a sound orb | Left or right | Roll it counterclockwise or clockwise |
 | Holding a tempo orb | Along its ring, as you see it | Steer it around the ring |
 | The other hand holds a sound orb | Any way | Turn that orb, and its stack. Press the stick in to turn it back to face you |
 | Holding nothing, **Warp** mode | Forward, then let go | Warp to the circle (pull the trigger to cancel) |

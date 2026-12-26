@@ -8,7 +8,7 @@ namespace Enso.EditorTools
 {
     public sealed class SoundOrbImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 2; // raise this when the settings below change, so that Unity imports the model again
+        public override uint GetVersion() => 3; // raise this when the settings below change, so that Unity imports the model again
 
         const string ShaderPath = "Assets/Enso/Shaders/MoonBase.shader";
 

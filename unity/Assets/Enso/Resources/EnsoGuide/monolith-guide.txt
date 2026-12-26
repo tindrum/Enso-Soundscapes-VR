@@ -58,9 +58,9 @@
 
 - **Thumbstick, hands empty:** push forward and let go to warp, left or right to turn, back to turn around.
 
-- **Thumbstick, while gripping:** pushes a panel or sound orb away or pulls it closer, or steers a planet around its ring.
+- **Thumbstick, while gripping:** pushes a panel or sound orb away or pulls it closer, rolls a sound orb left or right, or steers a planet around its ring.
 
-- **Stack sound orbs:** bring one close in front of or behind another and let go. They move and play together. Yank one to take it out.
+- **Stack sound orbs:** bring one close in front of or behind another of the same kind, all notes or key, and let go. They move and play together. Yank one to take it out.
 
 - **Turn a sound orb:** grip it and push the other thumbstick. Press that stick in to make it face you again.
 

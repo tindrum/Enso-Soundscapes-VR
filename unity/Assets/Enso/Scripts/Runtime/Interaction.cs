@@ -5,7 +5,7 @@
 // The bumper works a sound orb's settings, brings up a tempo orb's menu and hides the control panel. On the
 // monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
-// back to bring it closer. The other hand's thumbstick turns a sound orb that you grip.
+// back to bring it closer. Left and right roll a sound orb. The other hand's thumbstick turns a sound orb that you grip.
 using System;
 using UnityEngine;
 
@@ -327,6 +327,7 @@ namespace Enso.UnityApp
         public BuriedMarker Marker;           // set if it can be brought back from under the ground
         public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
         public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
+        public Action<float> Roll;            // set if this hand's thumbstick rolls it: how far the stick is pushed right, -1..1
         public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
         public Action Dropped;                // the hold has just ended; comes before OnMoved
         public bool Grabbed => holder != null;
@@ -367,7 +368,10 @@ namespace Enso.UnityApp
             Vector3 at = p.Origin + p.Direction * Forearm;
             pull.Move(Time.unscaledDeltaTime, at.x, at.y, at.z);
             float push = p.WheelDelta;
-            if (Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
+            // One or the other, so that a push that isn't quite straight doesn't do both.
+            bool sideways = Roll != null && Mathf.Abs(p.Stick.x) > Mathf.Abs(p.Stick.y);
+            if (sideways && Mathf.Abs(p.Stick.x) > Deadzone) Roll(p.Stick.x);
+            if (!sideways && Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
             transform.position = p.Origin + p.Direction * dist + offset;

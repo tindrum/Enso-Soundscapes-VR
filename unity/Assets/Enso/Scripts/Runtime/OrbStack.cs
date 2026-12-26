@@ -1,7 +1,8 @@
 // Enso Soundscapes (Unity port) — sound orbs that lie on one another like checkers, evenly spaced
 // along the line they face. Bring one close in front of or behind another and it snaps
 // into place; let go, and they are a stack. A stack moves, turns and tilts as one, whichever orb you grip.
-// A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
+// Only orbs that show the same kind of notes snap together, all 12 or the key, and their notes line up: each is
+// turned a whole number of notes from the next. A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -14,7 +15,8 @@ namespace Enso.UnityApp
         const float SnapSeconds = 0.1f, SettleSpeed = 14f;
         const float PulledClear = 0.2f;                       // after a yank, it must be this far from any place before it can snap again
         const float GoBackSeconds = 0.3f;                     // the others go back if the hand left its resting point this recently
-        const float SnapRumble = 0.6f, PullRumble = 0.9f;
+        const float SnapRumble = 0.6f, PullRumble = 0.9f, NotchRumble = 0.35f;
+        const float LevelSpeed = 240f, Sticky = 2f;           // degrees per second; degrees past halfway before it moves on to the next note
 
         static readonly List<OrbStack> all = new List<OrbStack>();
         static int placedFrame = -1;
@@ -25,6 +27,10 @@ namespace Enso.UnityApp
         bool inFront;                                         // on which side of it
         float snap;
         bool pulled;                                          // yanked out, and not clear of the others yet
+        VoiceOrb level;                                       // turning this one upright again
+        float snapSpin, snapTo;                               // how far the lead is turned against the other stack, and where that is going
+        int alignedFor;                                       // the number of notes that they were last lined up for
+        Quaternion shown = Quaternion.identity;               // which way they face in this frame, before each one's own spin
         Vector3? home;                                        // where the lead slides back to after a yank
 
         public OrbStack(VoiceOrb orb)
@@ -54,6 +60,42 @@ namespace Enso.UnityApp
             orb.Stack.Remove(orb);
             orbs.Add(orb);
             orb.Stack = this;
+            orb.ShowKey(Front.InKeyOnly);
+            alignedFor = 0;
+        }
+
+        /// <summary>All of them switch between all 12 notes and the key, since only one kind fits together.</summary>
+        public void ShowKey(bool inKey) { foreach (var o in orbs) o.ShowKey(inKey); }
+
+        /// <summary>Turns all of them round the line they lie on, clockwise as you look at their front, in degrees.</summary>
+        public void Roll(float degrees)
+        {
+            level = null;
+            Spin(degrees);
+        }
+        void Spin(float degrees) { foreach (var o in orbs) o.Spin = Mathf.Repeat(o.Spin + degrees, 360f); }
+
+        /// <summary>Rolls the stack until this one is upright.</summary>
+        public void Level(VoiceOrb orb) => level = orb;
+
+        /// <summary>A turn clockwise as you look at the front.</summary>
+        static Quaternion Turned(float degrees) => Quaternion.AngleAxis(-degrees, Vector3.forward);
+
+        /// <summary>The nearest spin that lines up the notes with one at another spin. Exactly in between, it goes counterclockwise.</summary>
+        static float LineUp(float spin, float with, float note) =>
+            with + Mathf.Ceil(Mathf.DeltaAngle(with, spin) / note - 0.5f - 0.001f) * note;
+
+        /// <summary>When the number of notes changes, lines them up again with the front one.</summary>
+        void Align()
+        {
+            if (alignedFor == Front.NoteCount) return;
+            alignedFor = Front.NoteCount;
+            foreach (var o in orbs)
+            {
+                float to = LineUp(o.Spin, Front.Spin, 360f / alignedFor);
+                if (Mathf.Abs(Mathf.DeltaAngle(to, o.Spin)) > 0.01f) o.Settled = 0;
+                o.Spin = Mathf.Repeat(to, 360f);
+            }
         }
 
         public static void Forget(VoiceOrb orb)
@@ -73,6 +115,7 @@ namespace Enso.UnityApp
         {
             int at = orbs.IndexOf(orb);
             orbs.RemoveAt(at);
+            if (level == orb) level = null;
             for (int i = at; i < orbs.Count; i++) orbs[i].Settled = 0;
             if (orbs.Count == 0) all.Remove(this);
             else if (lead == orb) Follow(Front);
@@ -138,13 +181,13 @@ namespace Enso.UnityApp
         void Snap()
         {
             Vector3 hand = lead.transform.position;
-            if (near != null && (!all.Contains(near) || Vector3.Distance(hand, PlaceBeside(near, inFront)) > SnapKeep)) near = null;
+            if (near != null && (!all.Contains(near) || near.Front.InKeyOnly != Front.InKeyOnly || Vector3.Distance(hand, PlaceBeside(near, inFront)) > SnapKeep)) near = null;
             if (near == null)
             {
                 float best = pulled ? PulledClear : SnapNear;
                 foreach (var other in all)
                 {
-                    if (other == this || other.near == this || other.lead.Grab.Marker.Hiding) continue;
+                    if (other == this || other.near == this || other.Front.InKeyOnly != Front.InKeyOnly || other.lead.Grab.Marker.Hiding) continue;
                     for (int side = 0; side < 2; side++)
                     {
                         float far = Vector3.Distance(hand, PlaceBeside(other, side == 0));
@@ -162,13 +205,23 @@ namespace Enso.UnityApp
                 else if (near != null)
                 {
                     snap = 0;
+                    snapSpin = SpinAgainst(near);
+                    snapTo = LineUp(snapSpin, near.Front.Spin, 360f / near.Front.NoteCount);
                     lead.Grab.Holder.Feel(SnapRumble);
                 }
             }
         }
 
+        /// <summary>How far the lead, as you hold it, is turned from the other stack's own upright.</summary>
+        float SpinAgainst(OrbStack other)
+        {
+            Vector3 up = Quaternion.Inverse(other.shown) * (lead.Way * Turned(lead.Spin) * Vector3.up);
+            return Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg;
+        }
+
         void Place()
         {
+            Align();
             if (lead.Grab.Grabbed) home = null;
             else if (home is Vector3 to)
             {
@@ -176,24 +229,38 @@ namespace Enso.UnityApp
                 if (Vector3.Distance(to, lead.transform.position) < 0.001f) home = null;
             }
             lead.TurnToYou();
-            Quaternion way = lead.Way;
+            if (level != null)
+            {
+                float off = Mathf.DeltaAngle(level.Spin, 0), most = LevelSpeed * Time.unscaledDeltaTime;
+                Spin(Mathf.Clamp(off, -most, most));
+                if (Mathf.Abs(off) <= most) level = null;
+            }
+            float left = Mathf.Exp(-SettleSpeed * Time.unscaledDeltaTime);
+            shown = lead.Way;
             if (near != null)
             {
                 snap = Mathf.MoveTowards(snap, 1f, Time.unscaledDeltaTime / SnapSeconds);
                 lead.transform.position = Vector3.Lerp(lead.transform.position, PlaceBeside(near, inFront), snap);
-                way = Quaternion.Slerp(way, near.lead.transform.rotation, snap);
+                // The stick still rolls it, one note at a time.
+                float spin = SpinAgainst(near), note = 360f / near.Front.NoteCount;
+                if (Mathf.Abs(Mathf.DeltaAngle(spin, snapTo)) > note / 2 + Sticky)
+                {
+                    snapTo = LineUp(spin, near.Front.Spin, note);
+                    lead.Grab.Holder.Feel(NotchRumble);
+                }
+                snapSpin += Mathf.DeltaAngle(snapSpin, snapTo) * (1f - left);
+                shown = Quaternion.Slerp(shown, near.shown * Turned(snapSpin - lead.Spin), snap);
             }
-            lead.transform.rotation = way;
-            float left = Mathf.Exp(-SettleSpeed * Time.unscaledDeltaTime);
+            lead.transform.rotation = shown * Turned(lead.Spin);
             for (int i = 0, at = orbs.IndexOf(lead); i < orbs.Count; i++)
             {
                 var orb = orbs[i];
                 if (orb == lead) { orb.Settled = 1f; continue; }
-                Vector3 place = lead.transform.position + way * Vector3.forward * (Spacing * (i - at));
+                Vector3 place = lead.transform.position + shown * Vector3.forward * (Spacing * (i - at));
                 orb.Settled = 1f - (1f - orb.Settled) * left;
                 if (orb.Settled > 0.99f) orb.Settled = 1f;
                 // Slides into place when it joins or the gap closes, and from then on moves as one with the rest.
-                orb.transform.SetPositionAndRotation(Vector3.Lerp(orb.transform.position, place, orb.Settled), Quaternion.Slerp(orb.transform.rotation, way, orb.Settled));
+                orb.transform.SetPositionAndRotation(Vector3.Lerp(orb.transform.position, place, orb.Settled), Quaternion.Slerp(orb.transform.rotation, shown * Turned(orb.Spin), orb.Settled));
                 orb.Grab.HoldHere(); // a second hand on the same stack only pulls one off
             }
         }
@@ -206,7 +273,9 @@ namespace Enso.UnityApp
             var other = near;
             near = null;
             var joining = orbs.ToArray();
-            lead.transform.SetPositionAndRotation(PlaceBeside(other, inFront), other.lead.transform.rotation);
+            Spin(snapTo - lead.Spin);
+            level = null;
+            lead.transform.SetPositionAndRotation(PlaceBeside(other, inFront), other.shown * Turned(lead.Spin));
             int slot = inFront ? 0 : other.orbs.Count;
             foreach (var o in joining)
             {

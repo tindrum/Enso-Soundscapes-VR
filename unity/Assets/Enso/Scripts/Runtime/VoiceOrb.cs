@@ -14,6 +14,7 @@
 // switches between all twelve notes and the key. CoreGesture.cs tells these apart. The core
 // turns see-through while a drag is too slanted to be either, and for a moment after a missed click.
 // Its name and notes show above it while you point at it.
+// The notes are like colored gel in light: you can see other orbs through them.
 // Grip the core or the wall round the outside to move the orb. It faces you until the other hand's
 // thumbstick turns it, and turns back to you when that stick is pressed in. OrbStack.cs stacks them.
 using System.Collections.Generic;
@@ -34,7 +35,7 @@ namespace Enso.UnityApp
         AudioSource srcL, srcR;
         Transform plates, sign;
         Collider coreHit, plateHit;
-        Material mat;
+        Material[] mats; // the metal and the core, and the notes
         TextMesh nameLabel, stateLabel;
         readonly TextMesh[] letters = new TextMesh[12];
         float level, pulse, flash, fill, aim;
@@ -76,8 +77,8 @@ namespace Enso.UnityApp
             Color = Hues.TryGetValue(def.Hue, out var col) ? col : Color.white;
             Spread = 0.2f + (float.IsNaN(def.PanSpread) ? 0.3f : def.PanSpread) * 0.5f;
 
-            mat = InstrumentBody.Create(transform);
-            Ui3D.SetColor(mat, Color);
+            mats = InstrumentBody.Create(transform);
+            foreach (var mat in mats) Ui3D.SetColor(mat, Color);
 
             // What you point at: a ball for the core, a thin disc for the plates, and a thick one for the wall behind them.
             var ball = new GameObject("Core").AddComponent<SphereCollider>();
@@ -89,9 +90,10 @@ namespace Enso.UnityApp
             InstrumentBody.Disc(transform, "Wall", -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
 
             Grab = gameObject.AddComponent<Grabbable>();
-            Grab.Handle = hit => hit.collider != plateHit;
+            Grab.Handle = hit => hit.collider != plateHit || ((Vector2)plates.InverseTransformPoint(hit.point)).magnitude > InstrumentBody.PlateOuter;
             Grab.TurnsItself = true;
             Grab.Tilt = Tilt;
+            Grab.Roll = Roll;
             Grab.Dropped = () => Stack.LetGo(this);
             Stack = new OrbStack(this);
             sounding = synth.GetSounding(VoiceId);
@@ -224,13 +226,50 @@ namespace Enso.UnityApp
         public bool Tilted { get; private set; }
         /// <summary>The way it wants to face. In a stack, only the lead's counts.</summary>
         public Quaternion Way { get; private set; } = Quaternion.identity;
+        /// <summary>How far its notes are turned from upright round its own middle, in degrees clockwise as you look at its front.</summary>
+        public float Spin { get; set; }
+        /// <summary>Whether it shows only the notes in the key, and how many notes that makes.</summary>
+        public bool InKeyOnly => inKeyOnly;
+        public int NoteCount => notes.Length;
         bool turning, stickReady = true;
+
+        public void ShowKey(bool on)
+        {
+            if (inKeyOnly == on) return;
+            inKeyOnly = on;
+            flash = 1f;
+            PlayerPrefs.SetInt(InKeyPref, on ? 1 : 0);
+            LayOutNotes();
+        }
+
+        /// <summary>Level, and straight away from your body toward the orb. Seen from your body and not from your eyes, so looking up or down makes no difference.</summary>
+        Vector3 Ahead()
+        {
+            Vector3 ahead = transform.position - (EnsoRig.HeadPosition + Vector3.down * BodyBelowEyes);
+            ahead.y = 0;
+            if (ahead.magnitude < 0.1f) // straight above or below you
+            {
+                ahead = Stack.Lead.Way * Vector3.forward;
+                ahead.y = 0;
+            }
+            return ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.forward;
+        }
+
+        /// <summary>The thumbstick of the hand that grips the orb: right rolls it clockwise as you see it, on the axis that points straight away from you.</summary>
+        void Roll(float stick)
+        {
+            float turn = Mathf.Sign(stick) * TiltSpeed * Mathf.InverseLerp(StickDeadzone, 1f, Mathf.Abs(stick)) * Time.unscaledDeltaTime;
+            var orb = Stack.Lead;
+            if (orb.Tilted) orb.Way = Quaternion.Normalize(Quaternion.AngleAxis(-turn, Ahead()) * orb.Way);
+            else Stack.Roll(turn); // it still faces you
+        }
 
         /// <summary>Turn back to face you, and keep facing you.</summary>
         public void FaceYou()
         {
             turning |= Tilted;
             Tilted = false;
+            Stack.Level(this);
         }
 
         public void FaceLike(VoiceOrb other)
@@ -241,9 +280,10 @@ namespace Enso.UnityApp
         }
 
         /// <summary>Puts it back where it was in the last run.</summary>
-        public void Restore(Vector3 at, Quaternion way, bool tilted)
+        public void Restore(Vector3 at, Quaternion way, bool tilted, float spin)
         {
             transform.SetPositionAndRotation(at, way);
+            Spin = spin;
             Way = way;
             Tilted = tilted;
         }
@@ -266,11 +306,7 @@ namespace Enso.UnityApp
             if (push < StickCentered) stickReady = true;
             if (!stickReady || push < StickDeadzone) return;
 
-            // Seen from your body and not from your eyes, so looking up or down makes no difference.
-            Vector3 body = EnsoRig.HeadPosition + Vector3.down * BodyBelowEyes, ahead = transform.position - body;
-            ahead.y = 0;
-            if (ahead.magnitude < 0.1f) ahead = orb.Way * Vector3.forward; // straight above or below you
-            Vector3 arms = Vector3.Cross(Vector3.up, ahead).normalized;
+            Vector3 arms = Vector3.Cross(Vector3.up, Ahead());
             float turn = TiltSpeed * Mathf.InverseLerp(StickDeadzone, 1f, push) * Time.unscaledDeltaTime / push;
             orb.Way = Quaternion.Normalize(Quaternion.AngleAxis(-stick.x * turn, Vector3.up) * Quaternion.AngleAxis(stick.y * turn, arms) * orb.Way);
             orb.Tilted = true;
@@ -326,6 +362,20 @@ namespace Enso.UnityApp
             }
         }
 
+        // The core and the letters are always upright, however the orb is rolled. On an orb that lies flat there is no
+        // up, so there it means away from you, for how they are drawn and for the bumper.
+        const float FlatWithin = 10f, FlatUntil = 13f, NorthSpeed = 500f; // degrees, and degrees per second
+        bool flat;
+        float north, dragUp; // north: the way up, in degrees clockwise from the orb's own 12 o'clock
+
+        void FindNorth()
+        {
+            float lean = Vector3.Angle(transform.forward, Vector3.up); // 0 or 180 when it lies flat
+            flat = Mathf.Min(lean, 180f - lean) < (flat ? FlatUntil : FlatWithin);
+            Vector3 up = transform.InverseTransformDirection(flat ? Ahead() : Vector3.up);
+            north = Mathf.MoveTowardsAngle(north, Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg, NorthSpeed * Time.unscaledDeltaTime);
+        }
+
         /// <summary>Where a ray passes the orb, in meters right of and above its middle as you see it.</summary>
         bool Beside(Pointer p, out Vector2 at)
         {
@@ -341,6 +391,8 @@ namespace Enso.UnityApp
         public void Switch(Pointer p)
         {
             if (rolling != null || !Beside(p, out dragFrom)) return;
+            // Above your eyes, away from you is lower down.
+            dragUp = flat && transform.position.y > EnsoRig.HeadPosition.y ? -1f : 1f;
             rolling = p;
             over = false;
             gesture.Start();
@@ -355,7 +407,7 @@ namespace Enso.UnityApp
         {
             // Once the bumper is up, it's only waiting to see whether that was a bounce.
             if (rolling != p || over || !p.Bumper || !Beside(p, out Vector2 at)) return;
-            var way = gesture.Move(Time.unscaledTime - dragStart, at.x - dragFrom.x, at.y - dragFrom.y);
+            var way = gesture.Move(Time.unscaledTime - dragStart, at.x - dragFrom.x, (at.y - dragFrom.y) * dragUp);
             // What it does depends only on where you are now, so one that turns out to be slanted or the other way undoes itself.
             if (way == CoreGesture.Kind.Upright)
             {
@@ -373,15 +425,15 @@ namespace Enso.UnityApp
             }
         }
 
-        /// <summary>Right is higher. That turns the line counterclockwise in order of pitch, and clockwise in fifths.</summary>
+        /// <summary>Right turns the white line clockwise, left counterclockwise. In order of pitch, that makes right lower; in fifths, higher.</summary>
         void RollTo(Pointer p, float turns)
         {
             bool fifths = notesScale != null;
-            int want = Mathf.RoundToInt(turns * notes.Length), steps = want;
+            int higher = fifths ? 1 : -1, want = Mathf.RoundToInt(turns * notes.Length) * higher, steps = want;
             int low = Conductor.Roll(notes, rollFrom, fifths, ref steps);
-            if (steps != want) turns = steps / (float)notes.Length; // as far as it goes
+            if (steps != want) turns = steps * higher / (float)notes.Length; // as far as it goes
             roll = rollStart + turns;
-            split = splitFrom = splitTo = splitStart + (fifths ? turns : -turns);
+            split = splitFrom = splitTo = splitStart + turns;
             splitMove = 1f;
             if (steps == 0) low = rollFrom;
             if (low == conductor.LowestByHand(VoiceId)) return;
@@ -398,9 +450,7 @@ namespace Enso.UnityApp
                 switch (gesture.End())
                 {
                     case CoreGesture.Kind.Click:
-                        inKeyOnly = !inKeyOnly;
-                        flash = 1f;
-                        PlayerPrefs.SetInt(InKeyPref, inKeyOnly ? 1 : 0);
+                        Stack.ShowKey(!inKeyOnly);
                         break;
                     case CoreGesture.Kind.MissedClick:
                         missedUntil = Time.unscaledTime + MissedSeconds;
@@ -504,6 +554,7 @@ namespace Enso.UnityApp
         void LateUpdate()
         {
             OrbStack.PlaceAll();
+            FindNorth();
 
             // Keep the stereo pair either side of the orb as seen from where you are.
             Vector3 view = (transform.position - EnsoRig.HeadPosition).normalized;
@@ -543,25 +594,29 @@ namespace Enso.UnityApp
             shownRoll = Mathf.MoveTowards(shownRoll, Rolling ? 1f : 0f, Time.deltaTime / 0.4f);
             Label(view, muted);
 
-            Ui3D.SetColor(mat, muted ? new Color(0.42f, 0.43f, 0.46f) : Color);
-            mat.SetFloat("_Fill", fill);
-            mat.SetFloat("_Glow", muted ? 0 : Mathf.Clamp01(level * 0.8f + pulse * 0.3f));
-            mat.SetFloat("_White", flash);
-            mat.SetFloat("_Ghost", ghost);
-            mat.renderQueue = ghost > 0 ? AfterSky : -1; // so that there is something to see through it
-            mat.SetFloat("_Aim", pointedAt && coreHover || rolling != null ? 1f : 0f);
-            mat.SetFloat("_Roll", roll);
-            mat.SetFloat("_Rolling", shownRoll);
-            mat.SetFloat("_Dim", muted ? 1f : 0f);
-            mat.SetFloat("_Count", notes.Length);
-            mat.SetFloat("_OldCount", oldCount);
-            mat.SetFloat("_Wave", wave);
-            mat.SetFloat("_Hot", pointedAt && !coreHover ? hotRegion : -1);
-            mat.SetFloat("_Split", split);
-            mat.SetFloat("_SplitGlow", Mathf.Max(shownRoll, Mathf.Sin(splitMove * Mathf.PI))); // wider while it swings
-            mat.SetVectorArray("_Notes", glows);
-            mat.SetVectorArray("_Tints", tints);
-            mat.SetVectorArray("_OldTints", oldTints);
+            mats[0].renderQueue = ghost > 0 ? AfterSky : -1; // so that there is something to see through the core
+            foreach (var mat in mats)
+            {
+                Ui3D.SetColor(mat, muted ? new Color(0.42f, 0.43f, 0.46f) : Color);
+                mat.SetFloat("_Fill", fill);
+                mat.SetFloat("_Glow", muted ? 0 : Mathf.Clamp01(level * 0.8f + pulse * 0.3f));
+                mat.SetFloat("_White", flash);
+                mat.SetFloat("_Ghost", ghost);
+                mat.SetFloat("_Aim", pointedAt && coreHover || rolling != null ? 1f : 0f);
+                mat.SetFloat("_Roll", roll);
+                mat.SetFloat("_Rolling", shownRoll);
+                mat.SetFloat("_Dim", muted ? 1f : 0f);
+                mat.SetFloat("_Count", notes.Length);
+                mat.SetFloat("_OldCount", oldCount);
+                mat.SetFloat("_Wave", wave);
+                mat.SetFloat("_Hot", pointedAt && !coreHover ? hotRegion : -1);
+                mat.SetFloat("_Split", split);
+                mat.SetFloat("_SplitGlow", Mathf.Max(shownRoll, Mathf.Sin(splitMove * Mathf.PI))); // wider while it swings
+                mat.SetVectorArray("_Notes", glows);
+                mat.SetVectorArray("_Tints", tints);
+                mat.SetVectorArray("_OldTints", oldTints);
+                mat.SetVector("_North", new Vector4(Mathf.Sin(north * Mathf.Deg2Rad), Mathf.Cos(north * Mathf.Deg2Rad), 0, 0));
+            }
         }
 
         const int AfterSky = 2600;
@@ -602,7 +657,8 @@ namespace Enso.UnityApp
                 if (letters[i].text != letter) letters[i].text = letter;
                 float a = i * 2 * Mathf.PI / notes.Length;
                 letters[i].transform.localPosition = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0) * InstrumentBody.PlateRadius + Vector3.back * (InstrumentBody.PlateFront + 0.004f);
-                bool bright = !muted && (shown[i].grayscale > 0.45f || glows[i].x > 0.5f || glows[i].y > 0.4f);
+                letters[i].transform.localRotation = Quaternion.AngleAxis(-north, Vector3.forward);
+                bool bright = !muted && (glows[i].x > 0.5f || glows[i].y > 0.4f); // otherwise you see the dark through it
                 letters[i].color = Faded(bright ? new Color(0.03f, 0.03f, 0.05f) : Color.white, seen);
             }
         }
