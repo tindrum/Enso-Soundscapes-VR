@@ -56,8 +56,8 @@ How it tells them apart, with distances for an orb up to 2 m away:
 
 You can drag past the edge of the orb.
 
-**The trigger goes through sound orbs.** It plays every sound orb along the ray, so a stack plays together, each in its own octave. The pull
-also reaches the first tempo orb behind them, and shows or hides its belt. Dragging on doesn't, and nothing else behind a sound orb is pressed.
+**The trigger goes through sound orbs.** It plays every sound orb along the ray, so a stack plays together, each in its own octave.
+It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 
 **Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
 evenly spaced, with a small gap between them. Before you let go, you can still pull it out again.

@@ -53,7 +53,7 @@ namespace Enso.UnityApp
 
     /// <summary>
     /// A sound orb: the trigger plays it without being stopped by it. While the trigger is held, PlayAt comes every frame
-    /// for each one along the ray. first: it is the nearest. The pull that starts it also reaches a tempo orb behind them.
+    /// for each one along the ray. first: it is the nearest. Nothing else behind one is reached.
     /// </summary>
     public interface IPlayThrough : IPointerTarget { void PlayAt(Pointer p, RaycastHit hit, bool first); }
 
@@ -87,7 +87,6 @@ namespace Enso.UnityApp
         float bumperSeen = -1;
         static readonly RaycastHit[] along = new RaycastHit[32];
         static readonly System.Collections.Generic.List<IPlayThrough> passed = new System.Collections.Generic.List<IPlayThrough>();
-        TempoOrb behind; // the tempo orb that this pull of the trigger reached through sound orbs
         /// <summary>The hardest that the grip was squeezed in this squeeze, or the last one.</summary>
         public float GripPeak { get; private set; }
         static readonly Collider[] touching = new Collider[8];
@@ -136,24 +135,22 @@ namespace Enso.UnityApp
         }
 
         /// <summary>
-        /// Plays every sound orb along the ray, up to the first other thing in the way. Returns that thing if it is a tempo orb.
+        /// Plays every sound orb along the ray, up to the first other thing in the way.
         /// </summary>
-        TempoOrb PlayThrough(out RaycastHit hit)
+        void PlayThrough()
         {
             int n = Physics.RaycastNonAlloc(Origin, Direction, along, 25f, ~0, QueryTriggerInteraction.Collide);
             Array.Sort(along, 0, n, Nearest.First);
             passed.Clear();
             for (int i = 0; i < n; i++)
             {
-                hit = along[i];
+                RaycastHit hit = along[i];
                 var thing = hit.collider.GetComponentInParent<IPointerTarget>();
-                if (!(thing is IPlayThrough orb)) return thing as TempoOrb;
+                if (!(thing is IPlayThrough orb)) return;
                 if (passed.Contains(orb)) continue; // another part of the same one
                 orb.PlayAt(this, hit, passed.Count == 0);
                 passed.Add(orb);
             }
-            hit = default;
-            return null;
         }
 
         /// <summary>The touchable thing that the controller is inside, as a hit at no distance.</summary>
@@ -181,15 +178,12 @@ namespace Enso.UnityApp
                 if (Pressed)
                 {
                     Active.Drag(this);
-                    if (Active is IPlayThrough) PlayThrough(out _);
-                    behind?.Drag(this);
+                    if (Active is IPlayThrough) PlayThrough();
                 }
                 else
                 {
                     Active.Release(this);
                     Active = null;
-                    behind?.Release(this);
-                    behind = null;
                 }
             }
             bool wasGripping = gripping;
@@ -245,11 +239,7 @@ namespace Enso.UnityApp
                 {
                     Active = target;
                     target.Press(this, hit);
-                    if (target is IPlayThrough)
-                    {
-                        behind = PlayThrough(out RaycastHit far);
-                        behind?.Press(this, far);
-                    }
+                    if (target is IPlayThrough) PlayThrough();
                 }
             }
             wasPressed = Pressed;
