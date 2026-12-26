@@ -147,7 +147,7 @@ namespace Enso
 
         // The lowest note you can play goes from C1 (33 Hz) to C6, so the highest is B6 (1976 Hz). Notes
         // much lower are more felt than heard, and much higher ones are shrill with their overtones.
-        const int LowestStart = 24, HighestStart = 84;
+        public const int LowestStart = 24, HighestStart = 84;
 
         /// <summary>The lowest MIDI note you play on a voice; the octave above it goes round the halo.</summary>
         public int LowestByHand(string voiceId)
