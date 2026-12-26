@@ -26,16 +26,18 @@ the mouse and keyboard.
   - Pull the trigger on the halo to play one note in that
     instrument's sound. The halo is a clock face of one octave: all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
-    The notes are tinted from dark red to light purple: from the lowest to the highest with all 12, and always from
-    C to B in the key. A white line marks where the octave starts.
-  - Hold the trigger and drag round the halo to play every note you cross.
+    Every note has its own color, from red for C to light violet for B, darker in low octaves and whiter in high ones.
+    A white line marks where the octave starts.
+  - Hold the trigger and drag round the halo to play every note you cross. It plays the sound orbs behind that one too.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
-  - Hold the trigger on the core and drag sideways to roll the notes you play up or down, between C1 and B6. Drag up or down
-    for the volume, all the way down to mute. Let go without dragging to switch between all 12 notes and the key.
+  - The trigger only plays. Hold the bumper on the orb and drag sideways to roll the notes you play up or down, between C1 and B6. Drag up or down
+    for the volume, all the way down to mute. Click it to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
   - Point at an orb to see its name and notes.
-  - Grip an orb's core to move it. It faces you, until you tilt it with the other hand's thumbstick. Press that
+  - Grip an orb's core or its wall to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.
+  - Bring one close in front of or behind another and they snap together into a stack, like checkers. A stack moves
+    and plays as one. Jerk an orb away very fast to take it out.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
@@ -108,6 +110,18 @@ the mouse and keyboard.
 All its words are in `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. Open it in any text editor, change what
 you like, save, and build again. The notes at the top of the file explain the few marks for headings, bullets
 and bold. They are not shown in the app. The scrolling speed and letter size are at the top of `Monolith.cs`.
+
+## Editing the sound orbs
+
+All six are one model, `Models/sound-orb.blend`, made with **Blender 5.3**. In front view (numpad 1) its notes face you.
+
+1. Open the file from inside the project and change the shape.
+2. In the **Scripting** workspace, pick the text **Export to Enso** and press **Run Script** (the triangle). That replaces `Resources/EnsoInstrument/sound-orb.fbx`.
+3. Go back to Unity, which imports it by itself, and press Play.
+
+The text **Read me** in the same list says which material names to keep and which four sizes are also in the code.
+The colors, the metal and the plates between the notes are drawn by the app and not in Blender; they are in
+`Resources/Instrument.cginc`. What an orb does is in `VoiceOrb.cs`.
 
 ## Editing Moonbase Alpha
 
@@ -313,17 +327,17 @@ is selected. Headphones give the strongest effect.
 
 | Folder | What's there |
 |---|---|
-| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `EnsoData` (generated data). |
+| `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `Ui3D`, `EnsoAudio`. |
+| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
-| `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` turns the shape. |
+| `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
 | `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
-| `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples and the moon base. |
+| `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples, the moon base and the sound orb. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
 | `Resources/EnsoMoon`, `Shaders` | The ground's height map, and the shaders that light the ground and the base. |
 | `Tools` | Scripts that regenerate `EnsoData.cs` from the web version's JavaScript, and `moon_heights.py`, which makes the height map from `images/Apollo_15-Landing_Site.stl`. |

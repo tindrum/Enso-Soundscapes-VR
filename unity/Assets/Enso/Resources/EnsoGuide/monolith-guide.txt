@@ -36,7 +36,7 @@
 
 - **You can bend time.** Hold a planet back and its instrument waits.
 
-- **Notes live on a clock.** The halo of each sound orb is one octave, tinted from dark red to light purple. The white line marks where it starts, and rolling the orb's core moves it. The music's own notes glow as they play.
+- **Notes live on a clock.** The halo of each sound orb is one octave, with a color for every note, from red for C to light violet for B. Low octaves are darker and high ones lighter. The white line marks where the octave starts. The music's own notes glow as they play.
 
 - **The Moon is real.** The ground is the Apollo 15 landing site, and the yellow sun follows the minute hand.
 
@@ -44,9 +44,9 @@
 
 ## The controls
 
-- **Trigger:** plays notes on a sound orb's halo, one at a time or by dragging, and works buttons and sliders. On a planet, it shows or hides the belt.
+- **Trigger:** plays notes on a sound orb's halo, one at a time or by dragging, and on any sound orbs behind it. It also works buttons and sliders. On a planet, it shows or hides the belt.
 
-- **A sound orb's core:** hold the trigger on it. Drag sideways for the octave, up or down for the volume. Just pull and let go to switch between all notes and the key.
+- **Bumper on a sound orb:** drag sideways for the octave, up or down for the volume. Click to switch between all notes and the key. If the core turns see-through, your drag is too slanted: straighten it, or let go to cancel.
 
 - **Grip:** moves things. Hold a planet to stop it, or drag it along its ring.
 
@@ -60,7 +60,9 @@
 
 - **Thumbstick, while gripping:** pushes a panel or sound orb away or pulls it closer, or steers a planet around its ring.
 
-- **Tilt a sound orb:** grip it and push the other thumbstick. Press that stick in to make it face you again.
+- **Stack sound orbs:** bring one close in front of or behind another and let go. They move and play together. Pull very fast to take one out.
+
+- **Turn a sound orb:** grip it and push the other thumbstick. Press that stick in to make it face you again.
 
 ## Where it comes from
 

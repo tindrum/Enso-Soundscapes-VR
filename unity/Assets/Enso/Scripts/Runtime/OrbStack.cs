@@ -1,0 +1,207 @@
+// Enso Soundscapes (Unity port) — sound orbs that lie on one another like checkers, evenly spaced
+// along the line they face. Bring one close in front of or behind another and it snaps
+// into place; let go, and they are a stack. A stack moves, turns and tilts as one, whichever orb you grip.
+// A very quick pull takes only the orb you hold. An orb by itself is a stack of one.
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Enso.UnityApp
+{
+    public sealed class OrbStack
+    {
+        const float Spacing = InstrumentBody.Radius * 0.66f;  // the rims are 0.57 of the radius thick, so this leaves a small gap
+        const float SnapNear = 0.09f, SnapKeep = 0.13f;       // meters from its place in the stack: snaps in, and stays in
+        const float SnapSeconds = 0.1f, SettleSpeed = 14f;
+        const float PullApart = 2.2f;                         // m/s of the hand
+        const float PulledSeconds = 0.6f;                     // after that pull, it doesn't snap for this long
+        const float SnapRumble = 0.6f, PullRumble = 0.9f;
+
+        static readonly List<OrbStack> all = new List<OrbStack>();
+        static int placedFrame = -1;
+
+        readonly List<VoiceOrb> orbs = new List<VoiceOrb>();  // front, the side with the notes, to back
+        VoiceOrb lead;                                        // the one that the others follow
+        OrbStack near;                                        // the stack it is snapped to while you still hold it
+        bool inFront;                                         // on which side of it
+        float snap, pulledAt = -10f;
+
+        public OrbStack(VoiceOrb orb)
+        {
+            orbs.Add(orb);
+            lead = orb;
+            all.Add(this);
+        }
+
+        public VoiceOrb Front => orbs[0];
+        /// <summary>The orb that says which way they all face.</summary>
+        public VoiceOrb Lead => lead;
+
+        /// <summary>The names of the orbs in each stack of two or more, front to back.</summary>
+        public static List<string> Save()
+        {
+            var lines = new List<string>();
+            foreach (var s in all)
+                if (s.orbs.Count > 1) lines.Add(string.Join(",", s.orbs.ConvertAll(o => o.VoiceId)));
+            return lines;
+        }
+
+        /// <summary>Puts this orb at the back of the stack.</summary>
+        public void Add(VoiceOrb orb)
+        {
+            if (orb.Stack == this) return;
+            orb.Stack.Remove(orb);
+            orbs.Add(orb);
+            orb.Stack = this;
+        }
+
+        public static void Forget(VoiceOrb orb)
+        {
+            orb.Stack?.Remove(orb);
+            orb.Stack = null;
+        }
+
+        public static void TakeApart()
+        {
+            foreach (var s in all) s.near = null;
+            foreach (var s in all.ToArray())
+                while (s.orbs.Count > 1) s.Split(s.orbs[s.orbs.Count - 1]);
+        }
+
+        void Remove(VoiceOrb orb)
+        {
+            int at = orbs.IndexOf(orb);
+            orbs.RemoveAt(at);
+            for (int i = at; i < orbs.Count; i++) orbs[i].Settled = 0;
+            if (orbs.Count == 0) all.Remove(this);
+            else if (lead == orb) Follow(Front);
+        }
+
+        /// <summary>This one leads from now on, facing the same way.</summary>
+        void Follow(VoiceOrb orb)
+        {
+            if (orb == lead) return;
+            orb.FaceLike(lead);
+            lead = orb;
+        }
+
+        /// <summary>Takes it out. Those behind it close the gap.</summary>
+        void Split(VoiceOrb orb)
+        {
+            Remove(orb);
+            orb.FaceLike(lead);
+            orb.Stack = new OrbStack(orb) { pulledAt = Time.unscaledTime };
+        }
+
+        /// <summary>Puts every orb in its place. The first call in a frame does it, after all hands have moved.</summary>
+        public static void PlaceAll()
+        {
+            if (placedFrame == Time.frameCount) return;
+            placedFrame = Time.frameCount;
+            for (int i = all.Count - 1; i >= 0; i--)
+            {
+                var s = all[i];
+                for (int k = s.orbs.Count - 1; k >= 0 && s.orbs.Count > 1; k--)
+                {
+                    var orb = s.orbs[k];
+                    if (orb.Grab.HandSpeed < PullApart || !orb.Grab.Grabbed) continue;
+                    s.Split(orb);
+                    orb.Grab.Holder.Feel(PullRumble);
+                }
+            }
+            foreach (var s in all) s.PickLead();
+            foreach (var s in all) if (!s.lead.Grab.Grabbed) s.Place(); // first, so that what you hold snaps to where they are now
+            foreach (var s in all) if (s.lead.Grab.Grabbed) { s.Snap(); s.Place(); }
+        }
+
+        void PickLead()
+        {
+            if (lead.Grab.Grabbed) return;
+            foreach (var o in orbs) if (o.Grab.Grabbed) { Follow(o); return; }
+            Follow(Front);
+        }
+
+        /// <summary>Where the lead goes for its stack to lie in front of or behind another.</summary>
+        Vector3 PlaceBeside(OrbStack other, bool front)
+        {
+            int at = orbs.IndexOf(lead);
+            Vector3 back = other.lead.transform.forward;
+            return front ? other.Front.transform.position - back * Spacing * (orbs.Count - at)
+                : other.orbs[other.orbs.Count - 1].transform.position + back * Spacing * (at + 1);
+        }
+
+        /// <summary>While you hold it: finds a stack that is close enough to snap to, and moves there.</summary>
+        void Snap()
+        {
+            Vector3 hand = lead.transform.position;
+            if (near != null && (!all.Contains(near) || Vector3.Distance(hand, PlaceBeside(near, inFront)) > SnapKeep)) near = null;
+            if (near == null && Time.unscaledTime - pulledAt > PulledSeconds)
+            {
+                float best = SnapNear;
+                foreach (var other in all)
+                {
+                    if (other == this || other.near == this || other.lead.Grab.Marker.Hiding) continue;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        float far = Vector3.Distance(hand, PlaceBeside(other, side == 0));
+                        if (far >= best) continue;
+                        best = far;
+                        near = other;
+                        inFront = side == 0;
+                    }
+                }
+                if (near != null)
+                {
+                    snap = 0;
+                    lead.Grab.Holder.Feel(SnapRumble);
+                }
+            }
+        }
+
+        void Place()
+        {
+            lead.TurnToYou();
+            Quaternion way = lead.Way;
+            if (near != null)
+            {
+                snap = Mathf.MoveTowards(snap, 1f, Time.unscaledDeltaTime / SnapSeconds);
+                lead.transform.position = Vector3.Lerp(lead.transform.position, PlaceBeside(near, inFront), snap);
+                way = Quaternion.Slerp(way, near.lead.transform.rotation, snap);
+            }
+            lead.transform.rotation = way;
+            float left = Mathf.Exp(-SettleSpeed * Time.unscaledDeltaTime);
+            for (int i = 0, at = orbs.IndexOf(lead); i < orbs.Count; i++)
+            {
+                var orb = orbs[i];
+                if (orb == lead) { orb.Settled = 1f; continue; }
+                Vector3 to = lead.transform.position + way * Vector3.forward * (Spacing * (i - at));
+                orb.Settled = 1f - (1f - orb.Settled) * left;
+                if (orb.Settled > 0.99f) orb.Settled = 1f;
+                // Slides into place when it joins or the gap closes, and from then on moves as one with the rest.
+                orb.transform.SetPositionAndRotation(Vector3.Lerp(orb.transform.position, to, orb.Settled), Quaternion.Slerp(orb.transform.rotation, way, orb.Settled));
+                orb.Grab.HoldHere(); // a second hand on the same stack only pulls one off
+            }
+        }
+
+        /// <summary>You let go of one of its orbs. If they had snapped to another stack, now they belong to it.</summary>
+        public void LetGo(VoiceOrb orb)
+        {
+            if (orb != lead || near == null) return;
+            var other = near;
+            near = null;
+            var joining = orbs.ToArray();
+            lead.transform.SetPositionAndRotation(PlaceBeside(other, inFront), other.lead.transform.rotation);
+            int slot = inFront ? 0 : other.orbs.Count;
+            foreach (var o in joining)
+            {
+                o.FaceLike(other.lead);
+                o.Settled = 0;
+                o.Stack = other;
+                other.orbs.Insert(slot++, o);
+            }
+            orbs.Clear();
+            all.Remove(this);
+            // What the others had snapped to is gone.
+            foreach (var s in all) if (s.near == this) s.near = null;
+        }
+    }
+}

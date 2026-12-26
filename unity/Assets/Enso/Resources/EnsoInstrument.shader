@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — a sound orb: a round metal instrument with a ball of
 // light in the middle and a ring of anodized plates, one for each note. Solid, so
-// it hides what is behind it. InstrumentBody.cs makes the shape, and VoiceOrb.cs says what lights up.
+// it hides what is behind it, except that the core can turn see-through. InstrumentBody.cs loads the shape, and VoiceOrb.cs says what lights up.
 Shader "Enso/Instrument"
 {
     Properties
@@ -9,6 +9,7 @@ Shader "Enso/Instrument"
         _Fill ("How full the core is, 0 to 1", Float) = 0.4
         _Glow ("How brightly the light in it burns", Float) = 0
         _White ("Flash of the core", Float) = 0
+        _Ghost ("How see-through the core is", Float) = 0
         _Aim ("Core pointed at", Float) = 0
         _Roll ("How far the core has rolled, in turns", Float) = 0
         _Rolling ("How clearly the roll shows", Float) = 0
@@ -24,6 +25,7 @@ Shader "Enso/Instrument"
     {
         Tags { "Queue" = "Geometry" "RenderType" = "Opaque" }
         Cull Back ZWrite On
+        Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
         Pass
         {
             CGPROGRAM
@@ -34,7 +36,7 @@ Shader "Enso/Instrument"
             #include "UnityCG.cginc"
 
             float4 _Color;
-            float _Fill, _Glow, _White, _Aim, _Roll, _Rolling, _Dim, _Count, _OldCount, _Wave, _Hot, _Split, _SplitGlow;
+            float _Fill, _Glow, _White, _Ghost, _Aim, _Roll, _Rolling, _Dim, _Count, _OldCount, _Wave, _Hot, _Split, _SplitGlow;
             float4 _Tints[12], _OldTints[12]; // for each plate: its note's color
             float4 _Notes[12]; // for each plate: x = how strongly the music's note sounds, y = 1 when you play it, then fading
 
@@ -78,7 +80,7 @@ Shader "Enso/Instrument"
                 float3 wx = UnityObjectToWorldDir(float3(1, 0, 0));
                 float3 wy = UnityObjectToWorldDir(float3(0, 1, 0));
                 float3 wz = UnityObjectToWorldDir(float3(0, 0, 1));
-                return float4(saturate(Instrument(i.at, normalize(i.normal), i.eye, wx, wy, wz, i.part, _Time.y)), 1);
+                return float4(saturate(Instrument(i.at, normalize(i.normal), i.eye, wx, wy, wz, i.part, _Time.y)), i.part < 0.5 ? 1.0 - 0.85 * _Ghost : 1.0);
             }
             ENDCG
         }

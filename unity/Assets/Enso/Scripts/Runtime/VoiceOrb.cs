@@ -1,25 +1,28 @@
 // Enso Soundscapes (Unity port) — one instrument, as a round metal orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
 // channels), so moving the orb moves the instrument. Pull the trigger on the plates
-// around its core to play a note, or hold it and drag to play each one you cross. The
+// around its core to play a note, or hold it and drag to play each one you cross. The trigger
+// also plays any sound orbs behind it. The
 // plates are a clock face of one octave: all twelve notes
 // in order of pitch, rising counterclockwise with C at 12, or only the notes in the current
-// key in the order of the circle of fifths, with its tonic at 12. The notes are tinted from
-// dark red to light purple: from the lowest to the highest in order of pitch, and always from
-// C to B in fifths. A white line marks where the octave starts.
+// key in the order of the circle of fifths, with its tonic at 12. Every note has its own color, from
+// red for C to light violet for B, darker in the low octaves and lighter in the high ones.
+// A white line marks where the octave starts.
 // The notes that the music plays glow softly there for as long as they sound; yours flash.
-// The core is the only control. Hold the trigger on it and drag sideways to roll the octave up or
-// down, or drag up or down to fill it with light, which is the volume; empty is muted. A short pull
-// switches between all twelve notes and the key. Its name and notes show above it while you point at it.
-// Grip the core to move the orb. It faces you until the other hand's thumbstick tilts it,
-// and turns back to you when that stick is pressed in.
+// The bumper works the rest. Hold it anywhere on the orb and drag sideways to roll the octave up or
+// down, or drag up or down to fill the core with light, which is the volume; empty is muted. A click
+// switches between all twelve notes and the key. CoreGesture.cs tells these apart. The core
+// turns see-through while a drag is too slanted to be either, and for a moment after a missed click.
+// Its name and notes show above it while you point at it.
+// Grip the core or the wall round the outside to move the orb. It faces you until the other hand's
+// thumbstick turns it, and turns back to you when that stick is pressed in. OrbStack.cs stacks them.
 using System.Collections.Generic;
 using Enso.Audio;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public sealed class VoiceOrb : MonoBehaviour, IHoverPoint
+    public sealed class VoiceOrb : MonoBehaviour, IHoverPoint, IPlayThrough, ISwitchHold
     {
         public string VoiceId;
         public Color Color;
@@ -39,7 +42,7 @@ namespace Enso.UnityApp
         float[] sounding;                             // by pitch class: how strongly the music's notes sound
         readonly float[] played = new float[12];      // by pitch class: 1 when you play it, then fading
         readonly Vector4[] glows = new Vector4[12], tints = new Vector4[12], oldTints = new Vector4[12]; // by region, for the shader
-        readonly float[] heights = new float[12];     // by region: where its note is in the spectrum, 0 to 1
+        readonly float[] octaves = new float[12];     // by region: which octave its note is in, 0 for the lowest there is
         int low, high;                                // the MIDI notes at the two ends
         bool freshNotes;
         float split, splitFrom, splitTo, splitMove = 1f; // where the white line is, in turns, and its latest swing
@@ -76,22 +79,21 @@ namespace Enso.UnityApp
             mat = InstrumentBody.Create(transform);
             Ui3D.SetColor(mat, Color);
 
-            // What you point at: a ball for the core, and a flat square for the plates, whose corners do nothing.
+            // What you point at: a ball for the core, a thin disc for the plates, and a thick one for the wall behind them.
             var ball = new GameObject("Core").AddComponent<SphereCollider>();
             ball.transform.SetParent(transform, false);
             ball.radius = InstrumentBody.CoreRadius;
             coreHit = ball;
-            plates = new GameObject("Plates").transform;
-            plates.SetParent(transform, false);
-            plates.localPosition = new Vector3(0, 0, -InstrumentBody.PlateFront);
-            var box = plates.gameObject.AddComponent<BoxCollider>();
-            box.size = new Vector3(InstrumentBody.Radius * 2, InstrumentBody.Radius * 2, 0.01f);
-            plateHit = box;
+            plateHit = InstrumentBody.Disc(transform, "Plates", -InstrumentBody.PlateFront - 0.005f, -InstrumentBody.PlateFront + 0.005f);
+            plates = plateHit.transform;
+            InstrumentBody.Disc(transform, "Wall", -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
 
             Grab = gameObject.AddComponent<Grabbable>();
             Grab.Handle = hit => hit.collider != plateHit;
             Grab.TurnsItself = true;
             Grab.Tilt = Tilt;
+            Grab.Dropped = () => Stack.LetGo(this);
+            Stack = new OrbStack(this);
             sounding = synth.GetSounding(VoiceId);
             conductor.Prob.Voice(VoiceId).HandShift = PlayerPrefs.GetInt(ShiftPref, 6 * PlayerPrefs.GetInt(OldShiftPref, 0));
             inKeyOnly = PlayerPrefs.GetInt(InKeyPref, 0) != 0;
@@ -128,7 +130,7 @@ namespace Enso.UnityApp
                     tints.CopyTo(oldTints, 0);
                     wave = 0;
                 }
-                if (Rolling) drag = CoreDrag.Over; // it was measured in the old plates
+                if (Rolling) over = true; // it was measured in the old plates
                 notesScale = scale;
                 notes = Theory.ClockNotes(scale);
                 strokes.Clear(); // the regions have moved
@@ -146,28 +148,38 @@ namespace Enso.UnityApp
         }
 
         /// <summary>
-        /// Colors each region by its note. In order of pitch, the colors run from the lowest note to the highest,
-        /// and glide round with them when the octave moves. In fifths, every note keeps its own color.
+        /// Colors each region by its note, whichever way they are laid out. Rolling the octave only makes
+        /// them darker or lighter.
         /// </summary>
         void TintNotes()
         {
             int lowest = conductor.LowestByHand(VoiceId);
             low = int.MaxValue;
             high = 0;
-            foreach (int n in notes)
-            {
-                int midi = Theory.AtOrAbove(lowest, n);
-                low = Mathf.Min(low, midi);
-                high = Mathf.Max(high, midi);
-            }
             for (int i = 0; i < notes.Length; i++)
             {
-                float height = notesScale != null ? notes[i] / 11f : Mathf.InverseLerp(low, high, Theory.AtOrAbove(lowest, notes[i]));
-                heights[i] = freshNotes ? height : Mathf.MoveTowards(heights[i], height, Time.deltaTime / SwingSeconds);
-                Color c = PitchColor(heights[i]);
-                tints[i] = QualitySettings.activeColorSpace == ColorSpace.Linear ? c.linear : c;
+                int midi = Theory.AtOrAbove(lowest, notes[i]);
+                low = Mathf.Min(low, midi);
+                high = Mathf.Max(high, midi);
+                float octave = midi / 12 - LowestOctave;
+                octaves[i] = freshNotes ? octave : Mathf.MoveTowards(octaves[i], octave, Time.deltaTime / ShadeSeconds);
+                shown[i] = NoteColor(notes[i], octaves[i]);
+                tints[i] = QualitySettings.activeColorSpace == ColorSpace.Linear ? shown[i].linear : shown[i];
             }
             freshNotes = false;
+        }
+        readonly Color[] shown = new Color[12]; // by region
+        const int LowestOctave = 2;             // MIDI 24 to 35, C1 to B1
+        const float MiddleOctave = 2.5f, ShadeSeconds = 0.3f, MostDark = 0.42f, MostLight = 0.5f;
+
+        /// <summary>A note's own color, darker below the middle octaves and whiter above them.</summary>
+        static Color NoteColor(int note, float octave)
+        {
+            Color c = PitchColor(note / 11f);
+            float up = Mathf.Clamp((octave - MiddleOctave) / MiddleOctave, -1f, 1f);
+            c = up < 0 ? c * (1f + up * MostDark) : Color.Lerp(c, Color.white, up * MostLight);
+            c.a = 1f;
+            return c;
         }
 
         /// <summary>
@@ -183,7 +195,11 @@ namespace Enso.UnityApp
         }
         const float PurpleHue = 0.79f, Darkest = 0.2f, Lightest = 0.72f;
 
-        void OnDestroy() { if (conductor != null) conductor.Prob.NotePlayed -= OnNote; }
+        void OnDestroy()
+        {
+            if (conductor != null) conductor.Prob.NotePlayed -= OnNote;
+            OrbStack.Forget(this);
+        }
 
         bool IsMuted { get { var v = conductor.Prob.Voice(VoiceId); return v != null && (v.UserMuted || v.Muted); } }
 
@@ -197,10 +213,17 @@ namespace Enso.UnityApp
 
         const float TiltSpeed = 110f, ReturnSpeed = 240f; // degrees per second, with the stick all the way over
         const float StickDeadzone = 0.15f, StickCentered = 0.25f;
-        const float SteepestTilt = 75f, FarthestTilt = 80f; // from level, and from facing you, so it never turns its back
+        const float SteepestFacing = 75f;    // from level, when it turns to face you
+        const float BodyBelowEyes = 0.45f;   // the bottom of the ribs, in meters
 
-        /// <summary>It stays at the angle you tilted it to, instead of facing you.</summary>
-        public bool Tilted { get; set; }
+        /// <summary>The orbs that it moves with. Never null while the app runs, even if it is by itself.</summary>
+        public OrbStack Stack { get; set; }
+        /// <summary>How far it has slid into its place in the stack, 0 to 1.</summary>
+        public float Settled { get; set; } = 1f;
+        /// <summary>It stays at the angle you turned it to, instead of facing you.</summary>
+        public bool Tilted { get; private set; }
+        /// <summary>The way it wants to face. In a stack, only the lead's counts.</summary>
+        public Quaternion Way { get; private set; } = Quaternion.identity;
         bool turning, stickReady = true;
 
         /// <summary>Turn back to face you, and keep facing you.</summary>
@@ -210,62 +233,83 @@ namespace Enso.UnityApp
             Tilted = false;
         }
 
+        public void FaceLike(VoiceOrb other)
+        {
+            Tilted = other.Tilted;
+            turning = other.turning;
+            Way = other.Way;
+        }
+
+        /// <summary>Puts it back where it was in the last run.</summary>
+        public void Restore(Vector3 at, Quaternion way, bool tilted)
+        {
+            transform.SetPositionAndRotation(at, way);
+            Way = way;
+            Tilted = tilted;
+        }
+
         /// <summary>
-        /// The other hand's thumbstick while you grip the orb: its face turns the way you push, as you see it,
-        /// faster the farther you push. Pressing the stick in turns it back to you.
+        /// The other hand's thumbstick while you grip the orb turns it like a gimbal, without end. Up and down turn it on an axis
+        /// that runs the way your arms do when you hold them straight out: up tips its top away from you, down toward you.
+        /// Left and right turn it on an upright axis. Pressing the stick in turns it back to face you.
         /// </summary>
         void Tilt(Vector2 stick, bool click)
         {
+            var orb = Stack.Lead; // the whole stack turns with it
             float push = stick.magnitude;
             if (click)
             {
-                FaceYou();
+                orb.FaceYou();
                 stickReady = false; // a press often pushes the stick a little too, so wait until it is let go
                 return;
             }
             if (push < StickCentered) stickReady = true;
             if (!stickReady || push < StickDeadzone) return;
 
-            Vector3 toYou = (EnsoRig.HeadPosition - transform.position).normalized;
-            Vector3 right = Vector3.Cross(Vector3.up, -toYou).normalized, up = Vector3.Cross(-toYou, right);
-            Vector3 way = (right * stick.x + up * stick.y) / push;
-            float speed = TiltSpeed * Mathf.InverseLerp(StickDeadzone, 1f, push);
-            Vector3 face = Quaternion.AngleAxis(speed * Time.unscaledDeltaTime, Vector3.Cross(toYou, way)) * -transform.forward;
-            if (Vector3.Angle(face, toYou) > FarthestTilt) face = Vector3.RotateTowards(toYou, face, FarthestTilt * Mathf.Deg2Rad, 0);
-            transform.rotation = Facing(face);
-            Tilted = true;
-            turning = false;
+            // Seen from your body and not from your eyes, so looking up or down makes no difference.
+            Vector3 body = EnsoRig.HeadPosition + Vector3.down * BodyBelowEyes, ahead = transform.position - body;
+            ahead.y = 0;
+            if (ahead.magnitude < 0.1f) ahead = orb.Way * Vector3.forward; // straight above or below you
+            Vector3 arms = Vector3.Cross(Vector3.up, ahead).normalized;
+            float turn = TiltSpeed * Mathf.InverseLerp(StickDeadzone, 1f, push) * Time.unscaledDeltaTime / push;
+            orb.Way = Quaternion.Normalize(Quaternion.AngleAxis(-stick.x * turn, Vector3.up) * Quaternion.AngleAxis(stick.y * turn, arms) * orb.Way);
+            orb.Tilted = true;
+            orb.turning = false;
         }
 
         /// <summary>The rotation whose face looks this way, with 12 o'clock always at the top.</summary>
         static Quaternion Facing(Vector3 face)
         {
             float level = new Vector2(face.x, face.z).magnitude;
-            float steep = Mathf.Clamp(Mathf.Atan2(face.y, level) * Mathf.Rad2Deg, -SteepestTilt, SteepestTilt);
+            float steep = Mathf.Clamp(Mathf.Atan2(face.y, level) * Mathf.Rad2Deg, -SteepestFacing, SteepestFacing);
             float around = Mathf.Atan2(-face.x, -face.z) * Mathf.Rad2Deg;
             return Quaternion.Euler(steep, around, 0);
         }
 
-        void TurnToYou()
+        /// <summary>Unless you turned it another way, it faces you.</summary>
+        public void TurnToYou()
         {
             if (Tilted) return;
             Quaternion to = Facing(EnsoRig.HeadPosition - transform.position);
-            transform.rotation = turning ? Quaternion.RotateTowards(transform.rotation, to, ReturnSpeed * Time.unscaledDeltaTime) : to;
-            if (Quaternion.Angle(transform.rotation, to) < 0.5f) turning = false;
+            Way = turning ? Quaternion.RotateTowards(Way, to, ReturnSpeed * Time.unscaledDeltaTime) : to;
+            if (Quaternion.Angle(Way, to) < 0.5f) turning = false;
         }
 
         // ---------------- the core ----------------
 
         // How far to drag, in meters at an orb up to 2 m away. Farther off, the same turn of the wrist does the same.
-        const float FullTurn = 0.45f, FullVolume = 0.3f, Slack = 0.02f, SameReach = 2f;
+        const float FullTurn = 0.45f, FullVolume = 0.3f, SameReach = 2f;
         const float MuteBelow = 0.03f, RollStrength = 0.3f, RollRumble = 0.35f, EndRumble = 0.6f;
-        enum CoreDrag { Undecided, Octave, Volume, Over }
-        Pointer rolling; // the ray whose trigger holds the core
-        CoreDrag drag;
+        const float MissedSeconds = 0.25f, GhostIn = 0.06f, GhostOut = 0.2f;
+        readonly CoreGesture gesture = new CoreGesture();
+        Pointer rolling;      // the ray whose bumper holds the orb
+        bool over;            // the notes changed under your hand, so the rest of this drag does nothing
         Vector2 dragFrom;
+        float dragStart, missedUntil, ghost;
         int rollFrom, rollNote = -1;
         float splitStart, fillStart, roll, rollStart;
-        bool Rolling => rolling != null && drag == CoreDrag.Octave;
+        bool Dragging(CoreGesture.Kind way) => rolling != null && !over && gesture.Now == way;
+        bool Rolling => Dragging(CoreGesture.Kind.Sideways);
 
         /// <summary>
         /// How full of light the core is, 0 to 1, which is the volume. Loudness grows with its square, so that the quiet
@@ -294,32 +338,45 @@ namespace Enso.UnityApp
             return true;
         }
 
-        void DragCore(Pointer p)
+        public void Switch(Pointer p)
         {
-            if (drag == CoreDrag.Over || !Beside(p, out Vector2 at)) return;
-            Vector2 moved = at - dragFrom;
-            if (drag == CoreDrag.Undecided)
-            {
-                if (moved.magnitude < Slack) return;
-                drag = Mathf.Abs(moved.x) > Mathf.Abs(moved.y) ? CoreDrag.Octave : CoreDrag.Volume;
-                dragFrom = at;
-                rollFrom = conductor.LowestByHand(VoiceId);
-                splitStart = split;
-                rollStart = roll;
-                fillStart = Fill;
-                return;
-            }
-            if (drag == CoreDrag.Volume)
+            if (rolling != null || !Beside(p, out dragFrom)) return;
+            rolling = p;
+            over = false;
+            gesture.Start();
+            dragStart = Time.unscaledTime;
+            rollFrom = conductor.LowestByHand(VoiceId);
+            splitStart = splitTo;
+            rollStart = roll;
+            fillStart = Fill;
+        }
+
+        public void SwitchDrag(Pointer p)
+        {
+            // Once the bumper is up, it's only waiting to see whether that was a bounce.
+            if (rolling != p || over || !p.Bumper || !Beside(p, out Vector2 at)) return;
+            var way = gesture.Move(Time.unscaledTime - dragStart, at.x - dragFrom.x, at.y - dragFrom.y);
+            // What it does depends only on where you are now, so one that turns out to be slanted or the other way undoes itself.
+            if (way == CoreGesture.Kind.Upright)
             {
                 float was = Fill;
-                Fill = Mathf.Clamp01(fillStart + moved.y / FullVolume);
+                Fill = Mathf.Clamp01(fillStart + gesture.Up / FullVolume);
                 if (Fill != was && (Fill == 0 || Fill == 1f)) p.Rumble = EndRumble;
-                return;
             }
+            else if (Fill != fillStart) Fill = fillStart;
+            if (way == CoreGesture.Kind.Sideways) RollTo(p, gesture.Right / FullTurn);
+            else if (conductor.LowestByHand(VoiceId) != rollFrom)
+            {
+                conductor.SetLowestByHand(VoiceId, rollFrom);
+                rollNote = -1;
+                roll = rollStart;
+            }
+        }
 
-            // Right is higher. That turns the line counterclockwise in order of pitch, and clockwise in fifths.
+        /// <summary>Right is higher. That turns the line counterclockwise in order of pitch, and clockwise in fifths.</summary>
+        void RollTo(Pointer p, float turns)
+        {
             bool fifths = notesScale != null;
-            float turns = moved.x / FullTurn;
             int want = Mathf.RoundToInt(turns * notes.Length), steps = want;
             int low = Conductor.Roll(notes, rollFrom, fifths, ref steps);
             if (steps != want) turns = steps / (float)notes.Length; // as far as it goes
@@ -333,17 +390,24 @@ namespace Enso.UnityApp
             p.Rumble = RollRumble;
         }
 
-        void ReleaseCore()
+        public void SwitchRelease(Pointer p)
         {
-            if (drag == CoreDrag.Undecided)
-            {
-                inKeyOnly = !inKeyOnly;
-                flash = 1f;
-                PlayerPrefs.SetInt(InKeyPref, inKeyOnly ? 1 : 0);
-            }
-            else if (drag != CoreDrag.Volume) PlayerPrefs.SetInt(ShiftPref, conductor.Prob.Voice(VoiceId).HandShift);
-            PlayerPrefs.Save();
+            if (rolling != p) return;
             rolling = null;
+            if (!over)
+                switch (gesture.End())
+                {
+                    case CoreGesture.Kind.Click:
+                        inKeyOnly = !inKeyOnly;
+                        flash = 1f;
+                        PlayerPrefs.SetInt(InKeyPref, inKeyOnly ? 1 : 0);
+                        break;
+                    case CoreGesture.Kind.MissedClick:
+                        missedUntil = Time.unscaledTime + MissedSeconds;
+                        break;
+                }
+            PlayerPrefs.SetInt(ShiftPref, conductor.Prob.Voice(VoiceId).HandShift);
+            PlayerPrefs.Save();
         }
 
         // ---------------- the plates ----------------
@@ -362,23 +426,13 @@ namespace Enso.UnityApp
         {
             coreHover = hit.collider == coreHit;
             hotRegion = RegionAt(hit);
-            if (coreHover || hotRegion >= 0) hotFrame = Time.frameCount;
+            hotFrame = Time.frameCount;
         }
 
-        public void Press(Pointer p, RaycastHit hit)
-        {
-            if (hit.collider == coreHit)
-            {
-                if (rolling != null || !Beside(p, out dragFrom)) return;
-                rolling = p;
-                drag = CoreDrag.Undecided;
-                return;
-            }
-            int region = RegionAt(hit);
-            if (region < 0) return;
-            strokes[p] = new Stroke { At = plates.InverseTransformPoint(hit.point), Region = region };
-            PlayNow(notes[region]);
-        }
+        // The trigger only plays notes, and PlayAt does that.
+        public void Press(Pointer p, RaycastHit hit) { }
+        public void Drag(Pointer p) { }
+        public void Release(Pointer p) => strokes.Remove(p);
 
         // Dragging plays each region you cross, even those passed between two frames. A fast sweep is
         // spread out a little so that it can be heard as separate notes. If you get too far ahead of the
@@ -388,7 +442,7 @@ namespace Enso.UnityApp
         const float PastSeam = 0.1f;   // of a region: how far past a seam counts, so a shaky hand doesn't trill
         const int PathSteps = 24;
 
-        struct Stroke { public Vector2 At; public int Region; } // Region: the last one played, or -1
+        struct Stroke { public Vector2 At; public int Region, Frame; } // Region: the last one played
         readonly Dictionary<Pointer, Stroke> strokes = new Dictionary<Pointer, Stroke>();
         readonly List<int> waiting = new List<int>();
         float nextNote;
@@ -400,36 +454,43 @@ namespace Enso.UnityApp
             nextNote = Time.unscaledTime + NoteGap;
         }
 
-        public void Drag(Pointer p)
+        public void PlayAt(Pointer p, RaycastHit hit, bool first)
         {
-            if (rolling == p) { DragCore(p); return; }
-            if (!Physics.Raycast(p.Origin, p.Direction, out RaycastHit hit, 25f, ~0, QueryTriggerInteraction.Collide) || RegionAt(hit) < 0)
+            int region = RegionAt(hit);
+            if (first)
             {
-                strokes.Remove(p); // over the core or past the rim: silent until you are back on the plates
+                hotFrame = Time.frameCount;
+                hotRegion = -1; // the notes flash instead
+                coreHover = false;
+            }
+            if (region < 0)
+            {
+                strokes.Remove(p); // on the core or the wall: silent until you are back on the plates
                 return;
             }
-            hotFrame = Time.frameCount;
-            hotRegion = -1; // the notes flash instead
             Vector2 to = plates.InverseTransformPoint(hit.point);
-            bool going = strokes.TryGetValue(p, out Stroke s);
-            if (!going) s = new Stroke { At = to, Region = -1 };
-            for (int i = 1; i <= PathSteps; i++)
+            if (!strokes.TryGetValue(p, out Stroke s) || s.Frame < Time.frameCount - 1)
+            {
+                s = new Stroke { Region = region };
+                if (Time.unscaledTime >= nextNote && waiting.Count == 0) PlayNow(notes[region]); else PlayNext(notes[region]);
+            }
+            else for (int i = 1; i <= PathSteps; i++)
             {
                 Vector2 at = Vector2.Lerp(s.At, to, i / (float)PathSteps);
                 int next = Theory.ClockRegion(at.x, at.y, notes.Length, s.Region, PastSeam);
                 if (next == s.Region) continue;
                 s.Region = next;
-                if (waiting.Count >= MostWaiting) waiting.RemoveAt(waiting.Count - 1);
-                waiting.Add(notes[next]);
+                PlayNext(notes[next]);
             }
             s.At = to;
+            s.Frame = Time.frameCount;
             strokes[p] = s;
         }
 
-        public void Release(Pointer p)
+        void PlayNext(int note)
         {
-            strokes.Remove(p);
-            if (rolling == p) ReleaseCore();
+            if (waiting.Count >= MostWaiting) waiting.RemoveAt(waiting.Count - 1);
+            waiting.Add(note);
         }
 
         public void StartAudio(double dspTime)
@@ -442,7 +503,7 @@ namespace Enso.UnityApp
 
         void LateUpdate()
         {
-            TurnToYou();
+            OrbStack.PlaceAll();
 
             // Keep the stereo pair either side of the orb as seen from where you are.
             Vector3 view = (transform.position - EnsoRig.HeadPosition).normalized;
@@ -477,6 +538,8 @@ namespace Enso.UnityApp
             bool muted = IsMuted, pointedAt = hotFrame == Time.frameCount;
             bool busy = pointedAt || rolling != null || Grab.Grabbed;
             aim = Mathf.MoveTowards(aim, busy ? 1f : 0f, Time.deltaTime / (busy ? 0.15f : 0.8f));
+            bool unclear = Dragging(CoreGesture.Kind.Unclear) || Time.unscaledTime < missedUntil;
+            ghost = Mathf.MoveTowards(ghost, unclear ? 1f : 0f, Time.unscaledDeltaTime / (unclear ? GhostIn : GhostOut));
             shownRoll = Mathf.MoveTowards(shownRoll, Rolling ? 1f : 0f, Time.deltaTime / 0.4f);
             Label(view, muted);
 
@@ -484,6 +547,8 @@ namespace Enso.UnityApp
             mat.SetFloat("_Fill", fill);
             mat.SetFloat("_Glow", muted ? 0 : Mathf.Clamp01(level * 0.8f + pulse * 0.3f));
             mat.SetFloat("_White", flash);
+            mat.SetFloat("_Ghost", ghost);
+            mat.renderQueue = ghost > 0 ? AfterSky : -1; // so that there is something to see through it
             mat.SetFloat("_Aim", pointedAt && coreHover || rolling != null ? 1f : 0f);
             mat.SetFloat("_Roll", roll);
             mat.SetFloat("_Rolling", shownRoll);
@@ -499,6 +564,7 @@ namespace Enso.UnityApp
             mat.SetVectorArray("_OldTints", oldTints);
         }
 
+        const int AfterSky = 2600;
         const float WaveSeconds = 0.7f;
         float shownRoll;
         int shownLow = -1, shownHigh = -1;
@@ -524,20 +590,20 @@ namespace Enso.UnityApp
                 stateLabel.color = Faded(Ui3D.MutedText, aim);
             }
 
-            // A letter shows while its note sounds, and all of them do while you point here. Not at a slant, where they'd show through the core.
-            bool facing = Vector3.Dot(view, transform.forward) > 0.6f && !Grab.Marker.Hiding && wave >= 1f;
+            // A letter shows while its note sounds, and all of them do while you point here. Not at a slant, where they'd show through the core, or behind another orb in a stack.
+            bool facing = Stack.Front == this && Vector3.Dot(view, transform.forward) > 0.6f && !Grab.Marker.Hiding && wave >= 1f;
             for (int i = 0; i < 12; i++)
             {
-                float shown = facing && i < notes.Length ? Mathf.Max(aim * 0.9f, glows[i].x, glows[i].y) : 0;
-                bool on = shown > 0.02f;
+                float seen = facing && i < notes.Length ? Mathf.Max(aim * 0.9f, glows[i].x, glows[i].y) : 0;
+                bool on = seen > 0.02f;
                 if (letters[i].gameObject.activeSelf != on) letters[i].gameObject.SetActive(on);
                 if (!on) continue;
                 string letter = EnsoData.NoteNames[notes[i]];
                 if (letters[i].text != letter) letters[i].text = letter;
                 float a = i * 2 * Mathf.PI / notes.Length;
                 letters[i].transform.localPosition = new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0) * InstrumentBody.PlateRadius + Vector3.back * (InstrumentBody.PlateFront + 0.004f);
-                bool bright = !muted && (heights[i] > 0.4f || glows[i].x > 0.5f || glows[i].y > 0.4f);
-                letters[i].color = Faded(bright ? new Color(0.03f, 0.03f, 0.05f) : Color.white, shown);
+                bool bright = !muted && (shown[i].grayscale > 0.45f || glows[i].x > 0.5f || glows[i].y > 0.4f);
+                letters[i].color = Faded(bright ? new Color(0.03f, 0.03f, 0.05f) : Color.white, seen);
             }
         }
 

@@ -63,7 +63,7 @@ namespace Enso.UnityApp
 
             panel = ControlPanel.Create(world, Conductor);
             panel.Grab.OnMoved = SaveLayout;
-            panel.ResetLayout = () => { foreach (var o in orbs) o.FaceYou(); PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.FitHeight(); };
+            panel.ResetLayout = () => { OrbStack.TakeApart(); foreach (var o in orbs) o.FaceYou(); PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.FitHeight(); };
 
             panel.GoHome = () => { PlacePanel(); SaveLayout(); };
             PanelHatch.Create(world, panel);
@@ -134,13 +134,14 @@ namespace Enso.UnityApp
         }
 
         [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; }
-        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); }
+        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); }
 
         void SaveLayout()
         {
             var data = new LayoutData();
             foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.transform.rotation, tilted = o.Tilted });
             data.items.Add(new Placement { id = "panel", pos = panel.transform.position, rot = panel.transform.rotation });
+            data.stacks = OrbStack.Save();
             PlayerPrefs.SetString(LayoutKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
@@ -154,9 +155,19 @@ namespace Enso.UnityApp
             if (data?.items == null) return;
             foreach (var p in data.items)
             {
-                Transform t = p.id == "panel" ? panel.transform : orbs.Find(o => o.VoiceId == p.id)?.transform;
-                if (t != null) t.SetPositionAndRotation(p.pos, p.rot);
-                if (t != null && t.TryGetComponent(out VoiceOrb orb)) orb.Tilted = p.tilted;
+                if (p.id == "panel") panel.transform.SetPositionAndRotation(p.pos, p.rot);
+                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted);
+            }
+            if (data.stacks == null) return;
+            foreach (string line in data.stacks)
+            {
+                OrbStack stack = null;
+                foreach (string id in line.Split(','))
+                {
+                    var orb = orbs.Find(o => o.VoiceId == id);
+                    if (orb == null) continue;
+                    if (stack == null) stack = orb.Stack; else stack.Add(orb);
+                }
             }
         }
 

@@ -192,7 +192,7 @@ namespace Enso.UnityApp
                 p.Tracked = false;
                 p.Stick = Vector2.zero;
                 p.StickClick = false;
-                if (p.Active != null || p.Held != null) { p.Pressed = false; p.Grip = 0; p.Update(); }
+                if (p.Active != null || p.Held != null || p.Switching != null) { p.Pressed = false; p.Grip = 0; p.Bumper = false; p.Update(); }
                 p.Grip = 0;
                 p.Bumper = false;
                 return;
@@ -214,7 +214,7 @@ namespace Enso.UnityApp
             p.StickClick = dev.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool click) && click;
             p.Update();
             // Each pulse outlasts a frame, so together they feel continuous, and stop soon after you let go.
-            float rumble = p.Rumble > 0 ? p.Rumble : p.Held == null && p.Active == null ? p.Touch : 0;
+            float rumble = p.Rumble > 0 ? p.Rumble : p.Held == null && p.Active == null && p.Switching == null ? p.Touch : 0;
             rumble = Mathf.Max(rumble, p.Event);
             p.FeltEvent();
             if (rumble > 0) dev.SendHapticImpulse(0, rumble, 0.05f);

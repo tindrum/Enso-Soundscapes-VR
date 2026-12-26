@@ -1,6 +1,8 @@
 // Enso Soundscapes (Unity port) — the shape of a sound orb: a round metal
-// instrument, turned as if on a lathe, with a glass ball in the middle. All six share one mesh.
-// EnsoInstrument.shader draws it.
+// instrument with a thick wall and a glass ball in the middle. It is a Blender model,
+// unity/Models/sound-orb.blend, exported to Resources/EnsoInstrument/sound-orb.fbx. All six share it.
+// EnsoInstrument.shader draws it, and picks the look of each part by its material's name in Blender.
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,19 +10,24 @@ namespace Enso.UnityApp
 {
     public static class InstrumentBody
     {
+        // These follow the model. Instrument.cginc also has the core and the plates.
         /// <summary>The size of the whole instrument and of its core, in meters.</summary>
-        public const float Radius = 0.2f, CoreRadius = Radius * Core;
+        public const float Radius = 0.2f, CoreRadius = Radius * 0.47f;
         /// <summary>The middle of the ring of plates, and how far it stands in front of the instrument's middle, in meters.</summary>
         public const float PlateRadius = Radius * 0.72f, PlateFront = Radius * 0.07f;
+        /// <summary>How far the wall reaches behind the instrument's middle, in meters.</summary>
+        public const float WallBack = Radius * 0.42f;
 
-        // Parts of the radius. Instrument.cginc has the same numbers.
-        const float Core = 0.47f, PlateIn = 0.55f, PlateOut = 0.89f;
-        const int Sides = 96;
+        /// <summary>Material names in Blender, in the order of the part numbers in Instrument.cginc.</summary>
+        static readonly string[] Parts = { "Core", "Metal", "Plates", "Wall", "Back" };
+        // The FBX arrives facing backwards, like the moon base.
+        static readonly Matrix4x4 FromBlender = Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0));
+        const int DiscSides = 32;
         static Mesh shape;
 
         public static Material Create(Transform parent)
         {
-            if (shape == null) shape = Build();
+            if (shape == null) shape = Load();
             var go = new GameObject("Body");
             go.transform.SetParent(parent, false);
             go.transform.localScale = Vector3.one * Radius;
@@ -32,68 +39,85 @@ namespace Enso.UnityApp
             return mat;
         }
 
-        static Mesh Build()
+        /// <summary>The model as one mesh, with its radius as the unit and each part's number in UV.x.</summary>
+        static Mesh Load()
         {
             var verts = new List<Vector3>();
             var normals = new List<Vector3>();
             var parts = new List<Vector2>();
             var tris = new List<int>();
-
-            // Turns an outline of points (distance from the axis, depth) round the axis. The front is at negative depth.
-            void Turn(int part, params Vector2[] line)
+            var model = Resources.Load<GameObject>("EnsoInstrument/sound-orb");
+            if (model == null) Debug.LogError("[Enso] sound-orb.fbx is missing from Resources/EnsoInstrument, so the sound orbs can't be seen.");
+            else foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
             {
-                int first = verts.Count, n = line.Length;
-                for (int k = 0; k < n; k++)
+                var mesh = filter.sharedMesh;
+                if (mesh == null) continue;
+                if (!mesh.isReadable)
                 {
-                    Vector2 along = (line[Mathf.Min(k + 1, n - 1)] - line[Mathf.Max(k - 1, 0)]).normalized;
-                    for (int i = 0; i <= Sides; i++)
+                    Debug.LogError("[Enso] Turn on Read/Write in the import settings of sound-orb.fbx.");
+                    break;
+                }
+                Matrix4x4 place = Matrix4x4.Scale(Vector3.one / Radius) * FromBlender * filter.transform.localToWorldMatrix;
+                Matrix4x4 turn = place.inverse.transpose;
+                bool mirrored = place.determinant < 0;
+                Vector3[] at = mesh.vertices, way = mesh.normals;
+                var materials = filter.TryGetComponent(out MeshRenderer look) ? look.sharedMaterials : new Material[0];
+                for (int sub = 0; sub < mesh.subMeshCount; sub++)
+                {
+                    string name = sub < materials.Length && materials[sub] != null ? materials[sub].name : "";
+                    int part = Array.FindIndex(Parts, p => name.StartsWith(p, StringComparison.Ordinal));
+                    if (part < 0)
                     {
-                        float a = i * 2 * Mathf.PI / Sides, x = Mathf.Sin(a), y = Mathf.Cos(a);
-                        verts.Add(new Vector3(x * line[k].x, y * line[k].x, line[k].y));
-                        normals.Add(new Vector3(x * along.y, y * along.y, -along.x));
+                        Debug.LogWarning("[Enso] \"" + filter.name + "\" in the sound orb model has the material \"" + name + "\", which the app doesn't know, so it looks like plain metal.");
+                        part = 1;
+                    }
+                    int first = verts.Count;
+                    for (int i = 0; i < at.Length; i++)
+                    {
+                        verts.Add(place.MultiplyPoint3x4(at[i]));
+                        normals.Add(turn.MultiplyVector(way[i]).normalized);
                         parts.Add(new Vector2(part, 0));
                     }
-                }
-                for (int k = 0; k + 1 < n; k++)
-                    for (int i = 0; i < Sides; i++)
+                    int[] corners = mesh.GetTriangles(sub);
+                    for (int i = 0; i < corners.Length; i += 3)
                     {
-                        int v = first + k * (Sides + 1) + i, w = v + Sides + 1;
-                        tris.AddRange(new[] { v, w, w + 1, v, w + 1, v + 1 });
+                        tris.Add(first + corners[i]);
+                        tris.Add(first + corners[mirrored ? i + 2 : i + 1]);
+                        tris.Add(first + corners[mirrored ? i + 1 : i + 2]);
                     }
-            }
-
-            // A rounded ridge from one point to the next, bulging toward the front.
-            Vector2[] Ridge(float r0, float z0, float r1, float z1, float height)
-            {
-                var line = new Vector2[9];
-                for (int k = 0; k < 9; k++)
-                {
-                    float t = k / 8f, a = Mathf.PI * t;
-                    line[k] = new Vector2(Mathf.Lerp(r0, r1, 0.5f - 0.5f * Mathf.Cos(a)), Mathf.Lerp(z0, z1, t) - Mathf.Sin(a) * height);
                 }
-                return line;
             }
 
-            var ball = new Vector2[17];
-            for (int k = 0; k < 17; k++)
+            var whole = new Mesh { name = "Instrument", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            whole.SetVertices(verts);
+            whole.SetNormals(normals);
+            whole.SetUVs(0, parts);
+            whole.SetTriangles(tris, 0);
+            whole.RecalculateBounds();
+            return whole;
+        }
+
+        /// <summary>Something to point at, as wide as the instrument, from one depth to another. Its front is at negative depth.</summary>
+        public static Collider Disc(Transform parent, string name, float front, float back)
+        {
+            var verts = new Vector3[DiscSides * 2];
+            var tris = new List<int>();
+            for (int i = 0; i < DiscSides; i++)
             {
-                float a = k * Mathf.PI / 32;
-                ball[k] = new Vector2(Mathf.Sin(a), -Mathf.Cos(a)) * Core;
+                float a = i * 2 * Mathf.PI / DiscSides;
+                verts[i] = new Vector3(Mathf.Sin(a) * Radius, Mathf.Cos(a) * Radius, front);
+                verts[i + DiscSides] = new Vector3(verts[i].x, verts[i].y, back);
+                int j = (i + 1) % DiscSides;
+                tris.AddRange(new[] { i, i + DiscSides, j + DiscSides, i, j + DiscSides, j });
+                if (i > 0 && i < DiscSides - 1) tris.AddRange(new[] { 0, i, i + 1, DiscSides, DiscSides + i + 1, DiscSides + i });
             }
-            Turn(0, ball);
-            Turn(1, Ridge(Core - 0.01f, 0f, PlateIn, -0.03f, 0.09f));
-            Turn(2, new Vector2(PlateIn, -0.03f), new Vector2((PlateIn + PlateOut) / 2, -0.05f), new Vector2(PlateOut, -0.09f));
-            Turn(1, Ridge(PlateOut, -0.09f, 0.975f, -0.06f, 0.06f));
-            Turn(3, new Vector2(0.975f, -0.06f), new Vector2(0.995f, -0.045f), new Vector2(1f, 0f), new Vector2(0.995f, 0.045f), new Vector2(0.97f, 0.07f));
-            Turn(4, new Vector2(0.97f, 0.07f), new Vector2(0.8f, 0.12f), new Vector2(0.5f, 0.17f), new Vector2(0.2f, 0.19f), new Vector2(0f, 0.195f));
-
-            var mesh = new Mesh { name = "Instrument" };
-            mesh.SetVertices(verts);
-            mesh.SetNormals(normals);
-            mesh.SetUVs(0, parts);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateBounds();
-            return mesh;
+            var mesh = new Mesh { name = name, vertices = verts, triangles = tris.ToArray() };
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var hit = go.AddComponent<MeshCollider>();
+            hit.convex = true;
+            hit.sharedMesh = mesh;
+            return hit;
         }
     }
 }
