@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
 // tracks, auto-cycling, your own key and mode, how the thumbstick moves you, whether
-// you see the moon or your real room, and how high the planets orbit. Grip it to move it.
+// you see the moon or your real room, how high the planets orbit, and how strict drags on a sound orb are. Grip it to move it.
 // Press the bumper on it to put it away in Hatch 12 (see PanelHatch.cs).
 using System;
 using UnityEngine;
@@ -17,7 +17,7 @@ namespace Enso.UnityApp
         /// <summary>Puts it in its usual place, facing you.</summary>
         public Action GoHome;
 
-        public const float W = 0.84f, H = 0.93f;
+        public const float W = 0.84f, H = 1.0f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -110,6 +110,14 @@ namespace Enso.UnityApp
                 () => Mathf.InverseLerp(OrbitArray.LowestHeight, OrbitArray.HighestHeight, OrbitArray.Height),
                 at => OrbitArray.SetHeight(Mathf.Lerp(OrbitArray.LowestHeight, OrbitArray.HighestHeight, at)));
             heightText = Ui3D.Text(t, "", 0.024f, Ui3D.TextColor, new Vector3(0.31f, y, -0.004f));
+
+            // Whether one drag on a sound orb may change both its settings
+            y -= 0.07f;
+            Ui3D.Text(t, "Orb drags", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(-0.03f, y, 0),
+                () => "Simple", () => VoiceOrb.SlantedDrags = false, () => !VoiceOrb.SlantedDrags, 0.024f);
+            Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
+                () => "Advanced", () => VoiceOrb.SlantedDrags = true, () => VoiceOrb.SlantedDrags, 0.024f);
 
             // For working out what a headset's controllers report.
             gripText = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.09f, -0.004f));

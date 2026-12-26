@@ -9,6 +9,8 @@
 #define PLATE_OUT 0.89
 #define GEL_COVER 0.36 // how much an unlit note hides, 0 to 1
 #define GEL_LIGHT 0.16 // and how much of its own color it adds on top
+#define HORIZON_TRAVEL 1.08 // how far the horizon moves from the middle, in radii of the core: just out of sight at the ends
+#define MOST_BANK 1.0471976 // 60 degrees; VoiceOrb.cs has it too
 #define BAND_AT 0.16
 #define BAND_HALF 0.05
 
@@ -46,29 +48,42 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
 
     if (part < 0.5)
     {
-        // A glass ball, filled with light up to the volume. The light stands on a flat plane through the
-        // ball's middle, seen through the glass, so it shifts as you move.
+        // An artificial horizon, as a flat screen shows it: the airplane stays still and the world moves behind it.
+        // Louder dips the nose, so more ground shows. A deeper octave banks left, which turns the horizon clockwise.
         // It is always upright, however the instrument is rolled.
         float2 north = _North.xy;
-        float2 face = float2(dot(p.xy, float2(north.y, -north.x)), dot(p.xy, north));
-        float3 dir = float3(dot(-view.xy, float2(north.y, -north.x)), dot(-view.xy, north), -view.z);
-        float reach = min(-p.z / max(dir.z, 0.25), 2.0 * CORE);
-        float2 q = (face + dir.xy * reach) / CORE;
-        float top = _Fill * 2.0 - 1.0 + 0.022 * sin(q.x * 4.0 + time * 1.7) * smoothstep(0.0, 0.06, _Fill);
-        float under = top - q.y;
-        float soft = 0.02 + fine.y / CORE;
-        float full = smoothstep(-soft, soft, under) * step(0.001, _Fill);
-        float3 light = _Color.rgb * (0.50 + 0.55 * _Glow) * (1.0 - 0.35 * saturate(under * 0.6));
-        light += (0.10 + 0.25 * _Glow) * exp(-abs(under) * 9.0);
-        float3 c = lerp(_Color.rgb * 0.045 + 0.012, light, full);
-        // Etched lines from pole to pole, which show only while you roll it.
-        float line1 = (atan2(face.x, -p.z) / TAU + _Roll) * 10.0;
-        float off = abs(line1 - floor(line1 + 0.5));
-        c += (1.0 - smoothstep(0.02, 0.05, off)) * _Rolling * 0.55 * sqrt(saturate(1.0 - face.y * face.y / (CORE * CORE)));
+        float2 q = float2(dot(p.xy, float2(north.y, -north.x)), dot(p.xy, north)) / CORE;
+        float soft = max(length(fine.xy) / CORE, 0.004);
+        float cb = cos(_Bank), sb = sin(_Bank);
+        float2 w = float2(cb * q.x + sb * q.y, cb * q.y - sb * q.x); // turned with the world
+        float above = w.y - (_Fill * 2.0 - 1.0) * HORIZON_TRAVEL;
+        float3 sky = lerp(float3(0.16, 0.45, 0.90), float3(0.03, 0.17, 0.60), saturate(above * 0.8));
+        float3 ground = lerp(float3(0.36, 0.17, 0.055), float3(0.17, 0.075, 0.025), saturate(-above * 0.8));
+        float3 c = lerp(ground, sky, smoothstep(-soft, soft, above));
+        // Lines for the pitch, and the horizon itself.
+        float rung = floor(abs(above) / 0.36 + 0.5);
+        float offRung = abs(abs(above) - rung * 0.36);
+        float bars = step(0.5, rung) * (1.0 - smoothstep(0.012, 0.012 + soft, offRung)) * (1.0 - smoothstep(0.20, 0.20 + soft, abs(w.x)));
+        c = lerp(c, float3(1.0, 1.0, 1.0), 0.55 * bars);
+        c = lerp(c, float3(1.0, 1.0, 1.0), 1.0 - smoothstep(0.018, 0.018 + soft, abs(above)));
+        // The meridian: upright at the middle octave. It shows the bank even when the horizon is out of sight.
+        c = lerp(c, float3(0.0, 0.0, 0.0), 1.0 - smoothstep(0.024, 0.024 + soft, abs(w.x)));
+        // A mark on the edge for each octave that the meridian can point at, from C1 to C6.
+        float round1 = length(q), bearing = atan2(q.x, q.y);
+        float octaveMark = MOST_BANK * 0.4, half1 = MOST_BANK * 0.2;
+        float offMark = abs(frac((bearing + half1) / octaveMark + 0.5) - 0.5) * octaveMark * round1;
+        float marks = (1.0 - smoothstep(0.018, 0.018 + soft, offMark)) * smoothstep(0.80 - soft, 0.80, round1) * step(abs(bearing), MOST_BANK + 0.05);
+        c = lerp(c, float3(1.0, 1.0, 1.0), 0.85 * marks);
+        // The airplane: two wings and a dot, in yellow with a black edge.
+        float2 wing = float2(max(abs(abs(q.x) - 0.48) - 0.20, 0.0), q.y);
+        float plane = min(length(wing) - 0.030, round1 - 0.055);
+        c = lerp(c, float3(0.0, 0.0, 0.0), 1.0 - smoothstep(0.022, 0.022 + soft, plane));
+        c = lerp(c, float3(1.0, 0.62, 0.02), 1.0 - smoothstep(0.0, soft, plane));
+        // Gray when muted, a little brighter while the instrument sounds, and behind glass.
+        c = lerp(c, dot(c, float3(0.3, 0.59, 0.11)) * float3(0.8, 0.8, 0.85), 0.75 * _Dim);
+        c *= 0.75 + 0.45 * _Glow + 0.25 * _Aim;
         float3 m = reflect(-view, n);
-        float rim = pow(1.0 - saturate(dot(n, view)), 4.0);
-        c += Mirrored(wx * m.x + wy * m.y + wz * m.z, 0.02) * (0.10 + 0.75 * rim);
-        c += 0.06 * _Aim;
+        c += Mirrored(wx * m.x + wy * m.y + wz * m.z, 0.02) * (0.03 + 0.5 * pow(1.0 - saturate(dot(n, view)), 4.0));
         return lerp(c, float3(1.0, 1.0, 1.0), saturate(_White * 0.85));
     }
 
@@ -153,6 +168,9 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
     float3 m2 = reflect(-view, n);
     float3 metal = steel * (0.16 + 1.25 * Mirrored(wx * m2.x + wy * m2.y + wz * m2.z, rough));
     metal += steel * 0.45 * Fan(around, view, lamp1, 60.0) * (0.35 + 0.65 * back);
+    // The ring round the core is enamel in the instrument's color.
+    float ring1 = (1.0 - back) * (1.0 - step(PLATE_IN + 0.02, r));
+    metal = lerp(metal, _Color.rgb * (0.25 + 0.5 * _Glow + 0.8 * Mirrored(wx * m2.x + wy * m2.y + wz * m2.z, rough)), 0.8 * ring1);
     // Light from the core and the plates spills onto the metal between them.
     metal += _Color.rgb * _Glow * 0.30 * (1.0 - smoothstep(CORE, PLATE_IN + 0.05, r)) * (1.0 - back);
     return metal;

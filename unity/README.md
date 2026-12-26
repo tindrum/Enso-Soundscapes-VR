@@ -22,7 +22,7 @@ the mouse and keyboard.
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.
-  - They are round metal instruments: a glass ball of light, the core, in a ring of see-through colored notes, the halo.
+  - They are round metal instruments: a flat gauge, the core, in a ring of see-through colored notes, the halo.
   - Pull the trigger on the halo to play one note in that
     instrument's sound. The halo is a clock face of one octave: all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
@@ -30,8 +30,9 @@ the mouse and keyboard.
     A white line marks where the octave starts.
   - Hold the trigger and drag round the halo to play every note you cross. It plays the sound orbs behind that one too.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
-  - The trigger only plays. Hold the bumper on the orb and drag sideways to roll the notes you play up or down, between C1 and B6. Drag up or down
-    for the volume, all the way down to mute. Click it to switch between all 12 notes and the key.
+  - The trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
+    for the volume, all the way down to mute. The core shows both like an airplane's artificial horizon: more ground is louder, more sky
+    is quieter, and it banks left for deeper and right for higher. **Orb drags: Advanced** on the control panel lets one slanted drag change both. Click it to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
   - Point at an orb to see its name and notes.
   - Grip an orb's core or its wall to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
