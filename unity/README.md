@@ -134,6 +134,24 @@ the mouse and keyboard.
   Monolith component in the Inspector and choose *Leave As If The Beams Were Coming*.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
 
+## The Stargate light show
+
+Stay inside the monolith for a minute, and the world fades away into a light show of three and a half minutes, after the end
+of *2001: A Space Odyssey*. The code is `StargateShow.cs`, with all the times and speeds at the top. The rest are files that you
+can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
+
+| File | What it is |
+| --- | --- |
+| `Nebulae/`, `Wonders/` | NASA pictures. Every picture in these folders is in the show: add, replace or delete as you like. Square ones on black work best |
+| `palette.png` | The colors. Five rows of eight: bars, blocks, outlines, wisps, flags. Paint over them |
+| `wisps.png`, `white-threads.png` | The shapes in the wisps and in the white light. Both repeat, so the edges must match |
+| `Walls`, `Flags`, `Stars`, `Nebula`, `White`, `Dark` | Materials with distances, sizes, glow and brightness. Changes you make while the app plays in the Editor show at once, and are kept |
+| `stargate-music.ogg` | The music. `Tools/stargate_music.py` made it. Your own file with the same name works too |
+| `SOURCES.txt` | Where every picture and sound comes from, and who to credit |
+
+To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
+slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
+
 ## Editing the guide on the monolith
 
 All its words are in `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. Open it in any text editor, change what
