@@ -7,7 +7,7 @@
 // decides about that. Afterward the extra ones let go of the sun and fade out toward Planet X.
 //
 // The ends move here, on flat paper that SpherePress puts onto the two balls (see SphereShapes.cs).
-// The path and crackle of the beams are in Energy.cginc.
+// The path and crackle of the beams are in Energy.cginc. Where a planet comes near, they spread into a net: see BeamNet.cs.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -232,20 +232,20 @@ namespace Enso.UnityApp
             return m;
         }
 
-        /// <summary>Thinner ribbons, for BeamClasp. Each corner holds how far along it is (0 to 1), its side (-1 or 1), its filament, and how many there are.</summary>
-        public static Mesh FilamentMesh(int filaments, int steps)
+        /// <summary>Thinner ribbons, for BeamNet. Each corner holds how far along it is (0 to 1), its side (-1 or 1), its thread, and how many there are.</summary>
+        public static Mesh ThreadMesh(int threads, int steps)
         {
             var corners = new List<Vector4>();
             var plasma = new List<Vector4>();
             var tris = new List<int>();
             var random = new System.Random(9);
-            for (int f = 0; f < filaments; f++)
+            for (int f = 0; f < threads; f++)
             {
                 float[] a = Jagged(steps, random), b = Jagged(steps, random), c = Jagged(steps, random), d = Jagged(steps, random);
                 for (int s = 0; s <= steps; s++)
                 {
-                    corners.Add(new Vector4(s / (float)steps, -1, f, filaments));
-                    corners.Add(new Vector4(s / (float)steps, 1, f, filaments));
+                    corners.Add(new Vector4(s / (float)steps, -1, f, threads));
+                    corners.Add(new Vector4(s / (float)steps, 1, f, threads));
                     var stray = new Vector4(a[s], b[s], c[s], d[s]);
                     plasma.Add(stray); plasma.Add(stray);
                     if (s == steps) break;
@@ -253,7 +253,7 @@ namespace Enso.UnityApp
                     tris.AddRange(new[] { v, v + 1, v + 3, v, v + 3, v + 2 });
                 }
             }
-            var m = Finish("Beam Filaments", corners, tris);
+            var m = Finish("Beam Threads", corners, tris);
             m.SetUVs(1, plasma);
             return m;
         }
