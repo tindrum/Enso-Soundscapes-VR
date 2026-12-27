@@ -13,8 +13,8 @@ namespace Enso.UnityApp
         // These follow the model. Instrument.cginc also has the core and the plates.
         /// <summary>The size of the whole instrument and of its core, in meters.</summary>
         public const float Radius = 0.2f, CoreRadius = Radius * 0.27f;
-        /// <summary>The middle of the ring of notes, how far it stands in front of the instrument's middle, and its outer edge, in meters.</summary>
-        public const float PlateRadius = Radius * 0.62f, PlateFront = Radius * 0.07f, PlateOuter = Radius * 0.89f;
+        /// <summary>The middle of the ring of notes, and how far it stands in front of the instrument's middle, in meters.</summary>
+        public const float PlateRadius = Radius * 0.62f, PlateFront = Radius * 0.07f;
         /// <summary>How far the wall reaches behind the instrument's middle, in meters.</summary>
         public const float WallBack = Radius * 0.42f;
 

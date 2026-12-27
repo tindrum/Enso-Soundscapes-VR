@@ -35,7 +35,7 @@ the mouse and keyboard.
     is quieter, and it banks left for deeper and right for higher. **Orb drags: Advanced** on the control panel lets one slanted drag change both. Click it to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
   - Point at an orb to see its name and notes.
-  - Grip an orb's core or its wall to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
+  - Grip an orb anywhere, its notes too, to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.
   - Bring one close in front of or behind another that shows the same kind of notes and they snap together into a stack, like checkers. A stack moves
     and plays as one. Yank an orb to take it out, however long you have held it.

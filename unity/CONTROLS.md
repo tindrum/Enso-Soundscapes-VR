@@ -21,8 +21,8 @@ controls. Each has one job:
 | Green dome on Hatch 12 | Show or hide the control panel | – | Show or hide the control panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | – | Drag sideways for the octave, up or down for the volume; click to switch notes |
-| Sound orb: core, or the rim and wall round the outside | – | Move the orb, and any stacked with it | The same |
+| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
+| Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 

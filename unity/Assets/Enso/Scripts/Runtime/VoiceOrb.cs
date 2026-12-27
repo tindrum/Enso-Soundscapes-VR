@@ -16,7 +16,7 @@
 // turns see-through while a drag is too slanted to be either, and for a moment after a missed click.
 // Its name and notes show above it while you point at it.
 // The notes are like colored gel in light: you can see other orbs through them.
-// Grip the core or the wall round the outside to move the orb. It faces you until the other hand's
+// Grip it anywhere, the notes too, to move the orb. It faces you until the other hand's
 // thumbstick turns it, and turns back to you when that stick is pressed in. OrbStack.cs stacks them.
 using System.Collections.Generic;
 using Enso.Audio;
@@ -88,7 +88,6 @@ namespace Enso.UnityApp
             InstrumentBody.Disc(transform, "Wall", InstrumentBody.Radius, -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
 
             Grab = gameObject.AddComponent<Grabbable>();
-            Grab.Handle = hit => hit.collider != plateHit || ((Vector2)plates.InverseTransformPoint(hit.point)).magnitude > InstrumentBody.PlateOuter;
             Grab.TurnsItself = true;
             Grab.Tilt = Tilt;
             Grab.Roll = Roll;

@@ -325,7 +325,6 @@ namespace Enso.UnityApp
     {
         public Action OnMoved;
         public BuriedMarker Marker;           // set if it can be brought back from under the ground
-        public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
         public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
         public Action<float> Roll;            // set if this hand's thumbstick rolls it: how far the stick is pushed right, -1..1
         public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
@@ -349,7 +348,7 @@ namespace Enso.UnityApp
         /// <summary>Something else has moved it, so hold it where it is now.</summary>
         public void HoldHere() { if (holder != null) offset = transform.position - holder.Origin - holder.Direction * dist; }
 
-        public bool CanGrip(RaycastHit hit) => holder == null && (Handle == null || Handle(hit));
+        public bool CanGrip(RaycastHit hit) => holder == null;
 
         public void Grip(Pointer p, RaycastHit hit)
         {
