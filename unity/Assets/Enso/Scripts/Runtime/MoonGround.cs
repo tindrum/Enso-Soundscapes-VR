@@ -8,11 +8,15 @@
 // one stands where the minute hand points on a clock lying on the floor, with 12
 // straight ahead of where you start; the other two keep their places beside it.
 // MoonSuns.cs shows them in the sky.
+//
+// This sits on the Moon object in the Enso scene. Whatever is put inside that object
+// decorates the moon, and hides along with it. The land itself shows in the Editor too.
 using System;
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
+    [ExecuteAlways, DisallowMultipleComponent]
     [DefaultExecutionOrder(100)] // after the tempo orbs have moved, so their shadows keep up
     public sealed class MoonGround : MonoBehaviour
     {
@@ -34,12 +38,10 @@ namespace Enso.UnityApp
         const float ModelWidth = 255.5f, ModelHeight = 24f;
         const float Cell = Width / (Size - 1);
 
-        // ---- fine dust and pebble-sized craters, invented because the model has nothing smaller than a step ----
-        const int DustSize = 1024;                          // pixels: 3 mm each in the first layer, 7 mm in the second
-        const int Craters = 170;                            // in each repeat
-        const float SmallestCrease = 9f;                    // craters below this radius in pixels stay plain; creases wouldn't show
+        // ---- pebble-sized craters, invented because the model has nothing smaller than a step. Their shapes are in
+        // the normal map moon-craters-normal.png, laid twice at different sizes and angles so that repeats don't show ----
         const float DustMeters = 3.1f, DustMeters2 = 7.3f;  // size of one repeat of each layer
-        const float DustSteepness = 0.35f;                  // 0 = perfectly smooth ground
+        const float DustSteepness = 0.35f;                  // 1 = as steep as the normal map says, 0 = perfectly smooth ground
         const float FilledRadius = 3.6f, CratersFrom = 5.2f; // craters are filled level around the base, and full depth from here on
 
         // ---- the pictures that color the ground, in Resources/EnsoMoon ----
@@ -57,22 +59,40 @@ namespace Enso.UnityApp
         static readonly Color CyanColor = new Color(0.1f, 1f, 1f);
         const float SunPower = 0.6f, MagentaPower = 0.025f, CyanPower = 0.025f;
 
+        /// <summary>How brightly the lights fall on decorations, compared with the ground, whose own dark color is already counted in.</summary>
+        const float DecorationPower = 2f;
+
         static float[] heights; // meters, 0 where you start
 
         static MoonBase moonBase;
         static MoonGround ground;
+        static Light sunLight, magentaLight, cyanLight; // for decorations only
 
-        Material material;
+        // ---- only while editing the scene ----
+        static GameObject preview;
+        static readonly System.Collections.Generic.List<UnityEngine.Object> made = new System.Collections.Generic.List<UnityEngine.Object>();
 
-        /// <summary>False hides the ground and the base, for seeing the real floor instead.</summary>
+        /// <summary>False hides the ground, the base and the decorations, for seeing the real floor instead.</summary>
         public static bool Shown
         {
             get => ground != null && ground.gameObject.activeSelf;
             set { if (ground != null) ground.gameObject.SetActive(value); }
         }
 
+        /// <summary>Call once when the app starts. Uses the scene's Moon object, or makes one if the scene has none.</summary>
         public static void Create()
         {
+            RemovePreview();
+            ground = FindAnyObjectByType<MoonGround>();
+            if (ground == null) ground = new GameObject("Moon").AddComponent<MoonGround>();
+            // Decorations are only to look at. A collider on one would stop the controllers' beams.
+            foreach (var hit in ground.GetComponentsInChildren<Collider>(true)) hit.enabled = false;
+            Build(ground.transform);
+        }
+
+        static void Build(Transform home)
+        {
+            moonBase = null;
             var data = Resources.Load<TextAsset>("EnsoMoon/apollo15-heights");
             var template = Resources.Load<Material>("EnsoMaterials/EnsoMoon");
             if (data == null || template == null)
@@ -83,44 +103,120 @@ namespace Enso.UnityApp
             heights = ReadHeights(data.bytes);
             Resources.UnloadAsset(data);
 
-            var go = new GameObject("Moon Ground");
+            var go = new GameObject("Land");
+            go.transform.SetParent(home, false);
             go.AddComponent<MeshFilter>().sharedMesh = BuildMesh();
-            var moon = go.AddComponent<MoonGround>();
-            moon.material = new Material(template);
-            moon.material.SetTexture("_Slopes", BuildSlopes());
-            moon.material.SetTexture("_Dust", BuildDust());
-            moon.material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
-            moon.material.SetVector("_DustFade", new Vector4(FilledRadius, 1 / (CratersFrom - FilledRadius), 0, 0));
-            moon.material.SetVector("_BaseScale", new Vector4(1 / BasePictureMeters, BasePictureMeters / 2 / BasePictureBorder, 0, 0));
-            SetPicture(moon.material, "_LandColor", "moon-color-land");
-            SetPicture(moon.material, "_BaseColor", "moon-color-base");
-            go.AddComponent<MeshRenderer>().sharedMaterial = moon.material;
-            moonBase = MoonBase.Create(go.transform);
+            var material = Made(new Material(template));
+            material.SetTexture("_Slopes", BuildSlopes());
+            material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
+            material.SetVector("_DustFade", new Vector4(FilledRadius, 1 / (CratersFrom - FilledRadius), 0, 0));
+            material.SetVector("_BaseScale", new Vector4(1 / BasePictureMeters, BasePictureMeters / 2 / BasePictureBorder, 0, 0));
+            SetPicture(material, "_Craters", "moon-craters-normal");
+            SetPicture(material, "_LandColor", "moon-color-land");
+            SetPicture(material, "_BaseColor", "moon-color-base");
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+            moonBase = MoonBase.Create(home);
             OrbShadows.Create();
-            MoonSuns.Create(go.transform);
-            ground = moon;
+            MoonSuns.Create(home);
+            sunLight = AddLight(home, "Sunlight", LightRenderMode.ForcePixel);
+            magentaLight = AddLight(home, "Magenta Light", LightRenderMode.ForceVertex); // the cheap way: these two are faint
+            cyanLight = AddLight(home, "Cyan Light", LightRenderMode.ForceVertex);
         }
 
         void LateUpdate()
         {
+            // The land is built in room coordinates, so it can't be anywhere else.
+            if (transform.localToWorldMatrix != Matrix4x4.identity)
+            {
+                transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                transform.localScale = Vector3.one;
+            }
+            if (moonBase != null && ground == this) Shine();
+        }
+
+        static void Shine()
+        {
             float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
             moonBase.Light(hand, SunHeight);
             OrbShadows.Draw(hand, OrbLightHeight);
-            SetLight("_MoonSun", hand, SunHeight, SunColor, SunPower);
-            SetLight("_MoonMagenta", hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
-            SetLight("_MoonCyan", hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
+            SetLight("_MoonSun", sunLight, hand, SunHeight, SunColor, SunPower);
+            SetLight("_MoonMagenta", magentaLight, hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
+            SetLight("_MoonCyan", cyanLight, hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
         }
+
+        // ---------------- in the Editor ----------------
+        // While you edit the scene, the same moon stands in it as when the app runs, on a hidden
+        // object that is never saved. When the app starts, it is taken away and built afresh.
+
+        void OnEnable()
+        {
+            if (!Application.isPlaying) ShowPreview();
+        }
+
+        void OnDisable()
+        {
+            if (preview != null && ground == this) RemovePreview();
+        }
+
+        /// <summary>Builds the Editor's moon again, after one of its files has changed.</summary>
+        public static void RefreshPreview()
+        {
+            if (preview != null && ground != null && !Application.isPlaying) ground.ShowPreview();
+        }
+
+        void ShowPreview()
+        {
+#if UNITY_EDITOR
+            if (UnityEditor.BuildPipeline.isBuildingPlayer) return;
+            RemovePreview();
+            ground = this;
+            preview = new GameObject("Moon Preview") { hideFlags = HideFlags.HideAndDontSave };
+            Build(preview.transform);
+            // Things dragged into the scene land on whatever has a collider.
+            foreach (var filter in preview.GetComponentsInChildren<MeshFilter>())
+                if (filter.name != MoonSuns.ObjectName) filter.gameObject.AddComponent<MeshCollider>().sharedMesh = filter.sharedMesh;
+            foreach (var part in preview.GetComponentsInChildren<Transform>()) part.gameObject.hideFlags = HideFlags.HideAndDontSave;
+            UnityEditor.SceneVisibilityManager.instance.DisablePicking(preview, true); // so that clicks select the decorations
+            Shader.SetGlobalVector("_MonolithShade", Vector4.zero); // it may have been out when you last pressed Stop
+            if (moonBase != null) Shine();
+#endif
+        }
+
+        static void RemovePreview()
+        {
+            if (preview != null) DestroyImmediate(preview);
+            preview = null;
+            foreach (var thing in made) if (thing != null) DestroyImmediate(thing);
+            made.Clear();
+        }
+
+        /// <summary>
+        /// Pass every mesh, texture and material made for the moon through here. In the Editor, Unity would
+        /// otherwise clear away some that are in use, and leave others behind.
+        /// </summary>
+        public static T Made<T>(T thing) where T : UnityEngine.Object
+        {
+            if (Application.isPlaying) return thing;
+            thing.hideFlags = HideFlags.HideAndDontSave;
+            made.Add(thing);
+            return thing;
+        }
+
+        /// <summary>Hands a finished mesh to the graphics chip. Only the Editor keeps a copy, for the colliders.</summary>
+        public static Mesh Finished(Mesh mesh)
+        {
+            mesh.RecalculateBounds();
+            mesh.UploadMeshData(Application.isPlaying);
+            return Made(mesh);
+        }
+
+        // ---------------- the lights and pictures ----------------
 
         static void SetPicture(Material material, string property, string file)
         {
             var picture = Resources.Load<Texture2D>("EnsoMoon/" + file);
             if (picture != null) material.SetTexture(property, picture); // without it, the shader uses plain middle gray
             else Debug.LogWarning("[Enso] " + file + ".png is missing from Resources/EnsoMoon.");
-        }
-
-        void OnDestroy()
-        {
-            if (material != null) Destroy(material);
         }
 
         /// <summary>Degrees clockwise from 12. Creeps along with the seconds instead of ticking.</summary>
@@ -133,9 +229,25 @@ namespace Enso.UnityApp
             return new Vector3(Mathf.Sin(b) * Mathf.Cos(h), Mathf.Sin(h), Mathf.Cos(b) * Mathf.Cos(h));
         }
 
-        static void SetLight(string name, float bearing, float height, Color color, float power)
+        /// <summary>An ordinary light, which the ground and the app's own things ignore. It lights decorations with Unity's Standard material.</summary>
+        static Light AddLight(Transform home, string name, LightRenderMode mode)
         {
-            Shader.SetGlobalVector(name + "Dir", Toward(bearing, height));
+            var go = new GameObject(name);
+            go.transform.SetParent(home, false);
+            var light = go.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.shadows = LightShadows.None;
+            light.renderMode = mode;
+            return light;
+        }
+
+        static void SetLight(string name, Light forDecorations, float bearing, float height, Color color, float power)
+        {
+            Vector3 toward = Toward(bearing, height);
+            forDecorations.transform.rotation = Quaternion.LookRotation(-toward);
+            forDecorations.color = color;
+            forDecorations.intensity = Mathf.LinearToGammaSpace(power * DecorationPower); // Unity turns it back
+            Shader.SetGlobalVector(name + "Dir", toward);
             Color c = color.linear * power;
             Shader.SetGlobalVector(name + "Color", new Vector4(c.r, c.g, c.b, 1));
         }
@@ -207,9 +319,7 @@ namespace Enso.UnityApp
                 name = "Moon Ground", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32,
                 vertices = verts, uv = uvs, triangles = tris
             };
-            mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
-            return mesh;
+            return Finished(mesh);
         }
 
         /// <summary>How steeply the land rises to the east and to the north, for lighting each pixel.</summary>
@@ -232,87 +342,7 @@ namespace Enso.UnityApp
             };
             tex.SetPixels(px);
             tex.Apply(true, true);
-            return tex;
+            return Made(tex);
         }
-
-        // ---------------- the dust ----------------
-
-        /// <summary>A repeating square of small craters, stored as slopes. Its mipmaps smooth it out with distance.</summary>
-        static Texture2D BuildDust()
-        {
-            var h = new float[DustSize * DustSize];
-            var rnd = new System.Random(15);
-            int big = 0;
-            for (int k = 0; k < Craters; k++)
-            {
-                // Many small craters, few large ones: 5 to 50 pixels in radius.
-                float r = 5f / Mathf.Sqrt(0.01f + 0.99f * (float)rnd.NextDouble());
-                float cx = (float)rnd.NextDouble() * DustSize, cy = (float)rnd.NextDouble() * DustSize;
-                float depth = r * (0.12f + 0.2f * (float)rnd.NextDouble()); // some fresh, some worn
-                // Every other crater that is big enough gets creases.
-                float[] creases = r >= SmallestCrease && big++ % 2 == 0 ? Creases(rnd) : null;
-                int reach = Mathf.CeilToInt(r * 1.8f);
-                for (int y = -reach; y <= reach; y++)
-                    for (int x = -reach; x <= reach; x++)
-                    {
-                        int px = (int)cx + x, py = (int)cy + y;
-                        float dx = px - cx, dy = py - cy, d = Mathf.Sqrt(dx * dx + dy * dy) / r;
-                        if (d >= 1.8f) continue;
-                        // A bowl up to the rim, then a low bank easing back to level ground.
-                        float bank = (1.8f - d) / 0.8f;
-                        float shape = d < 1f ? d * d * 1.25f - 1f : 0.25f * bank * bank;
-                        if (creases != null) shape -= CreaseDepth(creases, dx, dy, d);
-                        h[Wrap(py) * DustSize + Wrap(px)] += shape * depth;
-                    }
-            }
-            var colors = new Color32[h.Length];
-            for (int y = 0; y < DustSize; y++)
-                for (int x = 0; x < DustSize; x++)
-                {
-                    float sx = (h[y * DustSize + Wrap(x + 1)] - h[y * DustSize + Wrap(x - 1)]) / 2;
-                    float sy = (h[Wrap(y + 1) * DustSize + x] - h[Wrap(y - 1) * DustSize + x]) / 2;
-                    colors[y * DustSize + x] = new Color32(Pack(sx), Pack(sy), 0, 255);
-                }
-            var tex = new Texture2D(DustSize, DustSize, TextureFormat.RGBA32, true, true)
-            {
-                name = "Moon Dust", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4
-            };
-            tex.SetPixels32(colors);
-            tex.Apply(true, true);
-            return tex;
-        }
-
-        /// <summary>Directions of the creases around one crater, in radians: evenly spread, but not too neatly.</summary>
-        static float[] Creases(System.Random rnd)
-        {
-            var angles = new float[rnd.Next(9, 15)];
-            float turn = (float)rnd.NextDouble();
-            for (int i = 0; i < angles.Length; i++)
-                angles[i] = (i + turn + 0.5f * (float)rnd.NextDouble()) * Mathf.PI * 2 / angles.Length;
-            return angles;
-        }
-
-        /// <summary>
-        /// Creases start a third of the way out from the middle, get wider and deeper up to the
-        /// rim, and run out down the bank. Everything is relative to the crater's radius and depth.
-        /// </summary>
-        static float CreaseDepth(float[] angles, float dx, float dy, float d)
-        {
-            float grow = (d - 1f / 3f) * 1.5f;
-            if (grow <= 0) return 0;
-            float strength = d < 1f ? grow : (1.8f - d) / 0.8f, width = 0.025f + 0.055f * Mathf.Min(grow, 1f);
-            float deepest = 0, length = Mathf.Sqrt(dx * dx + dy * dy);
-            foreach (float a in angles)
-            {
-                float cos = Mathf.Cos(a), sin = Mathf.Sin(a);
-                if (dx * cos + dy * sin <= 0) continue; // on the other side of the crater
-                float off = (dx * sin - dy * cos) / length * d / width;
-                deepest = Mathf.Max(deepest, 1f - off * off);
-            }
-            return deepest * strength * 0.16f;
-        }
-
-        static int Wrap(int i) => i & (DustSize - 1);
-        static byte Pack(float slope) => (byte)Mathf.RoundToInt(Mathf.Clamp(slope * 0.5f + 0.5f, 0, 1) * 255);
     }
 }

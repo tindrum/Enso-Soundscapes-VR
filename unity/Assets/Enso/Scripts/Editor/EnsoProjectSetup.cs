@@ -102,8 +102,13 @@ namespace Enso.EditorTools
             if (!System.IO.File.Exists(ScenePath))
             {
                 if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-                // Empty scene: EnsoApp builds everything at startup.
+                // Only the moon is in the scene, for decorating. EnsoApp builds everything else at startup.
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                RenderSettings.skybox = null; // no blue daylight: the moon has its own
+                RenderSettings.ambientMode = AmbientMode.Flat;
+                RenderSettings.ambientLight = new Color(0.1f, 0.1f, 0.12f);
+                var moon = new GameObject("Moon", typeof(Enso.UnityApp.MoonGround));
+                new GameObject("Decorations").transform.SetParent(moon.transform, false);
                 EditorSceneManager.SaveScene(scene, ScenePath);
             }
             else

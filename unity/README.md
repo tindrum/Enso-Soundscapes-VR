@@ -100,7 +100,7 @@ the mouse and keyboard.
   straight ahead of where you start. A weaker magenta and a weaker cyan light keep their places
   a third of a turn to either side. Each shows in the sky as a small sun: the main one as wide as
   the real one, the colored ones half as wide and much fainter. Sizes, light angles and strengths are at the top of
-  `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine.
+  `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine; they are a normal map you can replace.
   Around the base the craters are filled level and show only as slightly darker patches.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
@@ -222,6 +222,38 @@ Two more PNG pictures color the ground. They are in `Assets/Enso/Resources/EnsoM
   4096 × 4096 works.
 - **To line things up**, put a picture from `images/moon-guides` on a layer above, and hide that layer
   before you save. `base-guide.png` shows the base and a 1 m grid; `land-guide.png` shows the hills.
+
+### The small craters
+
+`moon-craters-normal.png`, in the same folder, holds the shapes of the small craters as an ordinary **normal map**,
+1024 × 1024 pixels. It changes how light falls on the ground, not the ground's real height. Replace it with any seamless
+normal map in the usual OpenGL (Y+) style, or edit it with a tool that understands normal maps, and save over the same file.
+
+- **It repeats.** The app lays it over the land twice, 3.1 m and 7.3 m wide and turned, so one crater shows up in many places.
+  For a mark in one spot, paint `moon-color-base.png` instead.
+- **Around the base it fades out**, because the craters there are filled level.
+- **Stronger or weaker:** `DustSteepness` at the top of `MoonGround.cs`. 0 is smooth.
+- In Unity it must stay set to **Texture Type: Normal map**, as it is now.
+
+## Decorating the moon
+
+Open the scene `Assets/Enso/Scenes/Enso.unity` (**Enso → Open Enso Scene**). The ground, the base, the suns and the light
+show in the Scene view without pressing Play.
+
+1. In the **Hierarchy**, open **Moon**. Inside it is an empty object called **Decorations**.
+2. Drag a model from the Project window onto the ground in the Scene view, then drag it onto **Decorations** in the
+   Hierarchy, so that it hides along with the moon when you switch to your real room.
+3. Move, turn and scale it with the usual tools (**W**, **E**, **R**). To slide it along the ground, hold **Ctrl+Shift** and
+   drag the square in the middle of the Move tool.
+4. Save the scene (**Ctrl+S**) and commit `Enso.unity` along with the models you added.
+
+- **Light:** materials with Unity's **Standard** shader are lit by the same three lights as the ground.
+- **Shadows:** decorations don't cast shadows on the ground yet.
+- **Only to look at:** beams, warping and your hands go through them.
+- **The land isn't in the Hierarchy**, because it is built from its files each time and never saved in the scene. The Moon
+  object always stays at 0, 0, 0. The ground where you can go is within 13 cm of height 0.
+- **Not shown until you press Play:** the orbs, planets, panel, monolith, and the lettering on Hatch 6.
+- **The light in the Editor** shows the time when something last changed in the scene, not a running clock.
 
 ## Setting up the project
 

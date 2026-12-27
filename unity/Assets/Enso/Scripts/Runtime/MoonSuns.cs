@@ -7,6 +7,8 @@ namespace Enso.UnityApp
 {
     public static class MoonSuns
     {
+        public const string ObjectName = "Suns";
+
         // how wide each looks, in degrees; the real sun and moon are about 0.53
         const float SunWidth = 0.53f, ColoredWidth = 0.265f;
         const float Margin = 0.3f; // empty space around each disc, for the shader to enlarge and soften it
@@ -39,10 +41,10 @@ namespace Enso.UnityApp
                 tris[t] = first; tris[t + 1] = first + 2; tris[t + 2] = first + 3;
                 tris[t + 3] = first; tris[t + 4] = first + 3; tris[t + 5] = first + 1;
             }
-            var mesh = new Mesh { name = "Moon Suns", vertices = verts, colors = colors, uv = sizes, triangles = tris };
+            var mesh = MoonGround.Made(new Mesh { name = "Moon Suns", vertices = verts, colors = colors, uv = sizes, triangles = tris });
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1000); // the shader moves them, so never skip them as out of view
 
-            var go = new GameObject("Suns");
+            var go = new GameObject(ObjectName);
             go.transform.SetParent(moon, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = material;
