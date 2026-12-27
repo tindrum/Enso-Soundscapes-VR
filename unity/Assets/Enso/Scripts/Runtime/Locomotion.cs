@@ -44,6 +44,9 @@ namespace Enso.UnityApp
         /// </summary>
         public Func<Vector3, Vector3, Vector3> Limit;
 
+        /// <summary>How far from the middle of the moon base you can get, in meters.</summary>
+        public float Reach = MaxFromCenter;
+
         /// <summary>The height of the ground at this x and z, for the teleport circle. Null for the moon's.</summary>
         public Func<float, float, float> GroundAt;
 
@@ -281,10 +284,10 @@ namespace Enso.UnityApp
 
         Vector3 Allowed(Vector3 spot) => Limit == null ? spot : Limit(head.position, spot);
 
-        static Vector3 InsideRoom(Vector3 spot)
+        Vector3 InsideRoom(Vector3 spot)
         {
             spot.y = 0;
-            return Vector3.ClampMagnitude(spot, MaxFromCenter);
+            return Vector3.ClampMagnitude(spot, Reach);
         }
     }
 }
