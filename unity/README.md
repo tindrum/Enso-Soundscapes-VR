@@ -154,8 +154,9 @@ can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
 | `stargate-music.ogg` | The music. `Tools/stargate_music.py` made it. Your own file with the same name works too |
 | `SOURCES.txt` | Where every picture and sound comes from, and who to credit |
 
-While there are walls or flags, hold the trigger to drop circles on them, four a second. They ride along, grow, ripple and change the
-colors under them. `DropWidth`, `DropGrowth` and the lines beside them in `StargateShow.cs` set how. **Gap** on the Walls material is the distance between the three walls.
+While there are walls or flags, hold the trigger to drop things on them, four a second, that ride along: neon notes on the bars, colored
+circles on the blocks, outlines of shapes, rippling circles on the clouds, and black triangles on the flags. [CONTROLS.md](CONTROLS.md) says what the
+thumbsticks do. The lines from `DropEvery` to `DropRumble` in `StargateShow.cs` set sizes, colors and speeds, and `Dropped` in `Stargate.cginc` draws all but the rippling ones. **Gap** on the Walls material is the distance between the three walls.
 
 To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
 slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
@@ -165,7 +166,7 @@ slightly different colors, which the brain mixes into a shimmer that no flat scr
 **Photosensitive safe** on the control panel is checked at every start, and is never saved. `Photosensitive.cs` holds it. While it is checked:
 
 - The Stargate show runs at a tenth of its speed and much dimmer, pure red turns to coral, both eyes see the same colors, and the trigger
-  drops two circles a second. The numbers start with `Calm` at the top of `StargateShow.cs`.
+  drops two things a second. The numbers start with `Calm` at the top of `StargateShow.cs`.
 - The energy beams, the belts' lightning and the threads from a hiding panel jump twice a second instead of 9 to 18 times.
 - The monolith's blue lines and squares fade instead of blinking, explosions hardly flash, flames move slowly, the sound orbs' cores
   glow up and down gently, and repeated snap turns come at most twice a second.

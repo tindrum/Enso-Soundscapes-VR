@@ -29,6 +29,8 @@ namespace Enso.UnityApp
         public Pointer Right => right;
         /// <summary>Only in the desktop preview.</summary>
         public Pointer MousePointer => mouse;
+        /// <summary>In the desktop preview, the keys that stand in for the other hand's thumbstick.</summary>
+        public Pointer OffHand => offHand;
         public PassThrough PassThrough { get; private set; }
 
         /// <summary>

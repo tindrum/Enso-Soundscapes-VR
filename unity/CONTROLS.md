@@ -21,7 +21,7 @@ controls. Each has one job:
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| The planes of light in the Stargate show | Hold to drop circles on them, four a second (two with **Photosensitive safe** checked), that ripple and change their colors | – | – |
+| The planes of light in the Stargate show | Hold to drop things on them, four a second (two with **Photosensitive safe** checked). See *The Stargate show* below | – | – |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
@@ -205,6 +205,21 @@ The ring keeps its speed, so with more orbs its instrument gets more turns to pl
 room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to
 return to the same volume. Enso never starts muted.
 
+### The Stargate show
+
+While planes of light rush past, hold a trigger to drop things on them. Each lands on one of the three planes on that side. The thumbsticks don't
+move or turn you meanwhile. "Same hand" is the one whose trigger drops, and what you set stays set when you let go of the stick.
+
+| What rushes past | What you drop | Thumbstick, same hand | Thumbstick, other hand |
+|---|---|---|---|
+| Bars and music staves | Whole and half notes in neon colors | – | – |
+| Blocks of color | Cyan, magenta and dark orange circles, like colored glass | – | – |
+| Outlines of shapes | Neon outlines | Up: squares. Right: triangles. Down: hexagons. Left: plus signs | The way you push is the color on a color wheel, with red at the top. The ray shows it |
+| Clouds | Circles that ripple and change the colors | – | – |
+| Flags above and below you | Solid black triangles | Up: larger. Down: smaller | They point the way you push. Up is away from you |
+
+In the desktop preview, Space, E, X and Q stand in for up, right, down and left on the same hand, and I, L, K and J on the other hand.
+
 **Photosensitive safe** at the bottom of the control panel calms everything that flashes fast. It is checked every time you start the app,
 even if you unchecked it before. Unchecked, the Stargate show, the energy beams and the explosions flash at full strength, which can cause
 seizures. A Stargate show that is already running doesn't change.
@@ -244,7 +259,7 @@ free if your hand strays too far above or below its ring.
 | Bringing a panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
-| Dropping circles on the planes of light in the Stargate show | A light tick for each one |
+| Dropping something on the planes of light in the Stargate show | A light tick for each one |
 | Turning a door handle | Faint, with a knock where it stops |
 | Pushing a painting aside | Faint, more when it moves faster; a knock when it is level |
 | A sound orb snapping to another | One short knock |
