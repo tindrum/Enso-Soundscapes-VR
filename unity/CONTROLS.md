@@ -33,7 +33,7 @@ usual place above the hatch, facing you, even if you had moved it far away. The 
 
 **Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome works the same way: it pulses while the
 monolith is inside. The monolith arrives in a barrier of blue light, 4 m behind where you start and
-turned a little to one side, and leaves the same way. That takes about 5 seconds each way, and the dome doesn't
+turned a little to one side, filling in from the bottom up, and leaves in another, from the top down. That takes about 5 seconds each way, and the dome doesn't
 respond meanwhile. A short guide to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
