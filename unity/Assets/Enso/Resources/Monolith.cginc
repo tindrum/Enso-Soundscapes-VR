@@ -99,8 +99,8 @@ float BlueLine(float3 who, float age, float leaving, float clock)
 
 // Color and cover for one spot on the surface, ready to blend. u is the place in units from the
 // bottom left front corner, n the face's own direction, and solid what the monolith looks like there.
-// heat is its color (see Heated). clock never stands still, but age may.
-float4 Barrier(float3 u, float3 n, float3 solid, float age, float leaving, float heat, float clock)
+// heat is its color (see Heated). clock never stands still, but age may. inside is 1 if you are in there.
+float4 Barrier(float3 u, float3 n, float3 solid, float age, float leaving, float heat, float clock, float inside)
 {
     // Along the face, how far to the nearest grid line, and the middle of the stretch of it.
     float3 flat = step(0.5, abs(n));                  // 1 along the axis that points out of the face
@@ -137,7 +137,8 @@ float4 Barrier(float3 u, float3 n, float3 solid, float age, float leaving, float
         // The film, a square at a time, and all there by 2.7. Then it clears, and leaves the monolith.
         float square = smoothstep(0, 0.7, age - 1.2 - Turn(up, 0.75, 0.3, cell));
         float clear = smoothstep(0, 0.7, age - 2.5 - Turn(up, 1, 0.3, cell));
-        c = float4(lerp(film, solid, clear), 1) * square;
+        // From inside there is only the film. EnsoMonolithInside.shader makes it dark in there meanwhile.
+        c = inside > 0.5 ? float4(film, 1) * square * (1 - clear) : float4(lerp(film, solid, clear), 1) * square;
     }
     c.rgb += color * glow + lerp(color, float3(0.55, 0.8, 1), heat > 0 ? 0.6 * saturate(1 - heat) + 0.12 : 0.6) * core * 1.3;
     c.a = saturate(max(c.a, core * 0.9 + glow * 0.4));

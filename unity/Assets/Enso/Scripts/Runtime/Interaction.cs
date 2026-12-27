@@ -114,6 +114,9 @@ namespace Enso.UnityApp
         public float GripPeak { get; private set; }
         static readonly Collider[] touching = new Collider[8];
 
+        /// <summary>While this is set, the rays reach nothing else, and go through everything in front of it. For when the rest can't be seen.</summary>
+        public static Collider Only;
+
         /// <summary>What the other hand grips, if this thumbstick tilts it. Then it doesn't move you.</summary>
         public Grabbable Tilting =>
             Held == null && !StickTaken && Other != null && Other.Held is Grabbable g && g.Tilt != null ? g : null;
@@ -242,7 +245,9 @@ namespace Enso.UnityApp
             IPointerTarget target = null;
             IGrippable grippable = null;
             ISwitchable switchable = null;
-            HasHit = TouchedThing(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
+            RaycastHit hit;
+            HasHit = Only != null ? Only.Raycast(new Ray(Origin, Direction), out hit, maxDistance)
+                : TouchedThing(out hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
             if (HasHit)
             {
                 LookBehind(ref hit, maxDistance);

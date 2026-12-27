@@ -12,7 +12,7 @@ namespace Enso.UnityApp
     {
         const float Radius = 0.05f, HaloRadius = 0.2f;          // meters; the dome fits inside the hatch's rim
         const float PulseSeconds = 1.5f;
-        const float Dimmest = 0.12f, Steady = 0.22f, PointedAt = 0.8f; // brightness: between pulses, while its thing is out, and at least this when pointed at
+        const float Dimmest = 0.12f, Steady = 0.22f, PointedAt = 0.8f, BeaconDimmest = 0.5f; // brightness: between pulses, while its thing is out, and at least this when pointed at
         const float LightPerSecond = 4f;                        // how fast it can change, a little faster than the pulse does
         const float Reach = 0.1f, ReachWithDistance = 0.045f;   // you can point this far beside it, or more from far away
 
@@ -22,6 +22,10 @@ namespace Enso.UnityApp
         public bool Usable;
         /// <summary>Its light is off.</summary>
         public bool Dark;
+        /// <summary>It pulses brightly, and shows through whatever is drawn before BeaconQueue: the way out of the monolith.</summary>
+        public bool Beacon;
+        public const int BeaconQueue = 4010;
+        public Collider Ball => ball;
 
         Action<Pointer> onUse;
         Mesh mesh;
@@ -63,12 +67,14 @@ namespace Enso.UnityApp
             ball.enabled = Usable;
             ball.radius = Mathf.Max(Reach, ReachWithDistance * Vector3.Distance(transform.position, EnsoRig.HeadPosition));
             // Every spell of pulsing starts at its brightest, as its thing arrives.
-            pulse = Pulsing ? pulse + Time.deltaTime : 0;
-            float target = Pulsing ? Mathf.Lerp(Dimmest, 1, 0.5f + 0.5f * Mathf.Cos(pulse / PulseSeconds * 2 * Mathf.PI)) : Steady;
+            bool pulsing = Pulsing || Beacon;
+            pulse = pulsing ? pulse + Time.deltaTime : 0;
+            float target = pulsing ? Mathf.Lerp(Beacon ? BeaconDimmest : Dimmest, 1, 0.5f + 0.5f * Mathf.Cos(pulse / PulseSeconds * 2 * Mathf.PI)) : Steady;
             if (hover && Usable) target = Mathf.Max(target, PointedAt);
             if (Dark) target = 0;
             light = Mathf.MoveTowards(light, target, LightPerSecond * Time.deltaTime);
             mat.SetFloat("_Light", light);
+            mat.renderQueue = Beacon ? BeaconQueue : -1;
         }
 
         public void Hover(bool on) => hover = on;
