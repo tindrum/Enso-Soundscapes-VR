@@ -262,6 +262,7 @@ namespace Enso.UnityApp
         public Func<string> LabelFn;
         public Action OnPress;
         public Func<bool> IsActive;
+        public GameObject[] Marks;    // only there while it is active: the tick of a checkbox
         bool hover;
         Material mat;
         Color shown = new Color(-1, -1, -1);
@@ -274,6 +275,7 @@ namespace Enso.UnityApp
             bool active = IsActive != null && IsActive();
             Color c = active ? Ui3D.ActiveColor : (hover ? Ui3D.ButtonHover : Ui3D.ButtonColor);
             if (c != shown) { Ui3D.SetColor(mat, c); shown = c; }
+            if (Marks != null) foreach (var m in Marks) if (m.activeSelf != active) m.SetActive(active);
             if (LabelFn != null)
             {
                 string t = LabelFn();

@@ -123,6 +123,10 @@ while the orb moves on. All belts fold away until it closes.
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
 **Reset layout** brings back the usual number, and so does restarting the app.
 
+**Volume** on the control panel sets how loud everything is together; each sound orb still has its own volume. It starts partway along, with
+room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to
+return to the same volume. Enso never starts muted.
+
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
 Until you move it, they start at a height that fits you, about 40 cm above your eyes.
 **Reset layout** measures you again and puts them back there.

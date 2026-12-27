@@ -217,8 +217,10 @@ namespace Enso.Audio
     public sealed class MasterLimiter
     {
         public volatile float Volume = 0.84f;
-        float env;
-        readonly float att, rel;
+        /// <summary>Your master volume, 1 = as the track sets it. Comes before the limiter, so turning it up can't overload the output.</summary>
+        public volatile float UserGain = 1f;
+        float env, gliding;
+        readonly float att, rel, glide;
         const float Threshold = 0.891251f; // -1 dBFS
         const float Makeup = 1.068f;        // Web Audio compressor's automatic makeup at these settings
 
@@ -226,15 +228,18 @@ namespace Enso.Audio
         {
             att = 1f - (float)Math.Exp(-1.0 / (0.002 * sampleRate));
             rel = 1f - (float)Math.Exp(-1.0 / (0.050 * sampleRate));
+            glide = 1f - (float)Math.Exp(-1.0 / (0.020 * sampleRate));
         }
 
         public void Process(float[] data, int channels)
         {
-            float vol = Volume;
+            float vol = Volume, user = UserGain;
             for (int i = 0; i < data.Length; i += channels)
             {
+                gliding += glide * (user - gliding); // so that moving the slider or muting never clicks
+                if (gliding < 1e-6f) gliding = 0;
                 float peak = 0;
-                for (int c = 0; c < channels; c++) { float a = Math.Abs(data[i + c]); if (a > peak) peak = a; }
+                for (int c = 0; c < channels; c++) { data[i + c] *= gliding; float a = Math.Abs(data[i + c]); if (a > peak) peak = a; }
                 env += (peak > env ? att : rel) * (peak - env);
                 float gain = 1f;
                 if (env > Threshold)
