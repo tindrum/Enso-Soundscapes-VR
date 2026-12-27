@@ -60,6 +60,12 @@ namespace Enso.UnityApp
     public interface IPlayThrough : IPointerTarget { void PlayAt(Pointer p, RaycastHit hit, bool first); }
 
     /// <summary>
+    /// A large thing that other things hang in front of and behind, such as the sun. The ray only stops at it when there is
+    /// nothing to point at farther along, and notes play through it.
+    /// </summary>
+    public interface IBackdrop { }
+
+    /// <summary>
     /// Something that this hand's thumbstick can also move while the trigger holds it. Then the stick does nothing else,
     /// until you let it spring back to the middle after letting go.
     /// </summary>
@@ -69,6 +75,7 @@ namespace Enso.UnityApp
     public sealed class Pointer
     {
         public Vector3 Origin, Direction = Vector3.forward;
+        public Quaternion Rotation = Quaternion.identity; // of the hand. The mouse has the ray's
         public Vector2 Stick;         // thumbstick, -1..1 (right and forward = +1)
         /// <summary>The thumbstick, for the control that the trigger holds. Zero until it has been in the middle, so a push that began earlier doesn't move it.</summary>
         public Vector2 ControlStick => stickFresh ? Stick : Vector2.zero;
@@ -162,10 +169,26 @@ namespace Enso.UnityApp
             {
                 RaycastHit hit = along[i];
                 var thing = hit.collider.GetComponentInParent<IPointerTarget>();
+                if (thing is IBackdrop) continue;
                 if (!(thing is IPlayThrough orb)) return;
                 if (passed.Contains(orb)) continue; // another part of the same one
                 orb.PlayAt(this, hit, passed.Count == 0);
                 passed.Add(orb);
+            }
+        }
+
+        /// <summary>When the ray stops at a backdrop, moves the hit on to the first thing behind it that can be used, if there is one.</summary>
+        void LookBehind(ref RaycastHit hit, float maxDistance)
+        {
+            if (!(hit.collider.GetComponentInParent<IPointerTarget>() is IBackdrop)) return;
+            int n = Physics.RaycastNonAlloc(Origin, Direction, along, maxDistance, ~0, QueryTriggerInteraction.Collide);
+            Array.Sort(along, 0, n, Nearest.First);
+            for (int i = 0; i < n; i++)
+            {
+                var thing = along[i].collider.GetComponentInParent<IPointerTarget>();
+                if (thing is IBackdrop || thing == null && along[i].collider.GetComponentInParent<IGrippable>() == null) continue;
+                hit = along[i];
+                return;
             }
         }
 
@@ -222,6 +245,7 @@ namespace Enso.UnityApp
             HasHit = TouchedThing(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
             if (HasHit)
             {
+                LookBehind(ref hit, maxDistance);
                 HitPoint = hit.point;
                 target = hit.collider.GetComponentInParent<IPointerTarget>();
                 grippable = hit.collider.GetComponentInParent<IGrippable>();

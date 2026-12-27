@@ -200,7 +200,8 @@ namespace Enso.UnityApp
             p.ShowRay = true;
             p.Tracked = true;
             p.Origin = origin.TransformPoint(pos);
-            p.Direction = origin.rotation * (rot * Vector3.forward);
+            p.Rotation = origin.rotation * rot;
+            p.Direction = p.Rotation * Vector3.forward;
             bool trig = false;
             if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool tb)) trig = tb;
             if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
@@ -285,6 +286,7 @@ namespace Enso.UnityApp
             var ray = Cam.ScreenPointToRay(mp);
             mouse.Origin = ray.origin;
             mouse.Direction = ray.direction;
+            mouse.Rotation = Quaternion.LookRotation(ray.direction);
             mouse.Tracked = true;
             mouse.Pressed = DesktopInput.LeftHeld;
             mouse.Grip = DesktopInput.Key('G') || DesktopInput.MiddleHeld ? 1f : 0f;

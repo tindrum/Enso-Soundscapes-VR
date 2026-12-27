@@ -35,6 +35,9 @@ namespace Enso.UnityApp
         public Vector3[] SparkDirs;
         /// <summary>The hot aurora where one of this ring's belts is caught in the energy beam: 0 to 1.</summary>
         public float Blaze;
+        /// <summary>The planet that filaments of the energy beam reach for now: its middle, and its radius. Clasp: how firmly, 0 to 1.</summary>
+        public Vector3 ClaspAt;
+        public float ClaspRadius, Clasp;
         public readonly OrbView[] Views = new OrbView[OrbitModel.MaxPlanets];
 
         /// <summary>Degrees between evenly spaced planets, which is how far each one travels per loop.</summary>
@@ -79,6 +82,8 @@ namespace Enso.UnityApp
         public float Near;
         /// <summary>How close it is to the energy beam: 0 = its belt is well clear, 1 = its surface touches the beam.</summary>
         public float Beam;
+        /// <summary>How much of a grip the hand has had on it lately, 0 to 1. A planet you move doesn't get slowed by the beam.</summary>
+        public float Handled;
         /// <summary>Where it is, seen from the middle of the rings.</summary>
         public Vector3 At;
         public bool Hovered;
@@ -132,7 +137,18 @@ namespace Enso.UnityApp
         const float RingFadeSeconds = 0.8f;
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
         const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
-        const float BeltReleaseSeconds = 2.4f, BeltRegrowSeconds = 3f;
+        /// <summary>
+        /// Planets explode this far short of the energy beam, whose filaments cross the gap: in meters, plus a part of their own
+        /// radius. The innermost ring has less, because it is so close to the sun.
+        /// </summary>
+        const float Standoff = 0.05f, StandoffPart = 0.25f, InnerStandoff = 0.02f;
+        /// <summary>
+        /// The beam slows a planet down before it crushes it: the last stretch gets shorter and shorter, exponentially.
+        /// SlowReach is how long that stretch is, in grown radiuses. The planet moves a little faster before it, so that it is still on time for the music.
+        /// </summary>
+        const float SlowReach = 1.3f;
+        const float ClaspFrom = 0.45f; // how far from the beam a planet is when the filaments start to reach for it, in meters
+        const float BeltReleaseSeconds = 1.3f, BeltRegrowSeconds = 3f;
         const float FoldSeconds = 0.3f, UnfoldSeconds = 0.8f;
         const float BeamBeltFade = 1.4f; // per second, for a belt that reaches the energy beam
         const float BeamNotice = 2.2f;   // a belt starts to show this many times its own reach from the beam
@@ -190,21 +206,39 @@ namespace Enso.UnityApp
         static float GrownRadius(OrbitRing r) => PlanetSize(r) * (PlanetSize(r) > GiantSize ? GiantGrowTo : GrowTo) * 0.5f;
 
         /// <summary>
-        /// Where a planet's middle is when its front edge touches the energy beam. That is when it gets its turn, so every
-        /// ring is turned back by half the width of its planets, fully grown. The timing of the music stays the same.
+        /// Where a planet's middle is when the energy beam crushes it: its front edge is almost there. That is when it gets its turn, so every
+        /// ring is turned back by half the width of its planets, fully grown, and the gap. The timing of the music stays the same.
         /// </summary>
-        public static float LineAngle(OrbitRing r) => StartAngle - Mathf.Asin(GrownRadius(r) / r.Radius) * Mathf.Rad2Deg;
+        public static float LineAngle(OrbitRing r) => StartAngle - Mathf.Asin((GrownRadius(r) + Gap(r)) / r.Radius) * Mathf.Rad2Deg;
 
-        /// <summary>Where a planet is that touched the beam this many degrees ago.</summary>
-        public static Vector3 PlaceOf(OrbitRing r, float past) => PointAt(LineAngle(r) + past, r.Radius);
+        /// <summary>From a planet's front edge to the middle of the beam when it explodes, in meters.</summary>
+        public static float Gap(OrbitRing r) => r.Rank == 0 ? InnerStandoff : Standoff + StandoffPart * GrownRadius(r);
 
-        /// <summary>How far a planet's middle is from the energy beam, and the level direction from it straight to the beam. False on the far side of the sun.</summary>
-        public static bool FromBeam(Vector3 at, out Vector3 toward, out float far)
+        /// <summary>Where a planet is that got its turn this many degrees ago. handled: see OrbView.</summary>
+        public static Vector3 PlaceOf(OrbitRing r, float past, float handled = 0f) => PointAt(LineAngle(r) + Slowed(r, past) * (1f - handled) + past * handled, r.Radius);
+
+        /// <summary>
+        /// Degrees past the line, for the eye: planets come to rest at the line, and what is left of them sets off again from
+        /// there. Farther away than 9 times the slow stretch it makes no difference.
+        /// </summary>
+        static float Slowed(OrbitRing r, float past)
+        {
+            if (past > 180f) past -= 360f;
+            float a = Mathf.Min(SlowReach * GrownRadius(r) / r.Radius * Mathf.Rad2Deg, 5f), far = Mathf.Abs(past);
+            float lead = a * (1f - Mathf.Exp(-far / a)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f * a, 9f * a, far)));
+            return past > 0f ? past - lead : past + lead;
+        }
+
+        /// <summary>
+        /// How far a planet's middle is from the energy beam, and the level direction from it straight to the beam. False on the far side of the sun.
+        /// broken: it exploded there, so its belt stays pressed in from the front, even once it has drifted past the beam.
+        /// </summary>
+        public static bool FromBeam(Vector3 at, bool broken, out Vector3 toward, out float far)
         {
             Vector3 beam = PointAt(StartAngle, 1f), across = new Vector3(beam.z, 0, -beam.x); // clockwise
             float side = Vector3.Dot(at, across);
-            far = Mathf.Abs(side);
-            toward = side > 0 ? across * -1f : across;
+            far = broken ? Mathf.Max(0f, -side) : Mathf.Abs(side);
+            toward = side > 0 && !broken ? across * -1f : across;
             return Vector3.Dot(at, beam) > 0;
         }
 
@@ -337,7 +371,9 @@ namespace Enso.UnityApp
                 for (int k = 0; k < r.Voice.Orbit.Count; k++)
                 {
                     r.Views[k].Near = 0;
-                    r.Views[k].At = PlaceOf(r, r.PastDegrees(k));
+                    ref var v = ref r.Views[k];
+                    v.Handled = Mathf.MoveTowards(v.Handled, r.Voice.Orbit.Orbs[k].Held ? 1f : 0f, dt * 1.5f);
+                    v.At = PlaceOf(r, r.PastDegrees(k), v.Handled);
                 }
             MeetingCount = 0;
             foreach (var r in Rings) MeetBeam(r, dt);
@@ -354,16 +390,25 @@ namespace Enso.UnityApp
         /// <summary>Belts that reach the energy beam show, and burn there in a hot aurora. It flares up when the planet explodes.</summary>
         void MeetBeam(OrbitRing r, float dt)
         {
-            float reach = BeltSize(r), touch = GrownRadius(r), burning = 0f;
+            float reach = BeltSize(r), touch = GrownRadius(r) + Gap(r), burning = 0f, clasp = 0f;
             for (int k = 0; k < r.Voice.Orbit.Count; k++)
             {
                 ref var v = ref r.Views[k];
                 float here = Presence(r, k);
                 v.Beam = 0;
-                if (here <= 0f || !FromBeam(v.At, out _, out float far)) continue;
+                if (here <= 0f || !FromBeam(v.At, false, out _, out float far)) continue;
+                float past = r.PastDegrees(k);
+                if (past < 90f && !r.Voice.Orbit.Orbs[k].Whole) continue; // it has been through, and only just come back
+                if (past > 180f || v.Handled > 0f)
+                {
+                    float hold = Mathf.InverseLerp(ClaspFrom, Gap(r), far - v.Size * 0.5f) * here;
+                    if (hold > clasp) { clasp = hold; r.ClaspAt = v.At; r.ClaspRadius = v.Size * 0.5f; }
+                }
                 v.Beam = Mathf.InverseLerp(reach * BeamNotice, touch, far) * here;
                 burning = Mathf.Max(burning, Mathf.InverseLerp(reach, touch, far) * Mathf.Min(here, v.Belt));
             }
+            // Filaments let go in a moment, when what they held is gone.
+            r.Clasp = clasp >= r.Clasp ? clasp : Mathf.MoveTowards(r.Clasp, clasp, dt / 0.25f);
             bool exploding = r.BurstAge < BlazeHold;
             if (exploding) burning = r.BurstPlayed ? 1f : 0.5f;
             r.Blaze = Mathf.MoveTowards(r.Blaze, burning, dt / (exploding ? 0.15f : burning > r.Blaze ? BlazeInSeconds : BlazeOutSeconds));
@@ -539,10 +584,10 @@ namespace Enso.UnityApp
                     {
                         float back = 1f - j / (TailDots + 1f);
                         float behind = size * 0.32f * v.Tail * j / radius * Mathf.Rad2Deg;
-                        Put(dots, n++, PlaceOf(r, past - behind), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
+                        Put(dots, n++, PlaceOf(r, past - behind, v.Handled), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
                     }
                     Put(dots, n++, v.At, size, c, alpha);
-                    OrbShadows.Add(v.At, size, alpha);
+                    OrbShadows.Add(OrbitArray.InRoom(v.At), size, alpha);
                 }
 
                 // Sparks: thrown out among the pieces, cooling as they go.
@@ -610,20 +655,22 @@ namespace Enso.UnityApp
 
     public sealed class OrbitArray : MonoBehaviour
     {
-        /// <summary>How high the rings are above the floor, in meters. StartHeight is for when the headset can't tell how tall you are.</summary>
-        public const float LowestHeight = 0.1f, StartHeight = 1.95f, HighestHeight = 5f;
-        /// <summary>
-        /// The rings start this far above your eyes: within easy reach of a raised hand, and just high enough
-        /// that the largest planet, swollen at the start line, clears the top of your head.
-        /// </summary>
-        const float AboveEyes = 0.455f;
-        const float GlideSpeed = 0.3f; // meters per second, on the way to a new start height
-        const string HeightKey = "enso-orbit-height-set"; // only there once you have moved the slider
-        const string OldHeightKey = "enso-orbit-height";  // from when everyone started at 2.2 m
+        /// <summary>How high the rings are above the floor, in meters. They start at StartHeight on every run.</summary>
+        public const float LowestHeight = 0.1f, StartHeight = 2.5f, HighestHeight = 5f;
         public static float Height { get; private set; } = StartHeight;
-        static float goal = StartHeight, saveHeightAt = float.MaxValue;
-        static bool measuring;
-        static PlayerHeight player;
+
+        /// <summary>
+        /// Which way the energy beam points from the sun, in degrees clockwise from straight ahead (+Z), seen from above: 0 up to 360.
+        /// The rings, the sun and Planet X all turn with it. It starts at OrbitModel.StartAngle on every run.
+        /// </summary>
+        public static float BeamAngle => Mathf.Repeat(OrbitModel.StartAngle + turn, 360f);
+        /// <summary>How fast that grows, in degrees per second: half as fast as the hour hand of a clock, so once round a day. Raise it to see it move.</summary>
+        public static float BeamSpeed = 15f / 3600f;
+        static double turnSoFar; // each frame's step is too small for a float to add up exactly
+        static float turn;
+
+        /// <summary>From a place or direction on the rings to the same one in the room, apart from the height.</summary>
+        public static Vector3 InRoom(Vector3 onRing) => Quaternion.Euler(0, turn, 0) * onRing;
 
         /// <summary>The dot texture is a round planet with a soft halo; the whole picture is this much wider than the planet.</summary>
         public const float HaloScale = 2f;
@@ -651,51 +698,26 @@ namespace Enso.UnityApp
         Shader beltShader;
         BeltAurora aurora;
         SunAndPlanetX sunAndX;
+        BeamClasp clasp;
         readonly List<Object> owned = new List<Object>();
 
         public static OrbitArray Create(Transform parent, Conductor conductor)
         {
             var go = new GameObject("Orbits");
             go.transform.SetParent(parent, false);
-            PlayerPrefs.DeleteKey(OldHeightKey);
-            measuring = !PlayerPrefs.HasKey(HeightKey);
-            player = default;
-            goal = Height = Mathf.Clamp(PlayerPrefs.GetFloat(HeightKey, StartHeight), LowestHeight, HighestHeight);
-            saveHeightAt = float.MaxValue;
+            Height = StartHeight;
+            turnSoFar = turn = 0;
             go.transform.localPosition = new Vector3(0, Height, 0);
             var a = go.AddComponent<OrbitArray>();
             a.Build(conductor);
             return a;
         }
 
-        /// <summary>Moves all the rings together. The height is kept for the next time you start.</summary>
-        public static void SetHeight(float meters)
-        {
-            measuring = false;
-            goal = Height = Mathf.Clamp(meters, LowestHeight, HighestHeight);
-            PlayerPrefs.SetFloat(HeightKey, Height);
-            saveHeightAt = Time.unscaledTime + 1f; // writing to storage can take a moment, so not while the slider moves
-        }
+        /// <summary>Moves all the rings together, until the next run.</summary>
+        public static void SetHeight(float meters) => Height = Mathf.Clamp(meters, LowestHeight, HighestHeight);
 
-        /// <summary>Forgets the height you set, and fits the rings to how tall you are now.</summary>
-        public static void FitHeight()
-        {
-            PlayerPrefs.DeleteKey(HeightKey);
-            saveHeightAt = Time.unscaledTime + 1f;
-            goal = StartHeight;
-            player = default;
-            measuring = true;
-        }
-
-        static void GlideToHeight(float dt)
-        {
-            if (measuring && player.Measure(EnsoRig.Instance.EyeHeight, dt, out float eyes))
-            {
-                measuring = false;
-                goal = eyes + AboveEyes;
-            }
-            Height = Mathf.MoveTowards(Height, goal, GlideSpeed * dt);
-        }
+        /// <summary>Puts the rings back at the height they start at.</summary>
+        public static void FitHeight() => Height = StartHeight;
 
         void Build(Conductor c)
         {
@@ -703,6 +725,7 @@ namespace Enso.UnityApp
             model = new OrbitModel(c.Prob, EnsoData.Voices, hue => VoiceOrb.Hues.TryGetValue(hue, out var col) ? col : Color.white);
 
             sunAndX = new SunAndPlanetX(transform);
+            clasp = new BeamClasp(transform, model.Rings.Count);
 
             smallHoop = HoopMesh(SmallHoopSides);
             largeHoop = HoopMesh(LargeHoopSides);
@@ -767,6 +790,7 @@ namespace Enso.UnityApp
             foreach (var s in shatters) s.Dispose();
             aurora.Dispose();
             sunAndX.Dispose();
+            clasp.Dispose();
             foreach (var o in owned) Destroy(o);
         }
 
@@ -778,10 +802,11 @@ namespace Enso.UnityApp
 
         void LateUpdate()
         {
-            GlideToHeight(Time.unscaledDeltaTime);
+            turnSoFar = (turnSoFar + (double)BeamSpeed * Time.deltaTime) % 360;
+            turn = (float)turnSoFar;
             transform.localPosition = new Vector3(0, Height, 0);
+            transform.localRotation = Quaternion.Euler(0, turn, 0);
             sunAndX.Show(Time.deltaTime, conductor.IsPlaying ? conductor.Cycler.SecondsToSwitch : null);
-            if (Time.unscaledTime > saveHeightAt) { saveHeightAt = float.MaxValue; PlayerPrefs.Save(); }
             // While you point at Delete, the orb that would go lights up.
             int doomed = menu.IsOpen && menu.PointedAt == DeleteSlice ? menuRing.Voice.Orbit.Behind(menuTurn) : -1;
             foreach (var o in orbs)
@@ -795,6 +820,7 @@ namespace Enso.UnityApp
             foreach (var o in orbs) o.Follow();
             ShowBelts();
             aurora.Show(model);
+            clasp.Show(model);
             for (int i = 0; i < hoops.Length; i++)
             {
                 var r = model.Rings[i];
@@ -943,7 +969,7 @@ namespace Enso.UnityApp
                     if (other != o && other.Index < other.Ring.Voice.Orbit.Count && !other.Ring.Muted && !OrbitModel.Broken(other.Ring, other.Index))
                         belt.PressedBy(ov.At, ov.Size * 0.5f * ov.Alpha * other.Ring.Shown);
                 }
-                if (OrbitModel.FromBeam(v.At, out var toBeam, out float fromBeam)) belt.CrushedBy(toBeam, fromBeam);
+                if (OrbitModel.FromBeam(v.At, v.BeltRelease > 0f, out var toBeam, out float fromBeam)) belt.CrushedBy(toBeam, fromBeam);
                 belt.Show(r.Color, r.Shown, v, model.Fold);
                 o.Belt = belt;
             }

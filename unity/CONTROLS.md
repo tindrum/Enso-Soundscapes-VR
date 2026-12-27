@@ -25,6 +25,8 @@ controls. Each has one job:
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
+| Sun | Set off a volcano | – | – |
+| Planet X | – | Turn it in place | – |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Three panels pop out of hatches** on the ground at the edge of the moon base, placed like the hours on a clock:
@@ -192,12 +194,17 @@ room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silen
 return to the same volume. Enso never starts muted.
 
 **Orbit height** on the System panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
-Until you move it, they start at a height that fits you, about 45 cm above your eyes.
-**Reset layout** measures you again and puts them back there.
+They start at 2.5 m every time you start the app: a height you set isn't saved. **Reset layout** goes back to 2.5 m too.
 
 **Head bubble** on the System panel keeps the sun and its crackling energy away from your head. The number is how many times larger
 than your head the bubble is. The arrows change it by 1, from 0 (no bubble) to 11, and it starts at 6, which is 60 cm in every direction. Inside the
-bubble you see a plain white line in place of the energy. Enso remembers the number.
+bubble, there is no energy to see. Enso remembers the number.
+
+**The sun:** pull the trigger on it, and a volcano erupts on the far half, north or south, at the longitude you pointed at. Point at the
+lower half and it erupts on the upper half, and the other way round. It throws out a fireball. Up to 4 can go at once. The grip does nothing on the sun.
+
+**Planet X:** grip it, and turn your hand to turn it the same way, twice as far. That hand's thumbstick turns it too: left and right roll it
+like a wheel, and forward and back tip it over. Let go, and it keeps spinning round its own axis, wherever that points now. It stays that way until you restart the app.
 
 **The bar at the top of the System panel** shows how hard Enso works the headset or PC. Yellow is not too taxed, orange is working hard, and
 red means turn on the air conditioning: hardly any time to spare, or more than a tenth of the headset's frames missing.
