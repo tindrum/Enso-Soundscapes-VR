@@ -1,0 +1,42 @@
+An "oil spill" GLSL shader typically creates swirling, iridescent slicks by iteratively warping UV coordinates with noise or trig waves and mapping the distorted values into shifting RGB/hue bands. [1] (https://jacksoler.artstation.com/projects/4XvZxl?album_id=6158681), [2] (https://www.reddit.com/r/generative/comments/1km9yr4/oil_spill_glsl_shader/), [3] (https://gist.github.com/JT5D/259928c1f87adea9558a)
+
+How the effect works
+
+• Domain warping / UV feedback: Feed raw UVs into a loop of sine/cosine or noise offsets so the coordinates fold and twist naturally.
+• Iridescent palette: Sample phase-shifted trig waves (or thin-film interference math) across the warped coordinates to get rainbow sheen over dark oil bases.
+• View/motion modulation (optional): Tie warp strength or hue shifts to time, pointer/camera vectors, or hand/sensor uniforms. [1] (https://jacksoler.artstation.com/projects/4XvZxl?album_id=6158681), [2] (https://www.reddit.com/r/generative/comments/1km9yr4/oil_spill_glsl_shader/), [3] (https://gist.github.com/JT5D/259928c1f87adea9558a)
+
+Starter GLSL fragment shader (Shadertoy / WebGL-style)
+
+glsl
+void mainImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / min(iResolution.x, iResolution.y);
+    float t = iTime * 0.25;
+
+    vec2 p = uv * 2.2;
+    for (int i = 1; i < 8; i++) {
+        float fi = float(i);
+        p.x += (0.55 / fi) * sin(fi * p.y + t + fi * 0.7);
+        p.y += (0.55 / fi) * cos(fi * p.x - t * 0.8 + fi * 1.1);
+    }
+
+    float phase = length(p) * 1.6 + (p.x - p.y) * 0.7;
+    vec3 col = 0.5 + 0.5 * cos(6.28318 * (phase + vec3(0.0, 0.33, 0.67)));
+
+    // Darken troughs to keep an oily, high-contrast slick feel
+    float slick = smoothstep(-0.6, 1.4, sin(p.x * 2.0) + cos(p.y * 2.0));
+    col = mix(vec3(0.02, 0.02, 0.03), col, 0.35 + 0.65 * slick);
+
+    fragColor = vec4(col, 1.0);
+}
+Use code with caution.
+
+Community examples & references
+
+• Iterative noise notes: The r/generative "Oil Spill" GLSL shader thread describes twisting emerging naturally from feeding distorted UVs back into noise.
+• Three.js + Leap Motion code: See the GLSL Leap Oil Spill Gist for a ShaderMaterial loop driven by palm uniforms, or the GLSL Leap Oil Spill Pen on CodePen for the interactive context.
+• Other variants: Shadertoy hosts a recent Oil spill shader entry, and game-art breakdowns like Oil Puddle Shader on ArtStation pair rotating noise layers with view-angle iridescence. [1] (https://www.shadertoy.com/view/s3V3Wd), [2] (https://jacksoler.artstation.com/projects/4XvZxl?album_id=6158681), [3] (https://www.reddit.com/r/generative/comments/1km9yr4/oil_spill_glsl_shader/), [4] (https://gist.github.com/JT5D/259928c1f87adea9558a), [5] (https://codepen.io/cabbibo/details/nyjEZm)
+Share your target setup so I can adapt the shader code and uniforms:
+• Runtime (Shadertoy, Three.js, raw WebGL2, Godot, Unity)
+• GLSL version (ES 1.00, ES 3.00, desktop core)
+• Visual goal (2D abstract loop, world-space puddle, interactive mouse/touch ripples)

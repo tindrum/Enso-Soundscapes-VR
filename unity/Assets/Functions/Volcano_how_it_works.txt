@@ -1,0 +1,27 @@
+
+How It Works
+
+Let \(r^2 = x^2 + y^2\) be the squared distance from the center \((0,0)\). The equation subtracts a narrow "crater" bell curve from a wide "mountain" bell curve:
+• The Mountain Base (\(H(t) \cdot e^{-r^2/\sigma_m^2}\)): Controls the overall cone. \(\sigma _{m}\) sets the width of the mountain's base, while \(H(t)\) controls its height over time.
+• The Crater (\(C(t) \cdot e^{-r^2/\sigma_c^2}\)): Carves out the center. To ensure it only hollows out the middle rather than flattening the whole mountain, set \(\sigma_c < \sigma_m\) (for example, \(\sigma_m = 3\) and \(\sigma_c = 1\)).
+
+Controlling the Animation (\(t\))
+
+To make the mountain grow first and form a crater later, define \(H(t)\) and \(C(t)\) so the crater activates after a delay:
+1. Mountain Growth: Use a smooth saturation curve so the mountain rises and levels off:
+\(H(t)=5\left(1-e^{-0.5t}\right)\)
+2. Delayed Crater Formation: Use a sigmoid (S-curve) shifted in time (e.g., centered at \(t = 6\)) so the crater depth stays near \(0\) early on, then smoothly depresses the peak:
+\(C(t)=\frac{3.5}{1+e^{-2(t-6)}}\)
+
+Visual Evolution
+
+Below is a cross-section (\(y = 0\)) showing how the profile changes at \(t = 2\) (growing peak), \(t = 5\) (maximum height), and \(t = 9\) (crater formed):
+
+Ready-to-Use Code / Graphing Form
+
+If you are pasting this into a 3D grapher (like Desmos 3D, GeoGebra, or a shader), you can write it compactly as:
+\(z=5(1-e^{-0.5t})e^{-(x^{2}+y^{2})/9}-\frac{3.5}{1+e^{-2(t-6)}}e^{-(x^{2}+y^{2})}\)
+If you'd like to tailor this further, let me know:
+• Which software or language you are using (e.g., Desmos, Blender, GLSL, Python)
+• Whether you want asymmetrical terrain or noise added to make it look less uniform
+I can adjust the formula or provide a ready-to-run script.
