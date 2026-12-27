@@ -28,6 +28,7 @@ controls. Each has one job:
 | Sun | Set off a volcano | – | – |
 | Planet X | – | Turn it in place | – |
 | Door handle in the bedroom | – | Turn it down as far as your hand goes; it springs back | – |
+| Painting in the bedroom | – | Push it aside; let go and it swings back. Set it nearly level and it snaps to level | – |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Three panels pop out of hatches** on the ground at the edge of the moon base, placed like the hours on a clock:
@@ -57,6 +58,7 @@ green dome, which pulses brightly, and use it to send the monolith away. Steps i
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
 through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
+The paintings turn on their nails but don't come off the wall. One that swings back may come to rest a little off level.
 
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
@@ -237,6 +239,7 @@ free if your hand strays too far above or below its ring.
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
 | Turning a door handle | Faint, with a knock where it stops |
+| Pushing a painting aside | Faint, more when it moves faster; a knock when it is level |
 | A sound orb snapping to another | One short knock |
 | Pulling one out of a stack | One strong knock |
 | Rolling an orb to the next slice while it is snapped | A light tick |

@@ -58,7 +58,7 @@ namespace Enso.UnityApp
 
         public void GripMove(Pointer p)
         {
-            if (holder != p) return;
+            if (holder != p || this == null) return; // the room can vanish while you hold it
             float turned = startAngle + (startHeight - HandHeight(p)) / Lever * Mathf.Rad2Deg;
             float before = angle;
             angle = Mathf.Clamp(turned, 0, MostTurned);
@@ -70,7 +70,7 @@ namespace Enso.UnityApp
 
         public void GripRelease(Pointer p)
         {
-            if (holder != p) return;
+            if (holder != p || this == null) return;
             holder = null;
             if (caught) Play(up);
             caught = false;
