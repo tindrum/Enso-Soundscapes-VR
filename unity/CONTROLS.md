@@ -60,6 +60,7 @@ Point through the wall at it and press the trigger or the bumper to send the mon
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
 through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
+The tempo orbs and their rings stay out of sight and out of reach, and Enso's music plays on unheard, until you are through the doorway.
 The paintings turn on their nails but don't come off the wall. One that swings back may come to rest a little off level.
 
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and

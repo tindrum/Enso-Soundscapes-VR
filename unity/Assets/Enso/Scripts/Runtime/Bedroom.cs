@@ -1,6 +1,7 @@
 // Enso Soundscapes (Unity port) — the bedroom beyond the monolith: a room as for Louis XIV, plain pale blue walls, and light
 // from nowhere. You find yourself in it when the light show ends. A waltz plays. The only way out is a doorway without a
-// door, and through it you see the moon and the planets, from the place where the monolith stood.
+// door, and through it you see the moon, from the place where the monolith stood. The tempo orbs and Enso's own music
+// come back when you are through it.
 //
 // The room is where the ground, the hills and the outer planets are too. EnsoBedroomMask.shader keeps those out of it, so
 // nothing on the moon has to be hidden, and the view through the doorway is the real one.
@@ -76,9 +77,13 @@ namespace Enso.UnityApp
 
         const float WhiteFor = 0.6f, WhiteFades = 5f; // seconds
         const float WaltzAfter = 3.5f, WaltzFades = 5f, WaltzLoudness = 0.4f;
-        const float MoonHeardFrom = 2.4f, MoonOnlyAt = 0.7f; // meters from the doorway: between these, the waltz gives way to Enso
+        const float WaltzFadesFrom = 2.4f, WaltzGoneAt = 0.35f; // meters from the doorway
+        const float MusicReturns = 1.5f;            // seconds that Enso's music, which plays on unheard, takes to its usual loudness outside
 
         // After everything on the moon. The room's own queues are in its shaders: 3320 and 3340.
+        // Unity goes by a renderer's sortingOrder before it looks at the queue, and some glows on the moon have one of up to 6. So
+        // everything in the room has a higher one.
+        const int RoomOrder = 100;
         const int ClearQueue = 3300, DoorwayQueue = 3390, HandsQueue = 3500, RaysQueue = 3600;
         const int RoomLayer = 8;
         const string Folder = "EnsoBedroom/";
@@ -93,8 +98,10 @@ namespace Enso.UnityApp
         AudioSource waltz;
         Material doorwayWhite;
         readonly List<Material> made = new List<Material>();
+        readonly List<Renderer> first = new List<Renderer>(); // these are drawn before the moon
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
         readonly Dictionary<Material, int> usualQueue = new Dictionary<Material, int>();
+        readonly Dictionary<Renderer, int> usualOrder = new Dictionary<Renderer, int>();
         Locomotion walking;
         Func<Vector3, Vector3, Vector3> usualLimit;
         Func<float, float, float> usualGround;
@@ -156,6 +163,10 @@ namespace Enso.UnityApp
             BringForward(walking.Lines);
             Shader.SetGlobalFloat(WhiteId, 1);
             room.SetActive(true);
+            OrbitArray.Hidden = true;
+            EnsoAudio.Ambience = 0;
+            var music = EnsoApp.Instance.Conductor;
+            if (!music.IsPlaying) music.SetPlaying(true); // so that there is something to come back to
         }
 
         /// <summary>You are through the doorway. What is behind you goes, and only the moon is left.</summary>
@@ -166,7 +177,20 @@ namespace Enso.UnityApp
             Pointer.Sees = ~0;
             foreach (var m in usualQueue) if (m.Key != null) m.Key.renderQueue = m.Value;
             usualQueue.Clear();
+            foreach (var r in usualOrder) if (r.Key != null) r.Key.sortingOrder = r.Value;
+            usualOrder.Clear();
             Shader.SetGlobalFloat(WhiteId, 0);
+            OrbitArray.Hidden = false;
+            StartCoroutine(BringMusicBack());
+        }
+
+        IEnumerator BringMusicBack()
+        {
+            for (float t = 0; t < MusicReturns; t += Time.deltaTime)
+            {
+                EnsoAudio.Ambience = t / MusicReturns;
+                yield return null;
+            }
             EnsoAudio.Ambience = 1;
         }
 
@@ -177,7 +201,7 @@ namespace Enso.UnityApp
             walking.Reach = usualReach;
             underway = false;
             current = null;
-            Destroy(gameObject);
+            Destroy(gameObject, 2 * MusicReturns); // the music may still be coming back
             playerLeft?.Invoke();
         }
 
@@ -186,19 +210,23 @@ namespace Enso.UnityApp
             foreach (var m in made) Destroy(m);
             if (madeMesh != null) Destroy(madeMesh);
             if (current == this) current = null;
-            if (inside) { Pointer.Sees = ~0; Shader.SetGlobalFloat(WhiteId, 0); } // the app is closing
+            if (inside) { Pointer.Sees = ~0; Shader.SetGlobalFloat(WhiteId, 0); OrbitArray.Hidden = false; } // the app is closing
         }
 
         /// <summary>Hands and rays are drawn after the room, or its walls would cover them.</summary>
         void BringForward(IEnumerable<Renderer> renderers)
         {
             foreach (var r in renderers)
+            {
+                if (!usualOrder.ContainsKey(r)) usualOrder[r] = r.sortingOrder;
+                r.sortingOrder = RoomOrder + usualOrder[r];
                 foreach (var m in r.sharedMaterials)
                 {
                     if (m == null || usualQueue.ContainsKey(m)) continue;
                     usualQueue[m] = m.renderQueue;
                     m.renderQueue = m.renderQueue > 2500 ? RaysQueue : HandsQueue;
                 }
+            }
         }
 
         void Update()
@@ -213,10 +241,10 @@ namespace Enso.UnityApp
                 if (doorwayWhite != null) Ui3D.SetColor(doorwayWhite, new Color(1, 1, 1, white));
 
                 float toDoorway = new Vector2(head.x, head.z - DoorWall).magnitude;
-                float moon = head.z < DoorWall ? 1 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(MoonHeardFrom, MoonOnlyAt, toDoorway));
-                EnsoAudio.Ambience = moon;
+                float near = head.z < DoorWall ? 1 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(WaltzFadesFrom, WaltzGoneAt, toDoorway));
+                EnsoAudio.Ambience = 0;
                 if (waltz.clip != null && !waltz.isPlaying && age - Time.deltaTime < WaltzAfter && age >= WaltzAfter) waltz.Play();
-                waltz.volume = WaltzLoudness * (1 - moon) * Mathf.Clamp01((age - WaltzAfter) / WaltzFades);
+                waltz.volume = WaltzLoudness * (1 - near) * Mathf.Clamp01((age - WaltzAfter) / WaltzFades);
 
                 if (head.z < Threshold) Vanish();
                 else KeepIn(head);
@@ -327,6 +355,7 @@ namespace Enso.UnityApp
             waltz.volume = 0;
 
             foreach (var t in room.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = RoomLayer;
+            foreach (var r in room.GetComponentsInChildren<Renderer>(true)) if (!first.Contains(r)) r.sortingOrder = RoomOrder;
         }
 
         /// <summary>One model at its place, in the app's materials.</summary>
@@ -413,7 +442,9 @@ namespace Enso.UnityApp
                     go.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
                     var all = new Material[filter.sharedMesh.subMeshCount];
                     for (int i = 0; i < all.Length; i++) all[i] = material;
-                    go.AddComponent<MeshRenderer>().sharedMaterials = all;
+                    var drawn = go.AddComponent<MeshRenderer>();
+                    drawn.sharedMaterials = all;
+                    if (material == close) first.Add(drawn);
                 }
         }
 
