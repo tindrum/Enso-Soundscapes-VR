@@ -53,7 +53,7 @@ namespace Enso.UnityApp
                 orb.w = r.ClaspRadius;
                 mats[i].SetVector("_Orb", orb);
                 mats[i].SetFloat("_Clasp", clasp);
-                mats[i].SetFloat("_Clock", model.Clock);
+                mats[i].SetFloat("_Clock", model.Clock * Photosensitive.Pace);
             }
         }
 

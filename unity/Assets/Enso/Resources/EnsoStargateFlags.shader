@@ -73,7 +73,7 @@ Shader "Enso/Stargate Flags"
                 float3 c = back.rgb * back.a;
                 c = LinearLight(c, float4(middle.rgb, middle.a * 0.8));
                 c = PinLight(c, float4(front.rgb, front.a * 0.85));
-                return float4(ForScreen(c * _Bright, i.pos.xy), 1);
+                return float4(ForScreen(Softened(c) * _Bright, i.pos.xy), 1);
             }
             ENDCG
         }

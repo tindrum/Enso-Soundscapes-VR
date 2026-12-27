@@ -29,6 +29,8 @@ namespace Enso
         /// <summary>The first repeat waits at least this long, so that a quick flick is one turn.</summary>
         public const float FirstRepeat = 0.3f;
         const float SteadySeconds = 0.15f;
+        /// <summary>Repeated turns never come faster than this, in seconds. For people whom a quickly changing view could hurt.</summary>
+        public static float QuickestRepeat;
 
         Kind now, leaning;
         float steady, held, progress;
@@ -64,7 +66,7 @@ namespace Enso
 
             if (!repeat) return Kind.Waiting;
             held += dt;
-            progress += dt / RepeatSeconds(push, rule.LightTurn);
+            progress += dt / Math.Max(QuickestRepeat, RepeatSeconds(push, rule.LightTurn));
             if (progress < 1) return Kind.Waiting;
             if (held < FirstRepeat || toward == Kind.Waiting || toward == Kind.Forward)
             {

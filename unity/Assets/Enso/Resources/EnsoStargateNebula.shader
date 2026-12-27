@@ -55,7 +55,7 @@ Shader "Enso/Stargate Nebula"
                 float3 c = ToScreen(tex2D(_MainTex, i.at * 0.5 + 0.5).rgb);
                 c = saturate((c - _Black) / (1 - _Black));
                 float edge = smoothstep(1, 0.35, length(i.at));
-                return float4(saturate(FromScreen(saturate(c * _Bright)) * edge * _Shown), 0);
+                return float4(saturate(FromScreen(Softened(saturate(c * _Bright))) * edge * _Shown), 0);
             }
             ENDCG
         }

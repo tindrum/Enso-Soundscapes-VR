@@ -124,6 +124,13 @@ float4 Rippled(float4 c, Water w, float dark)
     return float4(lerp(color, float3(0.85, 0.95, 1), crest), max(much, crest));
 }
 
+// ---- For "Photosensitive safe" ----
+
+float _Calm;                        // 1 while it is checked
+
+// Flashes of pure red are the riskiest ones, so it turns to coral.
+float3 Softened(float3 c) { return lerp(c, max(c, c.r * 0.4), _Calm); }
+
 struct appdata
 {
     float4 vertex : POSITION;

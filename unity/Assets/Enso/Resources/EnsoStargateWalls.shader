@@ -194,7 +194,7 @@ Shader "Enso/Stargate Walls"
                 // Those two can swallow a light glow, so a little of every plane is simply added.
                 c = max(c, layer[1].rgb * layer[1].a * 0.8);
                 c = max(c, layer[2].rgb * layer[2].a * 0.9);
-                return float4(ForScreen((c + hot * 0.4) * _Bright, i.pos.xy), 1);
+                return float4(ForScreen(Softened(saturate(c + hot * 0.4)) * _Bright, i.pos.xy), 1);
             }
             ENDCG
         }

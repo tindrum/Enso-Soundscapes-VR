@@ -14,6 +14,8 @@ the mouse and keyboard.
 - **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to the
   next track every 8 minutes, blending keys), the six **tracks**, and **Key** /
   **Mode** pickers to play any track in your own key. Grip it to move it.
+- **Photosensitive safe**, at the bottom of the control panel, calms everything that flashes fast. It is checked at every start. See
+  *Flashing lights* below.
 - **About** and **System** panels, at Hatch 3 to your right and Hatch 9 to your left. System shows the frame rate and CPU load,
   and holds the settings you rarely change. See *The pop-out panels* below.
 - **Hiding a panel**: point at the green dome on its hatch, on the ground, and press the
@@ -157,6 +159,20 @@ colors under them. `DropWidth`, `DropGrowth` and the lines beside them in `Starg
 
 To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
 slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
+
+## Flashing lights
+
+**Photosensitive safe** on the control panel is checked at every start, and is never saved. `Photosensitive.cs` holds it. While it is checked:
+
+- The Stargate show runs at a tenth of its speed and much dimmer, pure red turns to coral, both eyes see the same colors, and the trigger
+  drops two circles a second. The numbers start with `Calm` at the top of `StargateShow.cs`.
+- The energy beams, the belts' lightning and the threads from a hiding panel jump twice a second instead of 9 to 18 times.
+- The monolith's blue lines and squares fade instead of blinking, explosions hardly flash, flames move slowly, the sound orbs' cores
+  glow up and down gently, and repeated snap turns come at most twice a second.
+
+The aim is the usual limit for television and the web: no large area flashes more than three times a second. The Stargate show was measured
+on films of it, and the other effects were not. Nobody has tested the app officially. Not calmed: the small note plates that light up when you
+play them, and the real room. If you add something that flashes, ask `Photosensitive.Safe` in a script or `_FlashesAllowed` in a shader.
 
 ## The bedroom beyond the monolith
 

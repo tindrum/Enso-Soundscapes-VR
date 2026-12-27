@@ -80,7 +80,7 @@ namespace Enso.UnityApp
         void Move(float dt, float? secondsLeft)
         {
             show.Tick(dt, secondsLeft);
-            clock += dt * (1f + AgitatedClock * show.Agitation);
+            clock += dt * (1f + AgitatedClock * show.Agitation) * Photosensitive.Pace;
             ComeAndGo(dt);
             for (int i = 0; i < Most; i++)
             {
