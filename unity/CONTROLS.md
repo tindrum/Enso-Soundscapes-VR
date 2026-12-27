@@ -81,11 +81,15 @@ face left and right, so turn the orb or the stack with the other hand's thumbsti
 
 | Control | What to do with the trigger | What it does |
 |---|---|---|
-| **OCTAVE** dial, on the left | Hold it and drag right or left | Right is higher, left is deeper. Straight up is the middle. The six marks are the octaves C1 to C6 |
-| **VOLUME** slider, on the right | Hold it and drag up or down, or pull the trigger anywhere on its slot | Up is louder. All the way down is muted |
+| **OCTAVE** dial, on the left | Hold it and push that hand's thumbstick right or left, or drag right or left | Right is higher, left is deeper. Straight up is the middle. The six marks are the octaves C1 to C6 |
+| **VOLUME** slider, on the right | Hold it and push that hand's thumbstick up or down, or drag up or down. You can also pull the trigger anywhere on its slot | Up is louder. All the way down is muted |
 | Blue cover, under the dial | Pull | Opens or closes it |
 | Switch under the cover | Pull, with the cover open | Flips it between **FOLLOW** and **LOCAL** |
 
+- **With the thumbstick,** a small push is slow, for fine changes. A full push takes about 4 seconds across the whole dial and 1.5 seconds across the slider. Once
+  you use it, moving your hand no longer counts until you pull the trigger again. The stick does nothing else meanwhile, even if a hand is gripping the orb. Slanted pushes
+  follow **Orb control**, as for rolling.
+- **The dial, the slider and the artificial horizon always agree.** They show the same settings, so changing one moves the others.
 - **FOLLOW** (switch down): in a stack, the orb uses the volume and octave of the first orb, the one in front. Its dial and slider move along with that one. Changing either on
   any orb that follows, here or with the bumper, changes the first orb and all that follow it.
 - **LOCAL** (switch up, tip glowing blue): the orb uses its own volume and octave, whatever stack it is in.
@@ -248,6 +252,7 @@ What lights up:
 | Holding the control panel or a sound orb | Forward or back | Push it away or pull it closer |
 | Holding a sound orb | Left or right | Roll it counterclockwise or clockwise |
 | Holding a tempo orb | Along its ring, as you see it | Steer it around the ring |
+| Trigger held on a sound orb's dial or slider | Left or right, or up or down | Turn the dial, or move the slider |
 | The other hand holds a sound orb | Any way | Turn that orb, and its stack. Press the stick in to turn it back to face you |
 | Holding nothing, **Warp** mode | Forward, then let go | Warp to the circle (pull the trigger to cancel) |
 | | Left or right | Turn 45° |

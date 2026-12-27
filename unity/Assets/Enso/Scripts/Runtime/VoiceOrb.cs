@@ -438,6 +438,9 @@ namespace Enso.UnityApp
         const float DialTravel = 0.6f; // meters of dragging sideways, at an orb up to 2 m away, from the lowest octave to the highest
         Pointer dialing;               // the ray whose trigger holds the dial
         Vector2 dialFrom;
+        const float DialSpeed = 15f;   // semitones per second, with the stick all the way over
+        bool dialOnStick;              // the stick has turned it in this pull, so moving your hand no longer counts
+        float dialTurn;                // semitones, since the pull began
 
         /// <summary>A ray is on one of its controls, so its name and notes show.</summary>
         public void PointedAt()
@@ -451,14 +454,30 @@ namespace Enso.UnityApp
         {
             if (dialing != null || rolling != null || !Beside(p, out dialFrom)) return;
             dialing = p;
+            dialOnStick = false;
+            dialTurn = 0;
             StartRoll();
         }
 
-        public void DialDrag(Pointer p)
+        /// <summary>stick: how far that hand's thumbstick is pushed right, -1 to 1.</summary>
+        public void DialDrag(Pointer p, float stick)
         {
-            if (dialing != p || over || !Beside(p, out Vector2 at)) return;
-            float semitones = (at.x - dialFrom.x) / DialTravel * (Conductor.HighestStart - Conductor.LowestStart);
-            RollTo(p, semitones / (notesScale != null ? 48f : 12f)); // a full turn of the notes is four octaves in fifths, and one in order of pitch
+            if (dialing != p || over) return;
+            float turn = notesScale != null ? 48f : 12f;
+            if (stick != 0)
+            {
+                dialOnStick = true;
+                // One slice past the ends, so that it surely gets there, but turns back at once.
+                float slice = turn / notes.Length;
+                dialTurn = Mathf.Clamp(dialTurn + StickAim.Speed(stick, StickDeadzone) * DialSpeed * Time.unscaledDeltaTime,
+                    Conductor.LowestStart - rollFrom - slice, Conductor.HighestStart - rollFrom + slice);
+            }
+            else if (!dialOnStick)
+            {
+                if (!Beside(p, out Vector2 at)) return;
+                dialTurn = (at.x - dialFrom.x) / DialTravel * (Conductor.HighestStart - Conductor.LowestStart);
+            }
+            RollTo(p, dialTurn / turn); // a full turn of the notes is four octaves in fifths, and one in order of pitch
         }
 
         public void DialRelease(Pointer p)
@@ -468,6 +487,8 @@ namespace Enso.UnityApp
             SaveOctave();
         }
 
+        /// <summary>The volume it uses, 0 to 1.</summary>
+        public float Volume => Source.Settings.Fill;
         public void SlideVolume(Pointer p, float to) => ChangeVolume(p, to);
 
         public void SetCover(bool open)

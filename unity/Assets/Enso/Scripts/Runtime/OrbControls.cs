@@ -1,6 +1,7 @@
 // Enso Soundscapes (Unity port) — the controls on the sides of a sound orb, worked with the trigger: a dial for the octave on
 // its left, a slider for the volume on its right, and under the dial a switch with a blue cover. Off, the orb uses
 // the octave and volume of the first orb in its stack. On, which takes an open cover, it uses its own, and the tip glows.
+// While the trigger holds the dial or the slider, that hand's thumbstick moves it too.
 // The shapes are objects in the Blender model, found by their names; see InstrumentBody.cs. VoiceOrb.cs does the work.
 using System;
 using UnityEngine;
@@ -57,12 +58,12 @@ namespace Enso.UnityApp
 
             dial = Part("Octave knob");
             dial.Pressed = (p, hit) => orb.DialPress(p);
-            dial.Dragged = p => orb.DialDrag(p);
+            dial.Dragged = p => orb.DialDrag(p, dial.Aim.Right);
             dial.Released = p => orb.DialRelease(p);
 
             slider = Part("Volume slider");
             slider.Pressed = SliderPress;
-            slider.Dragged = SliderDrag;
+            slider.Dragged = p => SliderHeld(p, slider.Aim.Up);
             Bounds slot = InstrumentBody.VolumeSlot, cap = slider.Shape.bounds;
             middle = slot.center.y;
             reach = Mathf.Max(0.01f, slot.extents.y - cap.extents.y);
@@ -74,7 +75,7 @@ namespace Enso.UnityApp
             var trackPart = track.gameObject.AddComponent<Control>();
             trackPart.Orb = orb;
             trackPart.Pressed = SliderPress;
-            trackPart.Dragged = SliderDrag;
+            trackPart.Dragged = p => SliderHeld(p, trackPart.Aim.Up);
             trackPart.Glow = slider;
 
             lever = Part("Switch lever");
@@ -139,6 +140,7 @@ namespace Enso.UnityApp
 
         void SliderPress(Pointer p, RaycastHit hit)
         {
+            sliderOnStick = false;
             grabbedAt = 0;
             if (Along(p, out float at))
             {
@@ -151,6 +153,23 @@ namespace Enso.UnityApp
         void SliderDrag(Pointer p)
         {
             if (Along(p, out float at)) orb.SlideVolume(p, Mathf.Clamp01(((at + grabbedAt - middle) / reach + 1f) / 2f));
+        }
+
+        const float SliderSeconds = 1.5f;               // from one end to the other, with the stick all the way over
+        bool sliderOnStick;                             // the stick has moved it in this pull, so where you point no longer counts
+        float sliderAt;                                 // where the stick has it, 0 to 1
+
+        void SliderHeld(Pointer p, float stick)
+        {
+            if (stick != 0 && !sliderOnStick)
+            {
+                sliderOnStick = true;
+                sliderAt = orb.Volume;
+            }
+            if (!sliderOnStick) { SliderDrag(p); return; }
+            if (stick == 0) return;
+            sliderAt = Mathf.Clamp01(sliderAt + StickAim.Speed(stick, Control.Deadzone) / SliderSeconds * Time.unscaledDeltaTime);
+            orb.SlideVolume(p, sliderAt);
         }
 
         float LeverAngle => orb.Settings.Local ? -LeverTip : LeverTip;
@@ -174,8 +193,11 @@ namespace Enso.UnityApp
         }
 
         /// <summary>Something on the orb that the trigger works. The grip and the bumper on it still belong to the orb.</summary>
-        sealed class Control : MonoBehaviour, IHoverPoint
+        sealed class Control : MonoBehaviour, IHoverPoint, IStickTarget
         {
+            public const float Deadzone = 0.15f;
+            public readonly StickAim Aim = new StickAim();
+            public bool UsesStick => Dragged != null;
             public VoiceOrb Orb;
             public Mesh Shape;
             public Vector3 Home;              // where it is in the model, in the orb's radius
@@ -201,6 +223,7 @@ namespace Enso.UnityApp
             public void Drag(Pointer p)
             {
                 Orb.PointedAt();
+                Aim.Move(p.ControlStick.x, p.ControlStick.y, Deadzone, VoiceOrb.SlantedDrags);
                 Dragged?.Invoke(p);
             }
             public void Release(Pointer p) => Released?.Invoke(p);
