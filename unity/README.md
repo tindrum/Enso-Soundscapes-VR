@@ -52,8 +52,8 @@ the mouse and keyboard.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the start line (to the right of the control panel) once per
-  loop. It grows and brightens on the way there. Just before the line it slows down, more and more, while filaments of the energy
-  close round its front. Then it shatters along the seams of its surface. That changes only the picture: the notes keep their time.
+  loop. It grows and brightens on the way there. Just before the line it slows down to 40% of its speed, while the beams there
+  spread out into a net like a hammock, catch it, and close softly round its front. Then it shatters along the seams of its surface and blows the net apart. The pieces fly on as fast as it still went. That changes only the picture: the notes keep their time.
   If the instrument plays, there is a white flash and a blast wave, and the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
@@ -72,7 +72,7 @@ the mouse and keyboard.
     To play with it, start at the top of `OmegaShow.cs`. `SphereShapes.cs` has the functions it calls, for your own scripts: outlines (`Shapes`),
     circles that swirl inside one (`Swarm`), and pressing a flat shape onto a sphere (`SpherePress`). To try those, add the **Shape On Sphere** component to a sphere in the Editor.
   - **Volcanoes:** pull the trigger on the sun, and one erupts at the same longitude but on the other half, north or south, so that it
-    doesn't shoot at you. Its shape is one Gaussian minus another, and a fireball flies out of the crater. The function and its numbers are at the top of `SunVolcano.cs`.
+    doesn't shoot at you. Its shape is one Gaussian minus another, and a fireball flies out of the crater. It burns down to a quarter of its size and leaves a trail of smoke, which only widens and thins out. The function and its numbers are at the top of `SunVolcano.cs`.
   - **Turning Planet X:** grip it and turn your hand, or push that hand's thumbstick. It keeps spinning round its own axis, wherever
     you leave that pointing. Lay the axis flat, and it rolls along like Uranus.
   - The sun and the energy never show close to your head, inside a bubble around it. **Head bubble** on the
@@ -519,7 +519,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, `sound-orb.blend`, the sound orb, and `Bedroom`, the pieces of the bedroom. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamClasp`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `Bedroom`, `DoorHandle`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamNet`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `Bedroom`, `DoorHandle`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoBedroom.shader` | Everything in the bedroom (in `Bedroom.cginc`). `EnsoBedroomMask.shader` keeps the moon out of it. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
@@ -528,8 +528,8 @@ is selected. Headphones give the strongest effect.
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
 | `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |
-| `Resources/EnsoBeamClasp.shader` | The filaments that close round a planet's front at the line. `BeamClasp.cs` says where they land. |
-| `Resources/EnsoVolcano.shader`, `EnsoFireball.shader` | A volcano on the sun, and what flies out of it. `SunVolcano.cs` times them. |
+| `Resources/EnsoBeamNet.shader` | The threads of the net that catches planets at the line. Its shape is `NetPlace` in `Energy.cginc`, and `OrbitModel` in `OrbitArray.cs` says when (the numbers that start with `Net`, and `SlowTo`). |
+| `Resources/EnsoVolcano.shader`, `EnsoFireball.shader`, `EnsoSmoke.shader` | A volcano on the sun, what flies out of it, and its smoke. `SunVolcano.cs` times them. |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples, the moon base and the sound orb. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |

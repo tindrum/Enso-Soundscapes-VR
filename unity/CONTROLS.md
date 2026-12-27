@@ -223,7 +223,7 @@ than your head the bubble is. The arrows change it by 1, from 0 (no bubble) to 1
 bubble, there is no energy to see. Enso remembers the number.
 
 **The sun:** pull the trigger on it, and a volcano erupts on the far half, north or south, at the longitude you pointed at. Point at the
-lower half and it erupts on the upper half, and the other way round. It throws out a fireball. Up to 4 can go at once. The grip does nothing on the sun.
+lower half and it erupts on the upper half, and the other way round. It throws out a fireball that trails smoke. Up to 4 can go at once. The grip does nothing on the sun.
 
 **Planet X:** grip it, and turn your hand to turn it the same way, twice as far. That hand's thumbstick turns it too: left and right roll it
 like a wheel, and forward and back tip it over. Let go, and it keeps spinning round its own axis, wherever that points now. It stays that way until you restart the app.

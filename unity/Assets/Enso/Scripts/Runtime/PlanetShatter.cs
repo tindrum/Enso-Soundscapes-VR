@@ -210,7 +210,7 @@ namespace Enso.UnityApp
 
         public void Dispose() { Object.Destroy(mesh); Object.Destroy(mat); }
 
-        public void Break(float seed, Color planetColor, float bright, float size, Quaternion turned, bool burns)
+        public void Break(float seed, Color planetColor, float bright, float size, bool burns)
         {
             float now = Time.timeSinceLevelLoad; // the shaders' own clock
             cutter.Cut(sphere, seed, now);
@@ -223,18 +223,18 @@ namespace Enso.UnityApp
             color = planetColor;
             broken = true;
             shape.localScale = Vector3.one * (size / 2);
-            shape.localRotation = turned;
             mat.SetFloat("_Seed", seed);
             mat.SetFloat("_Bright", bright);
             mat.SetFloat("_BrokeAt", now);
             mat.SetFloat("_Fire", burns ? 1 : 0);
         }
 
-        public void Show(Vector3 at, float age, float seconds, float alpha)
+        public void Show(Vector3 at, Quaternion turned, float age, float seconds, float alpha)
         {
             if (!broken) return;
             if (!renderer.enabled) renderer.enabled = true;
             shape.localPosition = at;
+            shape.localRotation = turned;
             color.a = alpha;
             mat.SetColor("_Color", color);
             mat.SetFloat("_Age", age);
