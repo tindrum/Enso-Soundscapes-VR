@@ -15,7 +15,7 @@ namespace Enso.UnityApp
         bool? toldSafe;
 
         // What it says under "Photosensitive safe".
-        const string SafeText = "Calms the fast flashing. If flashing lights ever gave you a seizure,\nas Pokémon episode 38, \"Dennō Senshi Porygon\", did to many kids,\nleave it checked. Uncheck it and you're on your own.";
+        const string SafeText = "Calms the fast flashing. If flashing lights ever gave you a seizure,\nas Pokémon episode 38, \"Dennō Senshi Porygon\" did to many kids,\nleave it checked. Uncheck it and you're on your own.";
         const string UnsafeText = "Fast, bright flashing is on. It can cause seizures, even if you\nnever had one before. You're on your own.\nEnso checks this again at every start.";
         static readonly Color Warning = new Color(1f, 0.62f, 0.25f);
 
