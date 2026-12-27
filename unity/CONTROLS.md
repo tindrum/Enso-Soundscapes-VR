@@ -2,7 +2,7 @@
 
 > **Keep this in step with the app.** Any change to the controls must update this file in
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
-> `EnsoRig.cs`, `VoiceOrb.cs`, `OrbControls.cs`, `OrbStack.cs`, `CoreGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
+> `EnsoRig.cs`, `VoiceOrb.cs`, `OrbControls.cs`, `OrbStack.cs`, `CoreGesture.cs` and `StickGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
 > `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
 > `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`.
 
@@ -240,7 +240,7 @@ change the notes the music plays.
 
 **Dragging** with the trigger held plays each note you cross. You can start outside the orbs: pull the trigger while you point at nothing, or at
 something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a dial, a switch, a tempo orb, a hatch dome or the monolith belongs
-to that, and plays no notes until you let go and pull again. So does one that cancels a warp or closes a menu. A fast sweep is spread out to about
+to that, and plays no notes until you let go and pull again. So does one that cancels a teleport or closes a menu. A fast sweep is spread out to about
 22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
 plays. The core plays nothing when you cross it, and the notes start again when you are back on the halo.
 
@@ -258,12 +258,34 @@ What lights up:
 | Holding a tempo orb | Along its ring, as you see it | Steer it around the ring |
 | Trigger held on a sound orb's dial or slider | Left or right, or up or down | Turn the dial, or move the slider |
 | The other hand holds a sound orb | Any way | Turn that orb, and its stack. Press the stick in to turn it back to face you |
-| Holding nothing, **Warp** mode | Forward, then let go | Warp to the circle (pull the trigger to cancel) |
-| | Left or right | Turn 45° |
+| Holding nothing, **Teleport** mode | Forward, then let go | Go to the circle (pull the trigger to cancel) |
+| | Left or right | Snap turn |
 | | Back | Turn around |
-| Holding nothing, **Push to move** mode | Any way | Glide that way, relative to where you look |
+| Holding nothing, **Smooth** mode, the moving stick | Any way | Glide that way, relative to where you look |
+| Holding nothing, **Smooth** mode, the other stick | Forward first, then any way | Walk that way, relative to where you look, until you let go. You can curve, swerve and back up |
+| | Left or right | Snap turn |
+| | Back | Turn around |
 
-Choose the mode on the control panel. After you let go of something, let the
+These settings are in `Locomotion.cs`, and Enso remembers them:
+
+| Setting | At first | What it does |
+|---|---|---|
+| Teleport or Smooth | Teleport | How you get around |
+| Left or Right, for Smooth | Left | The stick that glides you. The other one walks and turns |
+| Snap-turn angle | 45° | How far one snap turn goes, from 0° to 90° in steps of 5°. At 0°, left and right do nothing |
+| Allow repeat | Off | Holding the stick on a turn keeps turning you |
+| About face 180 | On | Pulling the stick back turns you around |
+
+**Which way counts:** in Teleport, forward, left, right and back each reach 45° either side. On the other stick in Smooth they reach
+15°, and a push between them does nothing. The first clear direction decides what the whole push does.
+
+**One push is one turn.** To turn again, let the stick go back to the middle: within 5% of it on the other stick in Smooth, 25% in Teleport.
+
+**With Allow repeat on,** a held turn repeats, faster the farther you push: once a second at the lightest push, twice a second at half,
+10 times a second at a full push. (In Teleport, a turn takes a push of 60%, and the speed grows from there.) The first repeat waits 0.3 seconds, so a quick flick is still one turn. In Smooth even a very light push turns you, once it has
+been steady for 0.15 seconds. Slanting out of the 15° pauses the turning.
+
+Choose between Teleport and Smooth on the control panel. After you let go of something, let the
 thumbstick spring back to the middle before it moves you again.
 
 The other buttons aren't used.
@@ -281,6 +303,7 @@ These work when you press Play without a headset.
 | Mouse wheel while gripping | Push away or pull closer |
 | **Space**, **X**, **Q**, **E** | Thumbstick forward, back, left, right |
 | **I**, **K**, **J**, **L** while gripping a sound orb | The other hand's thumbstick: tip its top away or toward you, turn it left or right |
+| **I**, **K**, **J**, **L** in Smooth, holding nothing | The other stick: walk, turn around, turn left or right |
 | **O** while gripping a sound orb | Pressing that thumbstick in: turn it back to face you |
 | Right button and drag | Look around |
 | **W** **A** **S** **D** | Walk |

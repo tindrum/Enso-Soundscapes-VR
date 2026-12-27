@@ -56,7 +56,7 @@
 
 - **Green dome on Hatch 6:** trigger or bumper brings up this monolith.
 
-- **Thumbstick, hands empty:** push forward and let go to warp, left or right to turn, back to turn around.
+- **Thumbstick, hands empty:** push forward and let go to teleport, left or right to turn, back to turn around.
 
 - **Thumbstick, while gripping:** pushes a panel or sound orb away or pulls it closer, rolls a sound orb left or right, or steers a planet around its ring.
 

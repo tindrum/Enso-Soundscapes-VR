@@ -93,10 +93,11 @@ the mouse and keyboard.
   pull back to bring it closer. Layout is saved; **Reset layout** restores it and
   puts you back in the middle of the room, facing the way you started. It also brings back the usual number of planets, evenly spaced, and fits the height of the rings to you.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
-  and a circle appears on the floor where that controller points. Let go to warp
-  there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
+  and a circle appears on the floor where that controller points. Let go to teleport
+  there, or pull the trigger to cancel. Push the stick left or right for a snap turn of 45°,
   or pull it back to turn around; let it return to the middle before the next turn. To glide around instead, choose
-  **Push to move** on the control panel; your choice is saved. You can go up to 9 m from the middle. The app always starts
+  **Smooth** on the control panel: the left stick glides you, and the right one turns you, or walks you if you push it forward.
+  [CONTROLS.md](CONTROLS.md) lists the settings for the turns and the sticks. Your choices are saved. You can go up to 9 m from the middle. The app always starts
   with you in the middle, wherever you stand in your play space.
 
 - **Your real room**: choose **Real room** next to *Around you* on the control panel to see
@@ -159,7 +160,7 @@ use that or a later version.
    from the list at the top of the text area. Press the **▶** button. It writes
    `Assets/Enso/Resources/EnsoMoon/moonbase-alpha.fbx`, and says so.
 4. Switch back to Unity, which imports the new file by itself. Press **Play**, or build. The look, the
-   shadows and the heights the warp circle rests on all come from that file.
+   shadows and the heights the teleport circle rests on all come from that file.
 5. Commit the files you changed: `moonbase-alpha.blend`, `moonbase-alpha.fbx`, and the picture
    `moonbase-color.png` if you painted.
 
@@ -264,7 +265,7 @@ show in the Scene view without pressing Play.
 - **Shadows:** decorations cast shadows on the ground and the base from the low yellow sun, so a shadow is nearly six times
   as long as the model is tall, and goes all the way round it in an hour. To leave a model out, set **Cast Shadows** to **Off** in its Mesh Renderer.
   They share one picture, so shadows get coarser the farther apart the models stand. Moving or animated models aren't followed closely.
-- **Only to look at:** beams, warping and your hands go through them.
+- **Only to look at:** beams, teleporting and your hands go through them.
 - **The land isn't in the Hierarchy**, because it is built from its files each time and never saved in the scene. The Moon
   object always stays at 0, 0, 0. The ground where you can go is within 13 cm of height 0.
 - **Not shown until you press Play:** the orbs, planets, panel, monolith, and the lettering on Hatch 6.
@@ -292,7 +293,7 @@ and Android SDK & NDK Tools) to that Unity version in the Hub.
    to grip, press **F** for the bumper,
    right-drag to look around, WASD to walk, and use the mouse wheel while
    dragging to push or pull. **Space** stands in for pushing the thumbstick: hold
-   it to aim a warp with the mouse, let go to warp. **Q** and **E** turn left and right, and **X** turns
+   it to aim a teleport with the mouse, let go to go there. **Q** and **E** turn left and right, and **X** turns
    around. Press Play on the panel to start the music.
 
 ### Turn on VR (OpenXR)

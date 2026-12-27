@@ -79,7 +79,8 @@ namespace Enso.UnityApp
         public Pointer Other;         // the other hand
         public bool Tracked;          // the controller's position is known
         public bool StickFree;        // the stick has been let go since you last held something, so it may move you
-        public bool Aiming;           // showing a warp arc instead of the ray
+        public readonly StickGesture Gesture = new StickGesture(); // what a push of the stick means for moving you
+        public bool Aiming;           // showing a teleport arc instead of the ray
         public float WheelDelta;      // mouse wheel in the desktop preview
         public float Rumble;          // set by the thing being held, every frame it should be felt: 0..1
         public float Touch;           // rumble from what the empty hand is touching: 0..1
@@ -252,7 +253,7 @@ namespace Enso.UnityApp
                     Hovered?.Hover(true);
                 }
                 if (target is IHoverPoint spot) spot.HoverAt(hit);
-                // Pulling it also cancels a warp or closes a menu. Then it does only that.
+                // Pulling it also cancels a teleport or closes a menu. Then it does only that.
                 if (down) sweeping = target == null && !Aiming && !OrbitMenu.AnyOpen;
                 if (!Pressed) sweeping = false;
                 if (down && target != null || sweeping && target is IPlayThrough)

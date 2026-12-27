@@ -112,9 +112,9 @@ namespace Enso.UnityApp
             var move = EnsoRig.Instance.Locomotion;
             Ui3D.Text(t, "Thumbstick", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(-0.03f, y, 0),
-                () => "Warp", () => move.PushToMove = false, () => !move.PushToMove, 0.024f);
+                () => "Teleport", () => move.Smooth = false, () => !move.Smooth, 0.024f);
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
-                () => "Push to move", () => move.PushToMove = true, () => move.PushToMove, 0.024f);
+                () => "Smooth", () => move.Smooth = true, () => move.Smooth, 0.024f);
 
             // What is around you
             y -= 0.07f;
