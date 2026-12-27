@@ -197,7 +197,7 @@ Every piece is a file of its own, so you can change or replace one without touch
 
 - **Colors, gloss and relief:** the materials are in `Resources/EnsoBedroom/Materials`. Click one, such as *Turquoise fabric*, and change it in the
   Inspector. Everything of that material changes.
-- **Pictures:** in `Resources/EnsoBedroom/Textures`. Save a new one over the old one, under the same name. Those ending in `-normal` are
+- **Pictures:** in `Resources/EnsoBedroom/Textures`. Save a new one over the old one, under the same name. Those ending in `-shadow` are the shadows on the floor, white where there is none. Those ending in `-normal` are
   normal maps. `-shadow` is the soft shadow under a piece.
 - **Shapes:** open the `.blend`, change it, and export with **File → Export → FBX** over the `.fbx`, with **Apply Scalings: FBX Units Scale**, forward **-Z**, up
   **Y**, and under Geometry **Vertex Colors: Linear**. A piece faces -Y in Blender, stands on height 0 and has its back at Y = 0.
