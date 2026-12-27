@@ -57,9 +57,10 @@ Shader "Enso/Stargate Flags"
                 return float4(color, saturate(max(strip * lit, line_)) * side * s.dark);
             }
 
-            float4 Plane(float3 from, float3 look, int plane, float eye)
+            float4 Plane(float3 from, float3 look, int plane, float eye, out Things things)
             {
                 Spot s = Meet(from, look, _Nearest + _Gap * plane);
+                things = Dropped(s, plane);
                 Water water = Ripples(s, plane);
                 return Rippled(Flags(s, plane, eye), water, s.dark);
             }
@@ -69,10 +70,11 @@ Shader "Enso/Stargate Flags"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 look = normalize(i.look).yxz, from = EyeInShow().yxz; // the planes lie flat here
                 float eye = Eye();
-                float4 back = Plane(from, look, 2, eye), middle = Plane(from, look, 1, -eye), front = Plane(from, look, 0, eye);
-                float3 c = back.rgb * back.a;
-                c = LinearLight(c, float4(middle.rgb, middle.a * 0.8));
-                c = PinLight(c, float4(front.rgb, front.a * 0.85));
+                Things onBack, onMiddle, onFront;
+                float4 back = Plane(from, look, 2, eye, onBack), middle = Plane(from, look, 1, -eye, onMiddle), front = Plane(from, look, 0, eye, onFront);
+                float3 c = Over(back.rgb * back.a, onBack);
+                c = Over(LinearLight(c, float4(middle.rgb, middle.a * 0.8)), onMiddle);
+                c = Over(PinLight(c, float4(front.rgb, front.a * 0.85)), onFront);
                 return float4(ForScreen(Softened(c) * _Bright, i.pos.xy), 1);
             }
             ENDCG

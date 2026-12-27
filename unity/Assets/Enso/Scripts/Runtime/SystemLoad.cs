@@ -15,8 +15,9 @@ namespace Enso.UnityApp
     public sealed class SystemLoad
     {
         // ---- where the colors change. Load is that of the busier of: all cores together, or Unity's main
-        // thread, which has to finish its work in time for every frame. 1 = no time to spare ----
-        const float OrangeFrom = 0.6f, RedFrom = 0.85f;
+        // thread, which has to finish its work in time for every frame. 1 = no time to spare. On the Steam Frame, Enso
+        // reaches about 0.35 at its busiest, so these are set to show its ups and downs, well before it runs out of time ----
+        const float OrangeFrom = 0.25f, RedFrom = 0.5f;
         /// <summary>Red as well when this share of the headset's frames is missing, which also shows an overworked graphics chip.</summary>
         const float TooManyMissing = 0.1f;
         const float SampleSeconds = 1f;

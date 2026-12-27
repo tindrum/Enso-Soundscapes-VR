@@ -29,6 +29,8 @@ namespace Enso.UnityApp
         public Pointer Right => right;
         /// <summary>Only in the desktop preview.</summary>
         public Pointer MousePointer => mouse;
+        /// <summary>In the desktop preview, the keys that stand in for the other hand's thumbstick.</summary>
+        public Pointer OffHand => offHand;
         public PassThrough PassThrough { get; private set; }
 
         /// <summary>
@@ -81,7 +83,7 @@ namespace Enso.UnityApp
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.backgroundColor = new Color(0.035f, 0.04f, 0.05f);
 
-            left = new Pointer("Left", origin);
+            left = new Pointer("Left", origin) { IsLeft = true };
             right = new Pointer("Right", origin);
             mouse = new Pointer("Mouse", origin) { ShowRay = false };
             offHand = new Pointer("Off Hand", origin) { ShowRay = false };

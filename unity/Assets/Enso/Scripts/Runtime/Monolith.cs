@@ -35,6 +35,9 @@ namespace Enso.UnityApp
         const float StayBlue = 120f, ToYellow = 60f, ToRed = 60f, StayRed = 30f; // seconds
         const float CoverSeconds = StayBlue + ToYellow + ToRed + StayRed;
         const float CoverFrom = 2.9f;                           // when the wait starts: covered, and not blinking out yet
+        // Tools/monolith_sound.py makes the sound of its shield giving way, and has the same time for the strain before that.
+        const float Strain = 1.5f, StrainHeat = 1.95f;          // seconds, and how red the cover must be for the sound
+        const float BreakLoudness = 0.8f, BreakNear = 4f, BreakFar = 40f; // full volume up to BreakNear meters away
         const float BeamClearance = 1f;                         // meters between the beams and its nearest corner: as far as orbs explode
         const float Spare = 10f;                                // seconds left over, in case it was still arriving
 
@@ -71,6 +74,7 @@ namespace Enso.UnityApp
         Mesh cube;
         GuideLetters page, playing, pausedLine, below;
         HatchDome dome;
+        AudioSource breaking;
         BeamZone zone;
         float cover;        // how long the cover waits this time, seconds: 0 when you put the monolith away
         float age, shown, read, longest, wait, knockUntil;
@@ -136,6 +140,15 @@ namespace Enso.UnityApp
             playing = Foot("Playing", text.Playing, FootFirst);
             pausedLine = Foot("Paused", text.Paused, FootFirst);
             below = Foot("Below", text.Below, FootSecond);
+
+            breaking = slab.gameObject.AddComponent<AudioSource>();
+            breaking.clip = Resources.Load<AudioClip>("EnsoMonolithBreak");
+            breaking.playOnAwake = false;
+            breaking.spatialBlend = 1;
+            breaking.dopplerLevel = 0;
+            breaking.volume = BreakLoudness;
+            breaking.minDistance = BreakNear;
+            breaking.maxDistance = BreakFar;
 
             dome = HatchDome.Create(parent, "Hatch 6 Dome", MoonGround.GuideHatch, Toggle);
             Draw();
@@ -259,6 +272,7 @@ namespace Enso.UnityApp
             journey = Journey.Lights;
             dragger = null;
             Confine(true);
+            PopOutPanel.PutAllAway(); // for good: their hatches bring them back
             Bedroom.Prepare();
             StargateShow.Begin(look, EnterRoom);
         }
@@ -293,7 +307,19 @@ namespace Enso.UnityApp
         /// <summary>Lets the cover blink out now, in the color it has.</summary>
         void HurryUp()
         {
-            if (state == State.Leaving) cover = Mathf.Clamp(age - CoverFrom, 0, cover);
+            if (state != State.Leaving) return;
+            cover = Mathf.Clamp(age - CoverFrom, 0, cover);
+            if (breaking.isPlaying && breaking.time < Strain) breaking.time = Strain;
+        }
+
+        /// <summary>The red cover gives way with a sound. If you or the beams are early, the sound starts at the break.</summary>
+        void SoundOfBreaking(float before)
+        {
+            float left = CoverFrom + cover - age;
+            if (state != State.Leaving || left > Strain || Heat < StrainHeat || breaking.isPlaying || breaking.clip == null) return;
+            if (before > CoverFrom + cover + 0.05f) return; // it began to go earlier
+            breaking.time = Mathf.Clamp(Strain - left, 0, breaking.clip.length - 0.1f);
+            breaking.Play();
         }
 
         /// <summary>The age that the pictures go by. It stands still while the cover waits.</summary>
@@ -342,6 +368,7 @@ namespace Enso.UnityApp
                 float before = age;
                 age += Time.deltaTime;
                 if (state == State.Arriving && before < SolidAt && age >= SolidAt) knockUntil = Time.time + KnockSeconds;
+                SoundOfBreaking(before);
                 if (Stage >= (state == State.Arriving ? ArriveSeconds : LeaveSeconds)) state = state == State.Arriving ? State.Out : State.In;
             }
             shown = Mathf.MoveTowards(shown, state == State.Out && !blank ? 1 : 0, Time.deltaTime / (state == State.Out ? TextIn : TextOut));

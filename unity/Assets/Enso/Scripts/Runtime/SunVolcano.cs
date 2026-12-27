@@ -6,7 +6,7 @@
 //   z(x, y, t) = H(t) * exp(-(x² + y²) / σm²)  -  C(t) * exp(-(x² + y²) / σc²)
 //
 // Height() and Crater() below are H and C, and everything to play with is at the top. EnsoVolcano.shader bends
-// the surface by the function, and EnsoFireball.shader draws what flies out.
+// the surface by the function, EnsoFireball.shader draws what flies out, and EnsoSmoke.shader the trail it leaves.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,12 +19,15 @@ namespace Enso.UnityApp
         const float CraterDepth = 0.17f, CraterWidth = 0.075f;     // the same for C and σc
         const float RiseSeconds = 1.8f;                            // the mountain grows
         const float CraterAt = 1.1f, CraterSeconds = 1.1f;         // its top falls in
-        const float FireAt = 1.9f, FireSeconds = 3.2f;             // the fireball leaves, and has burned out
+        const float FireAt = 1.9f, FireSeconds = 5.5f;             // the fireball leaves, and has burned out
         const float SinkAt = 5f, SinkSeconds = 3.5f;               // all of it melts back into the sun
-        const float FireReach = 3.4f;                              // how far the fireball gets
+        const float FireReach = 4.4f, FireSlowing = 2.6f;          // how far the fireball gets, and how much it slows down on the way
+        const float FireSize = 0.11f, FireLeft = 0.25f;            // its radius, and the part that is left at the end: it burns away as it flies
+        const float SmokeSeconds = 5f;                             // how long each puff of its smoke takes to widen and thin out to nothing. They stay where they are
         const float LeastLatitude = 30f;                           // degrees from the equator. There, the other half would be right in front of you
 
         const int MostAtOnce = 4;
+        static readonly float OverAt = Mathf.Max(SinkAt + SinkSeconds, FireAt + FireSeconds + SmokeSeconds);
 
         /// <summary>H(t): how high the mountain is, this many seconds after the click.</summary>
         static float Height(float t) => MountainHeight * Smooth(t / RiseSeconds) * (1f - Smooth((t - SinkAt) / SinkSeconds));
@@ -51,14 +54,14 @@ namespace Enso.UnityApp
 
         sealed class Eruption
         {
-            public GameObject Mountain, Fire;
-            public Material MountainMat, FireMat;
+            public GameObject Mountain, Fire, Smoke;
+            public Material MountainMat, FireMat, SmokeMat;
             public float Age = float.MaxValue;
         }
 
         readonly List<Eruption> eruptions = new List<Eruption>(); // made when first needed
-        Mesh mountain, fire;
-        Shader mountainShader, fireShader;
+        Mesh mountain, fire, smoke;
+        Shader mountainShader, fireShader, smokeShader;
         float radius;
 
         /// <summary>parent: with the middle of the sun at its own middle.</summary>
@@ -71,18 +74,23 @@ namespace Enso.UnityApp
             v.radius = sunRadius;
             v.mountainShader = Resources.Load<Shader>("EnsoVolcano");
             v.fireShader = Resources.Load<Shader>("EnsoFireball");
-            if (v.mountainShader == null || v.fireShader == null) Debug.LogWarning("[Enso] EnsoVolcano or EnsoFireball shader not found, so the sun won't erupt.");
+            v.smokeShader = Resources.Load<Shader>("EnsoSmoke");
+            if (!v.Ready) Debug.LogWarning("[Enso] EnsoVolcano, EnsoFireball or EnsoSmoke shader not found, so the sun won't erupt.");
             v.mountain = MountainMesh();
             v.fire = FireMesh();
-            v.mountain.bounds = v.fire.bounds = new Bounds(Vector3.zero, Vector3.one * 2f * (sunRadius + FireReach + 0.5f));
+            v.smoke = SmokeMesh();
+            v.mountain.bounds = v.fire.bounds = v.smoke.bounds = new Bounds(Vector3.zero, Vector3.one * 2f * (sunRadius + FireReach + 0.5f));
             return v;
         }
+
+        bool Ready => mountainShader != null && fireShader != null && smokeShader != null;
 
         void OnDestroy()
         {
             Destroy(mountain);
             Destroy(fire);
-            foreach (var e in eruptions) { Destroy(e.MountainMat); Destroy(e.FireMat); }
+            Destroy(smoke);
+            foreach (var e in eruptions) { Destroy(e.MountainMat); Destroy(e.FireMat); Destroy(e.SmokeMat); }
         }
 
         // The grip does nothing here, and the trigger sets off a volcano.
@@ -97,25 +105,29 @@ namespace Enso.UnityApp
         /// <summary>Starts a volcano in this direction from the middle of the sun. When there are too many, the oldest one makes way.</summary>
         public void Erupt(Vector3 toward)
         {
-            if (mountainShader == null || fireShader == null) return;
+            if (!Ready) return;
             Eruption e = null;
             foreach (var old in eruptions) if (e == null || old.Age > e.Age) e = old;
-            if (e == null || e.Age < SinkAt + SinkSeconds && eruptions.Count < MostAtOnce) eruptions.Add(e = New());
+            if (e == null || e.Age < OverAt && eruptions.Count < MostAtOnce) eruptions.Add(e = New());
             e.Age = 0;
             // Up is out of the sun.
             var way = Quaternion.FromToRotation(Vector3.up, toward);
-            e.Mountain.transform.localRotation = e.Fire.transform.localRotation = way;
+            e.Mountain.transform.localRotation = e.Fire.transform.localRotation = e.Smoke.transform.localRotation = way;
             float seed = Random.value * 50f;
             e.MountainMat.SetFloat("_Seed", seed);
             e.FireMat.SetFloat("_Seed", seed);
+            e.SmokeMat.SetFloat("_Seed", seed);
         }
 
         Eruption New()
         {
-            var e = new Eruption { MountainMat = new Material(mountainShader), FireMat = new Material(fireShader) };
+            var e = new Eruption { MountainMat = new Material(mountainShader), FireMat = new Material(fireShader), SmokeMat = new Material(smokeShader) };
             e.MountainMat.SetVector("_Shape", new Vector4(radius, MountainWidth, CraterWidth, 0));
             e.Mountain = Part("Volcano", mountain, e.MountainMat, 5); // after the sun, which is drawn at 4
-            e.Fire = Part("Fireball", fire, e.FireMat, 6);
+            e.Smoke = Part("Smoke", smoke, e.SmokeMat, 6);
+            e.Fire = Part("Fireball", fire, e.FireMat, 7);
+            foreach (var mat in new[] { e.FireMat, e.SmokeMat }) mat.SetVector("_Ball", new Vector4(FireSize, FireLeft, 0, 0));
+            e.SmokeMat.SetVector("_Flight", new Vector4(FireReach, FireSlowing, FireSeconds, SmokeSeconds));
             return e;
         }
 
@@ -135,17 +147,20 @@ namespace Enso.UnityApp
             foreach (var e in eruptions)
             {
                 e.Age += Time.deltaTime;
-                bool there = e.Age < SinkAt + SinkSeconds, burning = e.Age > FireAt && e.Age < FireAt + FireSeconds;
+                bool there = e.Age < SinkAt + SinkSeconds, burning = e.Age > FireAt && e.Age < FireAt + FireSeconds,
+                    smoking = e.Age > FireAt && e.Age < FireAt + FireSeconds + SmokeSeconds;
                 if (e.Mountain.activeSelf != there) e.Mountain.SetActive(there);
                 if (e.Fire.activeSelf != burning) e.Fire.SetActive(burning);
+                if (e.Smoke.activeSelf != smoking) e.Smoke.SetActive(smoking);
                 if (there)
                 {
                     e.MountainMat.SetVector("_Now", new Vector4(Height(e.Age), Crater(e.Age), Heat(e.Age), e.Age));
                     e.MountainMat.SetFloat("_Most", MountainHeight);
                 }
+                if (smoking) e.SmokeMat.SetVector("_Now", new Vector4(e.Age - FireAt, radius, 0, 0));
                 if (!burning) continue;
                 float t = (e.Age - FireAt) / FireSeconds;
-                e.FireMat.SetVector("_Now", new Vector4(t, e.Age - FireAt, Way(t), Way(t) - Way(t - 0.09f)));
+                e.FireMat.SetVector("_Now", new Vector4(t, e.Age - FireAt, Way(t), Way(t) - Way(t - 0.25f / FireSeconds)));
                 e.FireMat.SetFloat("_Base", radius + Raised(0, e.Age));
             }
         }
@@ -154,7 +169,7 @@ namespace Enso.UnityApp
         static float Heat(float t) => Smooth(t / FireAt) * (1f - 0.75f * Smooth((t - FireAt - 0.6f) / 3f));
 
         /// <summary>How far the fireball has flown: fast at first, then slower. t: 0 to 1.</summary>
-        static float Way(float t) => t <= 0f ? 0f : FireReach * (1f - Mathf.Exp(-2.6f * t)) / (1f - Mathf.Exp(-2.6f));
+        static float Way(float t) => t <= 0f ? 0f : FireReach * (1f - Mathf.Exp(-FireSlowing * t)) / (1f - Mathf.Exp(-FireSlowing));
 
         /// <summary>A round patch. Each corner holds how far from the middle it is (0 to 1), and the angle.</summary>
         static Mesh MountainMesh()
@@ -198,6 +213,23 @@ namespace Enso.UnityApp
                 tris.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 });
             }
             return Made("Fireball", corners, tris);
+        }
+
+        const int Puffs = 60;
+
+        /// <summary>Squares, one for each puff of smoke: corner, and number from 0 to 1 along the trail.</summary>
+        static Mesh SmokeMesh()
+        {
+            var corners = new List<Vector3>();
+            var tris = new List<int>();
+            for (int p = 0; p < Puffs; p++)
+            {
+                int v = corners.Count;
+                float n = (p + 0.5f) / Puffs;
+                corners.Add(new Vector3(-1, -1, n)); corners.Add(new Vector3(-1, 1, n)); corners.Add(new Vector3(1, 1, n)); corners.Add(new Vector3(1, -1, n));
+                tris.AddRange(new[] { v, v + 1, v + 2, v, v + 2, v + 3 });
+            }
+            return Made("Smoke", corners, tris);
         }
 
         static Mesh Made(string name, List<Vector3> corners, List<int> tris)

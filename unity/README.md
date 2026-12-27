@@ -2,7 +2,7 @@
 
 A C# port of the generative engine from the web version: the same voice
 cycles, gate probabilities, phrases, chord progressions, keys and modes, and
-the circle-of-fifths auto-cycler, with the six instruments as orbs you can
+an auto-cycler that blends from track to track, with the six instruments as orbs you can
 place around you in VR. Most of the web version's audio-sculpting controls
 are gone; each track keeps its own sound settings.
 
@@ -11,8 +11,8 @@ are gone; each track keeps its own sound settings.
 **[CONTROLS.md](CONTROLS.md)** has a chart of all the controls, for the controllers and for
 the mouse and keyboard.
 
-- **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to the
-  next track every 8 minutes, blending keys), the six **tracks**, and **Key** /
+- **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to a
+  random other track every 8 minutes, blending keys; the app also starts on a random one), the six **tracks**, and **Key** /
   **Mode** pickers to play any track in your own key. Grip it to move it.
 - **Photosensitive safe**, at the bottom of the control panel, calms everything that flashes fast. It is checked at every start. See
   *Flashing lights* below.
@@ -32,7 +32,7 @@ the mouse and keyboard.
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
     Every note has its own color, from red for C to light violet for B, darker in low octaves and whiter in high ones.
     A white line marks where the octave starts.
-  - Hold the trigger and drag round the halo to play every note you cross. You can also start outside the orb, on nothing, and sweep in. It plays the sound orbs behind that one too. It works from the back of an orb as well.
+  - Hold the trigger and drag round the halo to play every other note you cross. You can also start outside the orb, on nothing, and sweep in. It plays the sound orbs behind that one too. It works from the back of an orb as well.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - On the notes, the trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
     for the volume, all the way down to mute. The core shows both like an airplane's artificial horizon: more ground is louder, more sky
@@ -52,8 +52,8 @@ the mouse and keyboard.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the start line (to the right of the control panel) once per
-  loop. It grows and brightens on the way there. Just before the line it slows down, more and more, while filaments of the energy
-  close round its front. Then it shatters along the seams of its surface. That changes only the picture: the notes keep their time.
+  loop. It grows and brightens on the way there. Just before the line it slows down to 40% of its speed, while the beams there
+  spread out into a net like a hammock, catch it, and close softly round its front. Then it shatters along the seams of its surface and blows the net apart. The pieces fly on as fast as it still went. That changes only the picture: the notes keep their time.
   If the instrument plays, there is a white flash and a blast wave, and the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
@@ -72,7 +72,7 @@ the mouse and keyboard.
     To play with it, start at the top of `OmegaShow.cs`. `SphereShapes.cs` has the functions it calls, for your own scripts: outlines (`Shapes`),
     circles that swirl inside one (`Swarm`), and pressing a flat shape onto a sphere (`SpherePress`). To try those, add the **Shape On Sphere** component to a sphere in the Editor.
   - **Volcanoes:** pull the trigger on the sun, and one erupts at the same longitude but on the other half, north or south, so that it
-    doesn't shoot at you. Its shape is one Gaussian minus another, and a fireball flies out of the crater. The function and its numbers are at the top of `SunVolcano.cs`.
+    doesn't shoot at you. Its shape is one Gaussian minus another, and a fireball flies out of the crater. It burns down to a quarter of its size and leaves a trail of smoke, which only widens and thins out. The function and its numbers are at the top of `SunVolcano.cs`.
   - **Turning Planet X:** grip it and turn your hand, or push that hand's thumbstick. It keeps spinning round its own axis, wherever
     you leave that pointing. Lay the axis flat, and it rolls along like Uranus.
   - The sun and the energy never show close to your head, inside a bubble around it. **Head bubble** on the
@@ -137,7 +137,8 @@ the mouse and keyboard.
   You can't walk or teleport closer than 30 cm to it. If it is built around you, you are held inside in the dark. The EagleCat,
   the panels and the other hatches' domes are hidden, and the dome on Hatch 6 turns a dim, slowly pulsing red: the way out. After 30 seconds in there a journey begins, once in every run. To start it at once in the Editor, choose
   *Start The Journey Now* on the same component while the monolith is out.
-  Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
+  Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. The sound of its red cover giving way
+  is `Resources/EnsoMonolithBreak.ogg`, which `Tools/monolith_sound.py` makes; your own file with the same name works too. See *Editing the guide on the monolith* below.
 
 ## The Stargate light show
 
@@ -154,8 +155,9 @@ can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
 | `stargate-music.ogg` | The music. `Tools/stargate_music.py` made it. Your own file with the same name works too |
 | `SOURCES.txt` | Where every picture and sound comes from, and who to credit |
 
-While there are walls or flags, hold the trigger to drop circles on them, four a second. They ride along, grow, ripple and change the
-colors under them. `DropWidth`, `DropGrowth` and the lines beside them in `StargateShow.cs` set how. **Gap** on the Walls material is the distance between the three walls.
+While there are walls or flags, hold the trigger to drop things on them, four a second, that ride along: neon notes on the bars, colored
+circles on the blocks, outlines of shapes, rippling circles on the clouds, and black triangles on the flags. [CONTROLS.md](CONTROLS.md) says what the
+thumbsticks do. The lines from `DropEvery` to `DropRumble` in `StargateShow.cs` set sizes, colors and speeds, and `Dropped` in `Stargate.cginc` draws all but the rippling ones. **Gap** on the Walls material is the distance between the three walls.
 
 To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
 slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
@@ -165,7 +167,7 @@ slightly different colors, which the brain mixes into a shimmer that no flat scr
 **Photosensitive safe** on the control panel is checked at every start, and is never saved. `Photosensitive.cs` holds it. While it is checked:
 
 - The Stargate show runs at a tenth of its speed and much dimmer, pure red turns to coral, both eyes see the same colors, and the trigger
-  drops two circles a second. The numbers start with `Calm` at the top of `StargateShow.cs`.
+  drops two things a second. The numbers start with `Calm` at the top of `StargateShow.cs`.
 - The energy beams, the belts' lightning and the threads from a hiding panel jump twice a second instead of 9 to 18 times.
 - The monolith's blue lines and squares fade instead of blinking, explosions hardly flash, flames move slowly, the sound orbs' cores
   glow up and down gently, and repeated snap turns come at most twice a second.
@@ -195,7 +197,7 @@ Every piece is a file of its own, so you can change or replace one without touch
 
 - **Colors, gloss and relief:** the materials are in `Resources/EnsoBedroom/Materials`. Click one, such as *Turquoise fabric*, and change it in the
   Inspector. Everything of that material changes.
-- **Pictures:** in `Resources/EnsoBedroom/Textures`. Save a new one over the old one, under the same name. Those ending in `-normal` are
+- **Pictures:** in `Resources/EnsoBedroom/Textures`. Save a new one over the old one, under the same name. Those ending in `-shadow` are the shadows on the floor, white where there is none. Those ending in `-normal` are
   normal maps. `-shadow` is the soft shadow under a piece.
 - **Shapes:** open the `.blend`, change it, and export with **File → Export → FBX** over the `.fbx`, with **Apply Scalings: FBX Units Scale**, forward **-Z**, up
   **Y**, and under Geometry **Vertex Colors: Linear**. A piece faces -Y in Blender, stands on height 0 and has its back at Y = 0.
@@ -517,7 +519,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, `sound-orb.blend`, the sound orb, and `Bedroom`, the pieces of the bedroom. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamClasp`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `Bedroom`, `DoorHandle`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamNet`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `Bedroom`, `DoorHandle`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoBedroom.shader` | Everything in the bedroom (in `Bedroom.cginc`). `EnsoBedroomMask.shader` keeps the moon out of it. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
@@ -526,8 +528,8 @@ is selected. Headphones give the strongest effect.
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
 | `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |
-| `Resources/EnsoBeamClasp.shader` | The filaments that close round a planet's front at the line. `BeamClasp.cs` says where they land. |
-| `Resources/EnsoVolcano.shader`, `EnsoFireball.shader` | A volcano on the sun, and what flies out of it. `SunVolcano.cs` times them. |
+| `Resources/EnsoBeamNet.shader` | The threads of the net that catches planets at the line. Its shape is `NetPlace` in `Energy.cginc`, and `OrbitModel` in `OrbitArray.cs` says when (the numbers that start with `Net`, and `SlowTo`). |
+| `Resources/EnsoVolcano.shader`, `EnsoFireball.shader`, `EnsoSmoke.shader` | A volcano on the sun, what flies out of it, and its smoke. `SunVolcano.cs` times them. |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples, the moon base and the sound orb. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |

@@ -71,11 +71,14 @@ Spot Meet(float3 from, float3 look, float plane)
     return s;
 }
 
-// ---- The circles that you drop on the planes with the trigger. StargateShow.cs moves them along. ----
+// ---- What you drop on the planes with the trigger. StargateShow.cs moves it along. ----
 
 static const int DropsEach = 16, DropLists = 6;    // the most on one plane, and three planes on each side. The same in StargateShow.cs
-float4 _Drops[96];                  // meters along and across, 1 / radius, and how much of it there is, 0 to 1
-float4 _DropLooks[96];              // which effect, how far its ripples have run, and how strong they are
+float4 _Drops[96];                  // meters along and across, 1 / the radius of a circle that has all of it inside, and how much of it there is, 0 to 1
+float4 _DropLooks[96];              // in x what it is, a number of the list below. For ripples: how far they have run, and how strong they are.
+                                    // For the black triangle: the way it points, along and across. For the rest: its color
+// 0 to 3: ripples that change the colors, for the clouds
+static const float WholeNote = 4, HalfNote = 5, Gel = 6, Square = 7, Triangle = 8, Hexagon = 9, Plus = 10, BlackTriangle = 11; // the same in StargateShow.cs
 float4 _DropCounts[6];              // in x: how many on each plane
 
 struct Water
@@ -84,7 +87,7 @@ struct Water
     float crest;                    // the light on the ripples
 };
 
-// What the circles do to this spot. They bend what is under them, as ripples do, by moving the spot.
+// What the rippling circles do to this spot. They bend what is under them, as ripples do, by moving the spot.
 Water Ripples(inout Spot s, int plane)
 {
     Water w = (Water)0;
@@ -95,8 +98,8 @@ Water Ripples(inout Spot s, int plane)
         float4 drop = _Drops[first + i];
         float2 from = float2(s.along, s.across) - drop.xy;
         float out_ = length(from) * drop.z;     // 0 in the middle, 1 at the edge
-        if (out_ >= 1) continue;
         float4 look = _DropLooks[first + i];
+        if (out_ >= 1 || look.x > 3.5) continue;
         float inside = smoothstep(1, 0.93, out_) * drop.w, soft = saturate(0.35 / (s.wide * drop.z + 0.05));
         float wave = sin(out_ * 15 - look.y) * soft;
         push += from * wave * look.z * inside * (1 - out_ * 0.5);
@@ -122,6 +125,99 @@ float4 Rippled(float4 c, Water w, float dark)
     much = lerp(much, max(0.25 * dark, 0.55 * saturate(dark - c.a)), w.effects.w); // light and dark trade places
     float crest = w.crest * dark;
     return float4(lerp(color, float3(0.85, 0.95, 1), crest), max(much, crest));
+}
+
+// How far p is outside a box around 0. Negative inside.
+float Box(float2 p, float2 half_)
+{
+    float2 q = abs(p) - half_;
+    return length(max(q, 0)) + min(max(q.x, q.y), 0);
+}
+
+// The same for a shape with this many equal sides, and a corner at the top if they are uneven. radius: to its corners.
+float Polygon(float2 p, float sides, float radius)
+{
+    float slice = 6.28319 / sides, turn = atan2(p.x, p.y);
+    turn = abs(frac(turn / slice + 0.5) - 0.5) * slice;
+    return length(p) * cos(slice / 2 - turn) - radius * cos(slice / 2);
+}
+
+// About the same for an ellipse that is turned by this angle.
+float Ellipse(float2 p, float2 radius, float angle)
+{
+    float2 t = float2(cos(angle), sin(angle));
+    p = float2(p.x * t.x + p.y * t.y, p.y * t.x - p.x * t.y);
+    float a = length(p / radius), b = length(p / (radius * radius));
+    return a * (a - 1) / max(b, 1e-4);
+}
+
+// Notes, shapes, colored circles and triangles, for one plane. They go over what is there: what is behind is multiplied by keep,
+// and no darker than light. No edge of theirs gets a ring.
+struct Things
+{
+    float3 keep, light;
+};
+
+float3 Over(float3 under, Things t) { return max(under * t.keep, t.light); }
+
+Things Dropped(Spot s, int plane)
+{
+    Things t;
+    t.keep = 1;
+    t.light = 0;
+    int first = (s.side > 0 ? 3 + plane : plane) * DropsEach, count = (int)_DropCounts[first / DropsEach].x;
+    float soft = max(s.wide, 0.012);
+    for (int i = 0; i < count; i++)
+    {
+        float4 drop = _Drops[first + i], look = _DropLooks[first + i];
+        float2 from = float2(s.along, s.across) - drop.xy;
+        float out_ = length(from) * drop.z;     // 0 in the middle, 1 at the edge
+        if (out_ >= 1 || look.x < 3.5) continue;
+        float reach = 1 / drop.z;               // meters
+        if (look.x > BlackTriangle - 0.5)
+        {
+            float2 p = float2(dot(from, float2(look.z, -look.y)), dot(from, look.yz)); // y is the way it points
+            float left = 1 - 0.93 * drop.w * saturate(0.5 - Polygon(p, 3, reach * 0.95) / max(soft, s.high));
+            t.keep *= left;
+            t.light *= left;
+            continue;
+        }
+        if (look.x > Gel - 0.5 && look.x < Gel + 0.5)
+        {
+            // Like colored glass: it multiplies what is behind it. On black it glows a little, or you wouldn't see it.
+            float glass = drop.w * saturate((1 - out_) * reach / soft);
+            t.keep *= lerp(1, look.yzw, glass);
+            t.light = max(t.light * lerp(1, look.yzw, glass), look.yzw * 0.2 * glass * s.dark);
+            continue;
+        }
+        // Neon. p: right and up as you see them from inside.
+        float2 p = float2(-from.x * s.side, from.y);
+        float edge, thin, size;
+        if (look.x < HalfNote + 0.5)
+        {
+            // An oval with a slanted hole, and a stem on the half note.
+            size = reach / 3.1;                 // half the height of its head
+            bool half_ = look.x > WholeNote + 0.5;
+            edge = max(Ellipse(p, size * float2(half_ ? 1.35 : 1.65, 1), half_ ? 0.42 : 0), -Ellipse(p, size * (half_ ? float2(1.2, 0.5) : float2(0.95, 0.62)), half_ ? 0.55 : 2.1));
+            if (half_) edge = min(edge, Box(p - size * float2(1.2, 1.55), size * float2(0.09, 1.25)));
+            thin = size * 0.25;
+        }
+        else
+        {
+            size = reach / 1.6;
+            if (look.x < Square + 0.5) edge = Box(p, size * 0.75);
+            else if (look.x < Triangle + 0.5) edge = Polygon(p, 3, size);
+            else if (look.x < Hexagon + 0.5) edge = Polygon(p, 6, size);
+            else edge = min(Box(p, size * float2(1, 0.33)), Box(p, size * float2(0.33, 1)));
+            edge = abs(edge) - 0.045;
+            thin = 0.09;
+        }
+        float tube = saturate(0.5 - edge / soft) * saturate(thin / soft * 1.5 + 0.15);
+        float halo = 0.22 / (0.22 + max(edge, 0));
+        float glow = halo * halo * halo * 0.6 * saturate(thin / soft * 2 + 0.2) * smoothstep(1, 0.7, out_);
+        t.light = max(t.light, saturate(look.yzw * saturate(tube + glow) + tube * tube * 0.35) * drop.w * s.dark);
+    }
+    return t;
 }
 
 // ---- For "Photosensitive safe" ----

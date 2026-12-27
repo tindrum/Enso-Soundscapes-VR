@@ -7,7 +7,12 @@
 //   Suddenly there are stars all around you.
 //   Pictures of nebulae appear wherever you look, and grow. Galaxies and remnants of stars show up beside them.
 //   White light fills everything.
-// On the planes, hold the trigger to drop circles, like a hand trailing in the water beside a boat.
+// On the planes, hold the trigger to drop things that ride along, four a second. "Other stick" is the one on the hand that isn't dropping:
+//   Bars and staves     whole and half notes in neon colors
+//   Blocks              circles of cyan, magenta and dark orange, like colored glass
+//   Outlines            stick: up squares, right triangles, down hexagons, left plus signs. Other stick: the color, round the color wheel
+//   Wisps               circles that ripple, like a hand trailing in the water beside a boat
+//   Flags               solid black triangles. Stick: up larger, down smaller. Other stick: the way they point
 //
 // Without writing any code you can change, in Resources/EnsoStargate:
 //   Nebulae and Wonders   any square picture you put in these folders joins the show. Black is see-through
@@ -66,8 +71,17 @@ namespace Enso.UnityApp
         const float StarsReach = 45f;  // meters
         const float StarsSpread = 0.02f; // how much farther apart they get in each second
 
-        // The circles that the trigger drops on the planes. They ride along, ripple and change the colors under them.
+        // What the trigger drops on the planes, whatever it is.
         const float DropEvery = 0.25f;                          // seconds, while you hold the trigger
+        const float DropsChange = 2.5f;                         // seconds after a part begins that you drop its own things: by then most of what you see has changed
+        // Notes: half the height of a note's head. Outlines: from the middle to a corner. Both in meters, and how much more or less that can be.
+        const float NoteSize = 0.42f, ShapeSize = 0.9f, SizeSpread = 0.3f;
+        static readonly Color[] GelColors = { new Color(0, 1, 1), new Color(1, 0, 1), new Color(1, 0.55f, 0) };
+        const float GelWidth = 1.8f, GelGrowth = 0.8f;          // meters across, and how much it gains each second
+        // Black triangles: from the middle to a corner, in meters, and how fast the stick changes that (1 = 2.7 times as large in a second).
+        const float TriangleSize = 2f, SmallestTriangle = 0.3f, LargestTriangle = 6f, TriangleGrowth = 1.3f;
+        const float StickChooses = 0.45f, StickDeadzone = 0.2f; // how far a stick must be pushed
+        // The circles for the wisps. They ripple and change the colors under them.
         const float DropWidth = 0.5f, DropSpread = 0.4f;        // meters across at first, and how much more or less that can be, as a part of it
         const float DropGrowth = 2.5f;                          // meters across that it gains each second
         const float DropSeconds = 5f, DropFades = 2f;           // how long it lasts, and how much of that it takes to fade out
@@ -97,6 +111,9 @@ namespace Enso.UnityApp
         /// <summary>It is on, until everything is white or it has been canceled.</summary>
         public static bool Running => current != null && !current.over;
 
+        /// <summary>The thumbsticks steer what you drop now, so they don't move or turn you.</summary>
+        public static bool TakesSticks => Running && current.leaving < 0 && current.time >= BarsAt && current.time < StarsAt;
+
         static readonly int TravelId = Shader.PropertyToID("_Travel"), BlurId = Shader.PropertyToID("_Blur"), WispyId = Shader.PropertyToID("_Wispy"),
             TurnsId = Shader.PropertyToID("_Turns"), CrowdingId = Shader.PropertyToID("_Crowding"), AmountId = Shader.PropertyToID("_Amount"),
             ThreadId = Shader.PropertyToID("_Thread"), ClockId = Shader.PropertyToID("_Clock"), ShownId = Shader.PropertyToID("_Shown"),
@@ -114,16 +131,32 @@ namespace Enso.UnityApp
             public bool On => Picture.enabled;
         }
 
-        /// <summary>One circle, on the plane whose list it is in.</summary>
+        // What a drop is. The same numbers in Stargate.cginc. 0 to 3 are the circles that ripple.
+        const int Ripples = 4, WholeNote = 4, HalfNote = 5, Gel = 6, Square = 7, Triangle = 8, Hexagon = 9, Plus = 10, BlackTriangle = 11;
+
+        /// <summary>Something you dropped, on the plane whose list it is in. Radius: of a circle that has all of it inside. Color: for the black triangle, the way it points.</summary>
         sealed class Drop
         {
-            public float Along, Across, Width, Age, Look, Strength;
+            public float Along, Across, Radius, Growth, Age, Strength;
+            public int Look;
+            public Vector3 Color;
+        }
+
+        /// <summary>What a hand drops, as the thumbsticks have set it. They stay set after you let go of them.</summary>
+        sealed class Dropper
+        {
+            public float Since;            // seconds since its last drop, or less than 0 while the trigger is up
+            public int Shape = Square;
+            public float Hue = 0.5f, Size = TriangleSize;
+            public Vector2 Way = Vector2.up; // as the stick is pushed: up is away from you
         }
 
         readonly List<Drop>[] drops = new List<Drop>[Planes * 2]; // left or below from near to far, then the other side
         readonly Vector4[] dropPlaces = new Vector4[Planes * 2 * DropsEach], dropLooks = new Vector4[Planes * 2 * DropsEach], dropCounts = new Vector4[Planes * 2];
-        readonly Dictionary<Pointer, float> sinceDrop = new Dictionary<Pointer, float>(); // seconds, for each hand that holds its trigger
-        int nextPlane, nextLook;
+        readonly Dictionary<Pointer, Dropper> droppers = new Dictionary<Pointer, Dropper>();
+        Pointer lastDropper;
+        int nextPlane, nextLook, lastGel;
+        float lastHue;
         bool droppedOnFlags;
 
         Action done;
@@ -407,7 +440,9 @@ namespace Enso.UnityApp
             if (!ray.enabled) return;
             ray.SetPosition(0, hand.Origin);
             ray.SetPosition(1, hand.Origin + hand.Direction * length);
-            Color color = Color.Lerp(new Color(0.8f, 0.92f, 1), new Color(1, 0.12f, 0.08f), near);
+            Color plain = new Color(0.8f, 0.92f, 1);
+            if (planes && OnOutlines) plain = Color.HSVToRGB(Of(hand).Hue, 0.75f, 1); // the color that it drops
+            Color color = Color.Lerp(plain, new Color(1, 0.12f, 0.08f), near);
             color.a = Mathf.Max(near * 0.6f, touch);
             ray.startColor = color;
             color.a = near * 0.9f; // the other rays fade away toward the planes
@@ -451,7 +486,7 @@ namespace Enso.UnityApp
         /// <summary>How far the shapes have turned into wisps, 0 to 1.</summary>
         float Wispy => Mathf.SmoothStep(0, 1, Mathf.InverseLerp(WispsAt - 4, WispsAt + 8, time));
 
-        // ---------------- circles on the planes ----------------
+        // ---------------- what you drop on the planes ----------------
 
         void MoveDrops(bool onFlags, float dt)
         {
@@ -483,29 +518,98 @@ namespace Enso.UnityApp
                 {
                     var d = list[k];
                     float there = Mathf.Clamp01(d.Age / (calm ? CalmDropAppears : 0.08f)) * Mathf.Clamp01((DropSeconds - d.Age) / DropFades);
-                    dropPlaces[i * DropsEach + k] = new Vector4(d.Along, d.Across, 2 / (d.Width + DropGrowth * d.Age), there);
-                    dropLooks[i * DropsEach + k] = new Vector4(d.Look, d.Age * RippleSpeed * (calm ? CalmRipples : 1), d.Strength * RippleStrength);
+                    dropPlaces[i * DropsEach + k] = new Vector4(d.Along, d.Across, 1 / (d.Radius + d.Growth * d.Age), there);
+                    dropLooks[i * DropsEach + k] = d.Look < Ripples ? new Vector4(d.Look, d.Age * RippleSpeed * (calm ? CalmRipples : 1), d.Strength * RippleStrength)
+                        : new Vector4(d.Look, d.Color.x, d.Color.y, d.Color.z);
                 }
             }
         }
 
-        /// <summary>One circle right away, and then one after another for as long as you hold it.</summary>
-        void HoldTrigger(Pointer hand, bool onFlags, float dt)
+        Dropper Of(Pointer hand)
         {
-            if (!hand.Tracked || !hand.Pressed || hand.Hovered is HatchDome || hand.Active is HatchDome) { sinceDrop.Remove(hand); return; } // the way out comes first
-            float every = calm ? CalmDropEvery : DropEvery;
-            if (!sinceDrop.TryGetValue(hand, out float since)) since = every;
-            else since += dt;
-            if (since >= every)
-            {
-                since = Mathf.Min(since - every, every);
-                if (Let(hand, onFlags)) hand.Feel(DropRumble);
-            }
-            sinceDrop[hand] = since;
+            if (!droppers.TryGetValue(hand, out var d)) droppers[hand] = d = new Dropper { Since = -1 };
+            return d;
         }
 
-        /// <summary>Drops a circle where the ray goes through one of the planes, each time the next one.</summary>
-        bool Let(Pointer hand, bool onFlags)
+        /// <summary>One right away, and then one after another for as long as you hold it.</summary>
+        void HoldTrigger(Pointer hand, bool onFlags, float dt)
+        {
+            var d = Of(hand);
+            bool dropping = hand.Tracked && hand.Pressed && !(hand.Hovered is HatchDome) && !(hand.Active is HatchDome); // the way out comes first
+            if (dropping) lastDropper = hand;
+            // With both triggers up, the sticks belong to the hand that dropped something last.
+            if (dropping || lastDropper == hand && (hand.Other == null || !hand.Other.Pressed)) Steer(d, hand.Stick, OtherStick(hand), onFlags, dt);
+            if (!dropping) { d.Since = -1; return; }
+            float every = calm ? CalmDropEvery : DropEvery;
+            d.Since = d.Since < 0 ? every : d.Since + dt;
+            if (d.Since < every) return;
+            d.Since = Mathf.Min(d.Since - every, every);
+            if (Let(hand, d, onFlags)) hand.Feel(DropRumble);
+        }
+
+        static Vector2 OtherStick(Pointer hand)
+        {
+            var other = hand.Other ?? EnsoRig.Instance.OffHand; // the mouse has the keys I, J, K and L
+            return other != null ? other.Stick : Vector2.zero;
+        }
+
+        bool OnOutlines => time >= OutlinesAt + DropsChange && time < WispsAt + DropsChange;
+
+        void Steer(Dropper d, Vector2 own, Vector2 other, bool onFlags, float dt)
+        {
+            if (onFlags)
+            {
+                if (Mathf.Abs(own.y) > StickDeadzone) d.Size = Mathf.Clamp(d.Size * Mathf.Exp(own.y * TriangleGrowth * dt), SmallestTriangle, LargestTriangle);
+                if (other.magnitude > StickChooses) d.Way = other.normalized;
+            }
+            else if (OnOutlines)
+            {
+                if (own.magnitude > StickChooses)
+                    d.Shape = Mathf.Abs(own.y) >= Mathf.Abs(own.x) ? own.y > 0 ? Square : Hexagon : own.x > 0 ? Triangle : Plus;
+                if (other.magnitude > StickChooses) d.Hue = Mathf.Repeat(Mathf.Atan2(other.x, other.y) / (2 * Mathf.PI), 1); // red is up
+            }
+        }
+
+        static float Varied(float size) => size * Random.Range(1 - SizeSpread, 1 + SizeSpread);
+
+        static Vector3 Neon(float hue)
+        {
+            var c = Color.HSVToRGB(hue, 0.88f, 1);
+            return new Vector3(c.r, c.g, c.b);
+        }
+
+        /// <summary>Something new for the part of the show that you are in.</summary>
+        Drop Make(Dropper d, bool onFlags)
+        {
+            if (onFlags)
+            {
+                // Away from you is where you look now, on the planes above you and below you alike.
+                Transform head = EnsoRig.Instance.Head;
+                Vector3 ahead = head.forward;
+                if (Mathf.Abs(ahead.y) > 0.95f) ahead = head.up * -Mathf.Sign(ahead.y); // straight up or down
+                ahead = transform.InverseTransformDirection(ahead);
+                var forward = new Vector2(ahead.x, ahead.z).normalized;
+                Vector2 way = forward * d.Way.y + new Vector2(forward.y, -forward.x) * d.Way.x; // x is to the right, y along
+                return new Drop { Look = BlackTriangle, Radius = d.Size / 0.95f, Color = new Vector3(way.y, way.x, 0) };
+            }
+            if (time < BlocksAt + DropsChange)
+            {
+                lastHue = Mathf.Repeat(lastHue + Random.Range(0.2f, 0.8f), 1); // never nearly the same twice in a row
+                return new Drop { Look = Random.value < 0.5f ? WholeNote : HalfNote, Radius = Varied(NoteSize) * 3.1f, Color = Neon(lastHue) };
+            }
+            if (time < OutlinesAt + DropsChange)
+            {
+                lastGel = (lastGel + Random.Range(1, GelColors.Length)) % GelColors.Length;
+                var c = GelColors[lastGel];
+                return new Drop { Look = Gel, Radius = Varied(GelWidth) / 2, Growth = GelGrowth / 2, Color = new Vector3(c.r, c.g, c.b) };
+            }
+            if (OnOutlines) return new Drop { Look = d.Shape, Radius = Varied(ShapeSize) * 1.6f, Color = Neon(d.Hue) };
+            nextLook = (nextLook + Random.Range(1, 4)) % Ripples; // never the same twice in a row
+            return new Drop { Look = nextLook, Radius = DropWidth / 2 * Random.Range(1 - DropSpread, 1 + DropSpread), Growth = DropGrowth / 2, Strength = Random.Range(0.5f, 1.5f) };
+        }
+
+        /// <summary>Drops something where the ray goes through one of the planes, any of the three.</summary>
+        bool Let(Pointer hand, Dropper dropper, bool onFlags)
         {
             Vector3 from = transform.InverseTransformPoint(hand.Origin), way = transform.InverseTransformDirection(hand.Direction).normalized;
             if (onFlags) // these lie flat: up and down is the way to them
@@ -515,21 +619,18 @@ namespace Enso.UnityApp
             }
             var material = (onFlags ? flags : walls).sharedMaterial;
             if (material == null) return false;
-            int plane = nextPlane;
             float side = way.x < 0 ? -1 : 1, slope = Mathf.Max(Mathf.Abs(way.x), 1e-4f);
-            float reach = (material.GetFloat(NearestId) + material.GetFloat(GapId) * plane - from.x * side) / slope;
+            float reach = (material.GetFloat(NearestId) + material.GetFloat(GapId) * nextPlane - from.x * side) / slope;
             float along = from.z + way.z * reach, across = from.y + way.y * reach;
-            if (Mathf.Abs(along) > (calm ? CalmFar : material.GetFloat(FarId)) * 0.8f) return false; // into the dark at the end
-            nextPlane = (nextPlane + 1) % Planes;
+            if (Mathf.Abs(along) > (calm ? CalmFar : material.GetFloat(FarId)) * 0.8f) { nextPlane = 0; return false; } // into the dark at the end
 
-            var list = drops[plane + (side > 0 ? Planes : 0)];
+            var list = drops[nextPlane + (side > 0 ? Planes : 0)];
             if (list.Count >= DropsEach) list.RemoveAt(0);
-            list.Add(new Drop
-            {
-                Along = along, Across = across, Width = DropWidth * Random.Range(1 - DropSpread, 1 + DropSpread),
-                Look = nextLook, Strength = Random.Range(0.5f, 1.5f)
-            });
-            nextLook = (nextLook + Random.Range(1, 4)) % 4; // never the same twice in a row
+            var d = Make(dropper, onFlags);
+            d.Along = along;
+            d.Across = across;
+            list.Add(d);
+            nextPlane = d.Look < Ripples ? (nextPlane + 1) % Planes : Random.Range(0, Planes);
             return true;
         }
 

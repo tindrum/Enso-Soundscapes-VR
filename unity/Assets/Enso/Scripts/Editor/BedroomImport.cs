@@ -8,7 +8,7 @@ namespace Enso.EditorTools
 {
     public sealed class BedroomImport : AssetPostprocessor
     {
-        public override uint GetVersion() => 1; // raise this when the settings below change, so that Unity imports the files again
+        public override uint GetVersion() => 2; // raise this when the settings below change, so that Unity imports the files again
 
         const string ShaderPath = "Assets/Enso/Shaders/MoonBase.shader";
 
@@ -57,6 +57,9 @@ namespace Enso.EditorTools
             var importer = (TextureImporter)assetImporter;
             string name = System.IO.Path.GetFileNameWithoutExtension(Path);
             if (name.EndsWith("-normal")) importer.textureType = TextureImporterType.NormalMap;
+            // Said outright, because Unity takes a bare .meta file to mean a cube map, which the shader sees as plain white.
+            importer.textureShape = TextureImporterShape.Texture2D;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
             importer.maxTextureSize = 4096;
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = true;
@@ -74,6 +77,7 @@ namespace Enso.EditorTools
             s.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
             s.compressionFormat = AudioCompressionFormat.Vorbis;
             s.quality = 0.6f;
+            s.preloadAudioData = !music; // or the first sound of a door handle comes late
             importer.defaultSampleSettings = s;
         }
     }

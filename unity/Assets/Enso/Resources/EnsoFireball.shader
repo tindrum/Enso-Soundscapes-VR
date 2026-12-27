@@ -1,4 +1,4 @@
-// Enso Soundscapes (Unity port) — the flaming ball that a volcano on the sun throws out, with a
+// Enso Soundscapes (Unity port) — the flaming ball that a volcano on the sun throws out. It burns away as it flies, with a
 // trail of fire behind it, and embers that fly up and fall back. SunVolcano.cs says where they are.
 Shader "Enso/Fireball"
 {
@@ -6,7 +6,7 @@ Shader "Enso/Fireball"
     {
         _Now ("How far it has burned (0 to 1), seconds, meters flown, and length of the trail", Vector) = (0, 0, 0, 0)
         _Base ("Meters from the middle of the sun to the crater", Float) = 0.6
-        _Size ("Radius in meters", Float) = 0.11
+        _Ball ("Radius in meters, and the part of it that is left at the end", Vector) = (0.11, 0.25, 0, 0)
         _Seed ("Makes each one different", Float) = 0
     }
     SubShader
@@ -23,9 +23,10 @@ Shader "Enso/Fireball"
             #include "UnityCG.cginc"
             #include "OrbSurface.cginc"
             #include "HeadBubble.cginc"
+            #include "Fire.cginc"
 
             float4 _Now;
-            float _Base, _Size, _Seed;
+            float _Base, _Seed;
 
             struct appdata
             {
@@ -45,21 +46,6 @@ Shader "Enso/Fireball"
 
             float _FlashesAllowed; // 0 while "Photosensitive safe" is checked: then the flames lick slowly. See Photosensitive.cs
 
-            // Smooth noise, 0 to 1.
-            float Noise(float3 p)
-            {
-                float3 c = floor(p), f = p - c;
-                f = f * f * (3 - 2 * f);
-                float sum = 0;
-                for (int i = 0; i < 8; i++)
-                {
-                    float3 corner = float3(i % 2, (i / 2) % 2, i / 4);
-                    float3 w = lerp(1 - f, f, corner);
-                    sum += Hash3(c + corner + 30).x * w.x * w.y * w.z;
-                }
-                return sum;
-            }
-
             v2f vert(appdata v)
             {
                 v2f o;
@@ -71,7 +57,7 @@ Shader "Enso/Fireball"
                 {
                     float3 ball = float3(cos(v.vertex.x) * cos(v.vertex.y), sin(v.vertex.x), cos(v.vertex.x) * sin(v.vertex.y));
                     float back = saturate(-ball.y); // 1 at the tip of the trail
-                    float size = _Size * (0.45 + 0.75 * smoothstep(0, 0.35, _Now.x)) * (1 - 0.55 * smoothstep(0.6, 1, _Now.x));
+                    float size = BallSize(_Now.x);
                     float3 at = ball * size;
                     at.y -= back * back * (_Now.w + size);
                     float lick = Noise(float3(ball.xz * 3, ball.y * 2 + _Now.y * lerp(2, 7, _FlashesAllowed) + _Seed)) - 0.5;
@@ -80,7 +66,7 @@ Shader "Enso/Fireball"
                     o.normal = normalize(mul((float3x3)unity_ObjectToWorld, float3(ball.x, ball.y * (1 - back), ball.z) + 0.001));
                     o.world = mul(unity_ObjectToWorld, float4(at, 1)).xyz;
                     o.at = float4(ball, back);
-                    o.light = 1 - smoothstep(0.55, 1, _Now.x);
+                    o.light = 1 - smoothstep(0.8, 1, _Now.x);
                 }
                 else
                 {
@@ -114,7 +100,7 @@ Shader "Enso/Fireball"
                 float back = i.at.w;
                 float3 p = float3(i.at.xyz * float3(2.6, 2.2, 2.6)) + float3(0, _Now.y * lerp(1, 5, _FlashesAllowed) + _Seed, 0);
                 float flame = Noise(p) * 0.65 + Noise(p * 2.3) * 0.35;
-                float hot = saturate(1.15 - back * 1.1 - _Now.x * 0.55 + (flame - 0.5) * 1.5);
+                float hot = saturate(1.15 - back * 1.1 - _Now.x * 0.4 + (flame - 0.5) * 1.5);
                 float3 color = lerp(float3(0.8, 0.09, 0.02), float3(1, 0.45, 0.06), smoothstep(0.1, 0.5, hot));
                 color = lerp(color, float3(1, 0.92, 0.62), smoothstep(0.55, 0.95, hot));
                 float facing = saturate(dot(normalize(i.normal), normalize(_WorldSpaceCameraPos - i.world)));

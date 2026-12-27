@@ -17,6 +17,8 @@ namespace Enso.UnityApp
         public const float PlateRadius = Radius * 0.62f, PlateFront = Radius * 0.07f;
         /// <summary>How far the wall reaches behind the instrument's middle, in meters.</summary>
         public const float WallBack = Radius * 0.42f;
+        /// <summary>How far the rims reach in front of and behind the orb's middle.</summary>
+        public const float RimFront = Radius * 0.14f, RimBack = Radius * 0.44f;
 
         /// <summary>Material names in Blender, in the order of the part numbers in Instrument.cginc.</summary>
         static readonly string[] Parts = { "Core", "Metal", "Plates", "Wall", "Back" };

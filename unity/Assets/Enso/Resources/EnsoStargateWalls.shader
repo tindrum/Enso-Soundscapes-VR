@@ -34,21 +34,6 @@ Shader "Enso/Stargate Walls"
             float4 _Turns, _Crowding;
             static const float Column = 8; // meters of wall that belong together
 
-            // How far p is outside a box around 0. Negative inside.
-            float Box(float2 p, float2 half_)
-            {
-                float2 q = abs(p) - half_;
-                return length(max(q, 0)) + min(max(q.x, q.y), 0);
-            }
-
-            // The same for a shape with this many equal sides.
-            float Polygon(float2 p, float sides, float radius)
-            {
-                float slice = 6.28319 / sides, turn = atan2(p.x, p.y);
-                turn = abs(frac(turn / slice + 0.5) - 0.5) * slice;
-                return length(p) * cos(turn) - radius * cos(slice / 2);
-            }
-
             // Neon: a tube with a soft edge, and light around it. edge: distance to the tube. soft: size of a pixel there.
             float2 Neon(float edge, float thin, float soft)
             {
@@ -134,10 +119,13 @@ Shader "Enso/Stargate Walls"
                 else
                 {
                     // Outlines of rectangles, triangles, pentagons and hexagons, turning slowly.
-                    float2 cell = float2(floor(p.x / 4), floor(p.y / 4 + 0.5));
+                    // Every stack of them has its own height and spacing, so that they don't come at you in rows.
+                    float3 stack = Hash3(float3(column * 2 + floor(p.x / 4), wall, 171));
+                    float apart = lerp(4, 5.6, stack.x), lift = (stack.y - 0.5) * apart;
+                    float2 cell = float2(floor(p.x / 4), floor((p.y - lift) / apart + 0.5));
                     float3 a = Hash3(float3(column * 2 + cell.x, cell.y + wall, 131)), b = Hash3(float3(column * 2 + cell.x, cell.y + wall, 151));
-                    if (a.x > 0.7) return 0;
-                    float2 q = p - float2((cell.x + 0.5) * 4, cell.y * 4);
+                    if (a.x > 0.8) return 0;
+                    float2 q = p - float2((cell.x + 0.5) * 4, cell.y * apart + lift + (frac(b.x * 7.3) - 0.5) * (apart - 4));
                     window = smoothstep(2, 1.6, max(abs(q.x), abs(q.y)));
                     float turn = (b.x - 0.5) * 1.6 * (_Travel * 0.012 + b.y * 6), radius = lerp(0.7, 1.45, a.z), sides = floor(b.z * 5) + 2;
                     float2 t = float2(cos(turn), sin(turn));
@@ -167,14 +155,17 @@ Shader "Enso/Stargate Walls"
             float4 frag(v2f i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
-                float3 look = normalize(i.look), from = EyeInShow(), c = 0, hot = 0;
+                float3 look = normalize(i.look), from = EyeInShow(), c = 0;
                 float wispy = _Wispy;
                 float4 layer[3];
+                float3 white3[3];
+                Things things[3];
                 for (int n = 0; n < 3; n++)
                 {
                     float plane = 2 - n, white = 0; // the farthest first
                     Spot s = Meet(from, look, _Nearest + _Gap * plane);
                     float4 l = 0;
+                    things[n] = Dropped(s, 2 - n);
                     Water water = Ripples(s, 2 - n);
                     if (wispy < 1) l = Lights(s, plane, white);
                     l.a *= 1 - wispy;
@@ -185,16 +176,21 @@ Shader "Enso/Stargate Walls"
                         l = float4(lerp(l.rgb, w.rgb, w.a / max(l.a + w.a, 1e-3)), max(l.a, w.a));
                     }
                     white *= 1 - max(water.effects.x, max(water.effects.y, water.effects.w)); // the hot middle would hide the change
-                    hot += white * (1 - wispy);
+                    white3[n] = white * (1 - wispy) * 0.4;
                     layer[n] = Rippled(l, water, s.dark);
                 }
-                c = layer[0].rgb * layer[0].a;
-                c = LinearLight(c, layer[1]);
+                // From far to near: a plane, and then what you dropped on it.
+                float3 hot = white3[0] * things[0].keep, middle = Over(layer[1].rgb * layer[1].a * 0.8, things[1]);
+                hot = (hot + white3[1]) * things[1].keep;
+                hot = (hot + white3[2]) * things[2].keep;
+                c = Over(layer[0].rgb * layer[0].a, things[0]);
+                c = Over(LinearLight(c, layer[1]), things[1]);
                 c = PinLight(c, layer[2]);
                 // Those two can swallow a light glow, so a little of every plane is simply added.
-                c = max(c, layer[1].rgb * layer[1].a * 0.8);
+                c = max(c, middle);
                 c = max(c, layer[2].rgb * layer[2].a * 0.9);
-                return float4(ForScreen(Softened(saturate(c + hot * 0.4)) * _Bright, i.pos.xy), 1);
+                c = Over(c, things[2]);
+                return float4(ForScreen(Softened(saturate(c + hot)) * _Bright, i.pos.xy), 1);
             }
             ENDCG
         }

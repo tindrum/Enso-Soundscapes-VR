@@ -21,8 +21,8 @@ controls. Each has one job:
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| The planes of light in the Stargate show | Hold to drop circles on them, four a second (two with **Photosensitive safe** checked), that ripple and change their colors | – | – |
-| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
+| The planes of light in the Stargate show | Hold to drop things on them, four a second (two with **Photosensitive safe** checked). See *The Stargate show* below | – | – |
+| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every other note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
@@ -50,16 +50,17 @@ respond meanwhile. A short guide to the app scrolls up it, stopping at the end. 
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
 The energy beams sweep past the monolith when the app has run for more than 7 hours. Before they get there it leaves by itself: blue squares cover it
-and stay, turn yellow, orange and red, and blink out after about 5 minutes. Use the dome meanwhile to make them go at once.
+and stay, turn yellow, orange and red, and blink out with a crash after about 5 minutes. The blue lines between them stay blue until the end. Use the dome meanwhile to make them go at once.
 Then the dome stays dark and does nothing until the beams are past.
 
 While the monolith is there, the thumbsticks take you no closer to it than 30 cm. If you stand on its spot when you call it
 up, it is built around you. Then they only move you inside it, and a teleport can't take you out. The EagleCat, the panels and the
 other hatches' domes are out of sight until you are free, and the rays reach only the dome on Hatch 6. It is now a dim red, like an exit sign, and pulses slowly.
-Point through the wall at it and press the trigger or the bumper to send the monolith away. Steps in your real room are never limited.
+Point through the wall at it and press the trigger or the bumper to send the monolith away. Once the light show has begun, the panels are inside their hatches, and stay there when you are back on the moon. Steps in your real room are never limited.
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
 through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
+The tempo orbs and their rings stay out of sight and out of reach, and Enso's music plays on unheard, until you are through the doorway.
 The paintings turn on their nails but don't come off the wall. One that swings back may come to rest a little off level.
 
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
@@ -134,6 +135,11 @@ It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 **Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
 evenly spaced, with a small gap between them. Before you let go, you can still pull it out again.
 
+- **Right on top of another,** it snaps in front or behind, whichever side it came from.
+- **It turns to match.** Within about 30 cm of its place, the orb you hold starts turning to lie parallel to the other, and by 10 cm it is. Move away and it turns back.
+- **With an orb in each hand,** the right one turns to match and snaps to the left one, never the other way round.
+- **Orbs are solid.** You can't push one inside another. It stops there or slides along, and is back in your hand once there is room. A yank out of a stack still goes straight through.
+
 - **The snap indication rings show what will happen.** They are thin rings on the front and back edges of every orb, and you only see them now:
 
   | The two edges that will meet | It means |
@@ -158,7 +164,7 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
   | Two stacks, one in each hand | The front one does as the back one |
 
   From then on they turn with the stack, and an orb you take out keeps them where they are. **Reset layout** slides them back to where they started.
-- **Back to back, orbs don't snap.** Turn one round and you can place it as close to another as you like.
+- **Orbs that face opposite ways don't snap** and aren't flipped round. Turn one round and you can rest it against another, back to back or face to face. It turns parallel and stays so when you let go.
 - The notes are see-through, like colored gel in light, so you can see the orbs behind.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
 
@@ -217,13 +223,14 @@ than your head the bubble is. The arrows change it by 1, from 0 (no bubble) to 1
 bubble, there is no energy to see. Enso remembers the number.
 
 **The sun:** pull the trigger on it, and a volcano erupts on the far half, north or south, at the longitude you pointed at. Point at the
-lower half and it erupts on the upper half, and the other way round. It throws out a fireball. Up to 4 can go at once. The grip does nothing on the sun.
+lower half and it erupts on the upper half, and the other way round. It throws out a fireball that trails smoke. Up to 4 can go at once. The grip does nothing on the sun.
 
 **Planet X:** grip it, and turn your hand to turn it the same way, twice as far. That hand's thumbstick turns it too: left and right roll it
 like a wheel, and forward and back tip it over. Let go, and it keeps spinning round its own axis, wherever that points now. It stays that way until you restart the app.
 
-**The bar at the top of the System panel** shows how hard Enso works the headset or PC. Yellow is not too taxed, orange is working hard, and
-red means turn on the air conditioning: hardly any time to spare, or more than a tenth of the headset's frames missing.
+**The bar at the top of the System panel** shows how hard Enso works the headset or PC, by the higher of the two percentages below it.
+Yellow is light, under 25%. Orange is medium, from 25%. Red means turn on the air conditioning: 50% or more, or more than a tenth of the headset's
+frames missing. It takes about 2 seconds to go up and 4 to come back down.
 
 **If your headset doesn't report bumpers,** the **A** or **X** button does the same
 job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.
@@ -233,6 +240,21 @@ controller's name.
 
 You can also reach into a tempo orb and grip it directly, without the ray. It slips
 free if your hand strays too far above or below its ring.
+
+## The Stargate show
+
+While planes of light rush past, hold a trigger to drop things on them. Each lands on one of the three planes on that side. The thumbsticks don't
+move or turn you meanwhile. "Same hand" is the one whose trigger drops, and what you set stays set when you let go of the stick.
+
+| What rushes past | What you drop | Thumbstick, same hand | Thumbstick, other hand |
+|---|---|---|---|
+| Bars and music staves | Whole and half notes in neon colors | – | – |
+| Blocks of color | Cyan, magenta and dark orange circles, like colored glass | – | – |
+| Outlines of shapes | Neon outlines | Up: squares. Right: triangles. Down: hexagons. Left: plus signs | The way you push is the color on a color wheel, with red at the top. The ray shows it |
+| Clouds | Circles that ripple and change the colors | – | – |
+| Flags above and below you | Solid black triangles | Up: larger. Down: smaller | They point the way you push. Up is away from you |
+
+In the desktop preview, Space, E, X and Q stand in for up, right, down and left on the same hand, and I, L, K and J on the other hand.
 
 ## What you feel
 
@@ -244,7 +266,7 @@ free if your hand strays too far above or below its ring.
 | Bringing a panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
-| Dropping circles on the planes of light in the Stargate show | A light tick for each one |
+| Dropping something on the planes of light in the Stargate show | A light tick for each one |
 | Turning a door handle | Faint, with a knock where it stops |
 | Pushing a painting aside | Faint, more when it moves faster; a knock when it is level |
 | A sound orb snapping to another | One short knock |
@@ -290,10 +312,12 @@ A full turn takes about 45 cm of dragging at an orb 2 m away. The words above th
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't
 change the notes the music plays.
 
-**Dragging** with the trigger held plays each note you cross. You can start outside the orbs: pull the trigger while you point at nothing, or at
+**Dragging** with the trigger held plays the notes you cross, but skips any note right next to the one it just played on the same orb, so you hear every other one, and only those light up.
+In the key there are seven notes, so a second time round plays the ones that the first left out. Each orb counts by itself, so notes on different orbs never silence each other. A new pull always plays, and so does coming
+back after about 0.3 seconds off the notes. You can start outside the orbs: pull the trigger while you point at nothing, or at
 something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a dial, a switch, a tempo orb, a hatch dome or the monolith belongs
 to that, and plays no notes until you let go and pull again. So does one that cancels a teleport or closes a menu. A fast sweep is spread out to about
-22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
+22 notes a second. If you get further ahead than that, some more notes are skipped, but the latest one always
 plays. The core plays nothing when you cross it, and the notes start again when you are back on the halo.
 
 What lights up:

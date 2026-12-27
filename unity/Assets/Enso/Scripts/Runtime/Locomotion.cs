@@ -139,7 +139,7 @@ namespace Enso.UnityApp
             var rule = smooth ? StickGesture.OffHand : StickGesture.Teleport;
             bool glides = smooth && movesYou;
             float push = p.Stick.magnitude;
-            if (Busy(p))
+            if (Busy(p) || StargateShow.TakesSticks)
             {
                 p.StickFree = false;
                 p.Gesture.Reset();
