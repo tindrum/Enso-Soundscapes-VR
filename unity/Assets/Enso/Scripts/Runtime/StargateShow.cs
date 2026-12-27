@@ -74,6 +74,15 @@ namespace Enso.UnityApp
         const float RippleSpeed = 9f, RippleStrength = 0.16f;
         const float DropRumble = 0.35f;                         // 0 to 1
 
+        // While "Photosensitive safe" is checked, the planes come slowly and dimly, so that nothing on them flashes.
+        // From black to CalmBright counts as too little to be a flash: keep it at 0.35 or less.
+        const float CalmSpeed = 0.1f;                           // as a part of the speeds above
+        const float CalmFar = 35f;                              // meters to where things come out of the dark
+        const float CalmBright = 0.35f, CalmWisps = 0.6f;       // the wisps have no hard edges, so they can be brighter
+        const float CalmNebulae = 0.7f;
+        const float CalmLead = 9f;                              // seconds by which new shapes set off sooner, because they take longer to arrive
+        const float CalmDropEvery = 0.5f, CalmDropAppears = 0.4f, CalmRipples = 0.45f; // seconds, seconds, and a part of RippleSpeed
+
         const float LeaveSeconds = 2f; // after Cancel
 
         // =================== how it works ======================
@@ -93,7 +102,8 @@ namespace Enso.UnityApp
             ThreadId = Shader.PropertyToID("_Thread"), ClockId = Shader.PropertyToID("_Clock"), ShownId = Shader.PropertyToID("_Shown"),
             GrownId = Shader.PropertyToID("_Grown"), PictureId = Shader.PropertyToID("_MainTex"),
             DropsId = Shader.PropertyToID("_Drops"), DropLooksId = Shader.PropertyToID("_DropLooks"), DropCountsId = Shader.PropertyToID("_DropCounts"),
-            NearestId = Shader.PropertyToID("_Nearest"), GapId = Shader.PropertyToID("_Gap"), FarId = Shader.PropertyToID("_Far"), HeadId = Shader.PropertyToID("_StargateHead"), RightId = Shader.PropertyToID("_StargateRight");
+            NearestId = Shader.PropertyToID("_Nearest"), GapId = Shader.PropertyToID("_Gap"), FarId = Shader.PropertyToID("_Far"), BrightId = Shader.PropertyToID("_Bright"), ShimmerId = Shader.PropertyToID("_Shimmer"), CalmId = Shader.PropertyToID("_Calm"),
+            HeadId = Shader.PropertyToID("_StargateHead"), RightId = Shader.PropertyToID("_StargateRight");
 
         /// <summary>One picture in the sky.</summary>
         sealed class Sight
@@ -119,6 +129,7 @@ namespace Enso.UnityApp
         Action done;
         float time, leaving = -1, darkAtLeave;
         bool over, covering, leftFromDark;
+        bool calm;                     // stays as it was when the show began
         int maskBefore;
         readonly List<(GameObject thing, int layer)> moved = new List<(GameObject, int)>();
         MeshRenderer dark, walls, flags, stars, white, closing;
@@ -163,6 +174,7 @@ namespace Enso.UnityApp
         void Awake()
         {
             block = new MaterialPropertyBlock();
+            calm = Photosensitive.Safe;
             for (int i = 0; i < drops.Length; i++) drops[i] = new List<Drop>();
             box = Box();
             starField = StarField();
@@ -258,9 +270,17 @@ namespace Enso.UnityApp
                 block.SetVectorArray(DropCountsId, dropCounts);
                 block.SetFloat(TravelId, TravelAt(time));
                 block.SetFloat(BlurId, SpeedAt(time) / 72);
-                block.SetVector(TurnsId, new Vector4(TravelAt(BlocksAt - 8), TravelAt(BlocksAt + 2), TravelAt(OutlinesAt - 8), TravelAt(OutlinesAt + 1)));
-                block.SetVector(CrowdingId, new Vector4(TravelAt(BarsAt), TravelAt(BarsAt + 18)));
+                float lead = calm ? CalmLead : 0;
+                block.SetVector(TurnsId, new Vector4(TravelAt(BlocksAt - 8 - lead), TravelAt(BlocksAt + 2 - lead), TravelAt(OutlinesAt - 8 - lead), TravelAt(OutlinesAt + 1 - lead)));
+                block.SetVector(CrowdingId, new Vector4(TravelAt(BarsAt - lead), TravelAt(BarsAt + 18 - lead)));
                 block.SetFloat(WispyId, Wispy);
+                if (calm)
+                {
+                    block.SetFloat(CalmId, 1);
+                    block.SetFloat(FarId, CalmFar);
+                    block.SetFloat(BrightId, onWalls ? Mathf.Lerp(CalmBright, CalmWisps, Wispy) : CalmBright);
+                    block.SetFloat(ShimmerId, 0); // both eyes see the same
+                }
                 (onWalls ? walls : flags).SetPropertyBlock(block);
             }
 
@@ -404,7 +424,9 @@ namespace Enso.UnityApp
 
         // ---------------- rushing ----------------
 
-        static float SpeedAt(float t)
+        float SpeedAt(float t) => FullSpeedAt(t) * (calm ? CalmSpeed : 1);
+
+        static float FullSpeedAt(float t)
         {
             if (t <= Speed[0].x) return Speed[0].y;
             for (int i = 1; i < Speed.Length; i++)
@@ -413,13 +435,15 @@ namespace Enso.UnityApp
         }
 
         /// <summary>Meters traveled by then, since the first bars.</summary>
-        static float TravelAt(float t)
+        float TravelAt(float t) => FullTravelAt(t) * (calm ? CalmSpeed : 1);
+
+        static float FullTravelAt(float t)
         {
             float sum = 0;
             for (int i = 1; i < Speed.Length; i++)
             {
                 float until = Mathf.Min(t, Speed[i].x);
-                if (until > Speed[i - 1].x) sum += (until - Speed[i - 1].x) * (Speed[i - 1].y + SpeedAt(until)) / 2;
+                if (until > Speed[i - 1].x) sum += (until - Speed[i - 1].x) * (Speed[i - 1].y + FullSpeedAt(until)) / 2;
             }
             return sum + Mathf.Max(0, t - Speed[Speed.Length - 1].x) * Speed[Speed.Length - 1].y - Mathf.Max(0, Speed[0].x - t) * Speed[0].y;
         }
@@ -458,9 +482,9 @@ namespace Enso.UnityApp
                 for (int k = 0; k < list.Count; k++)
                 {
                     var d = list[k];
-                    float there = Mathf.Clamp01(d.Age / 0.08f) * Mathf.Clamp01((DropSeconds - d.Age) / DropFades);
+                    float there = Mathf.Clamp01(d.Age / (calm ? CalmDropAppears : 0.08f)) * Mathf.Clamp01((DropSeconds - d.Age) / DropFades);
                     dropPlaces[i * DropsEach + k] = new Vector4(d.Along, d.Across, 2 / (d.Width + DropGrowth * d.Age), there);
-                    dropLooks[i * DropsEach + k] = new Vector4(d.Look, d.Age * RippleSpeed, d.Strength * RippleStrength);
+                    dropLooks[i * DropsEach + k] = new Vector4(d.Look, d.Age * RippleSpeed * (calm ? CalmRipples : 1), d.Strength * RippleStrength);
                 }
             }
         }
@@ -469,11 +493,12 @@ namespace Enso.UnityApp
         void HoldTrigger(Pointer hand, bool onFlags, float dt)
         {
             if (!hand.Tracked || !hand.Pressed || hand.Hovered is HatchDome || hand.Active is HatchDome) { sinceDrop.Remove(hand); return; } // the way out comes first
-            if (!sinceDrop.TryGetValue(hand, out float since)) since = DropEvery;
+            float every = calm ? CalmDropEvery : DropEvery;
+            if (!sinceDrop.TryGetValue(hand, out float since)) since = every;
             else since += dt;
-            if (since >= DropEvery)
+            if (since >= every)
             {
-                since = Mathf.Min(since - DropEvery, DropEvery);
+                since = Mathf.Min(since - every, every);
                 if (Let(hand, onFlags)) hand.Feel(DropRumble);
             }
             sinceDrop[hand] = since;
@@ -494,7 +519,7 @@ namespace Enso.UnityApp
             float side = way.x < 0 ? -1 : 1, slope = Mathf.Max(Mathf.Abs(way.x), 1e-4f);
             float reach = (material.GetFloat(NearestId) + material.GetFloat(GapId) * plane - from.x * side) / slope;
             float along = from.z + way.z * reach, across = from.y + way.y * reach;
-            if (Mathf.Abs(along) > material.GetFloat(FarId) * 0.8f) return false; // into the dark at the end
+            if (Mathf.Abs(along) > (calm ? CalmFar : material.GetFloat(FarId)) * 0.8f) return false; // into the dark at the end
             nextPlane = (nextPlane + 1) % Planes;
 
             var list = drops[plane + (side > 0 ? Planes : 0)];
@@ -554,6 +579,7 @@ namespace Enso.UnityApp
             s.Picture.enabled = true;
             block.Clear();
             block.SetTexture(PictureId, pictures[next++ % pictures.Length]);
+            block.SetFloat(CalmId, calm ? 1 : 0);
             s.Picture.SetPropertyBlock(block);
         }
 
@@ -566,7 +592,7 @@ namespace Enso.UnityApp
             float size = s.Size * (1 + Growth * s.Age);
             s.Picture.transform.localScale = new Vector3(size, size, size);
             s.Picture.GetPropertyBlock(block);
-            block.SetFloat(ShownId, shown);
+            block.SetFloat(ShownId, calm ? shown * CalmNebulae : shown);
             s.Picture.SetPropertyBlock(block);
         }
 

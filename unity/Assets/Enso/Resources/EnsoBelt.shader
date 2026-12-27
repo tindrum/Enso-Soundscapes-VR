@@ -44,7 +44,8 @@ Shader "Enso/Belt"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
-            float Tick() { return floor(frac(_Time.y / 60) * 60 * 18); }
+            float _FlashesAllowed; // see Photosensitive.cs
+            float Tick() { return floor(frac(_Time.y / 60) * 60 * lerp(2, 18, _FlashesAllowed)); }
 
             v2f vert(appdata v)
             {

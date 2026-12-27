@@ -159,6 +159,7 @@ namespace Enso.UnityApp
         const float BlazeInSeconds = 0.5f, BlazeOutSeconds = 2.4f, BlazeHold = 0.9f;
         const float LargestRipple = 1.1f; // meters
         const int Sparks = 40, TailDots = 6, FlashDots = 10;
+        const float CalmGlare = 0.02f; // of the flash of an explosion, while "Photosensitive safe" is checked
         const float FlashSeconds = 0.5f, ShockSeconds = 1.3f, LargestShock = 2.4f; // meters
         public const int MaxDots = 6 * MaxPlanets * (1 + TailDots) + 6 * (Sparks + FlashDots) + MaxMeetings * HotMotes;
 
@@ -576,7 +577,7 @@ namespace Enso.UnityApp
                     float past = r.PastDegrees(k);
                     float size = PlanetSize(r) * Mathf.Max(beat, Mathf.Lerp(1f, growTo, v.Grow)) * (1f + 0.15f * v.Lit);
                     if (!Broken(r, k)) size *= Mathf.Lerp(0.5f, 1f, v.Alpha); // grows as it fades in
-                    float bright = Mathf.Max(r.Pulse * 0.25f, 0.85f * v.Grow, 0.5f * v.Lit);
+                    float bright = Mathf.Max(r.Pulse * (Photosensitive.Safe ? 0.08f : 0.25f), 0.85f * v.Grow, 0.5f * v.Lit);
                     if (Broken(r, k)) bright = Mathf.Lerp(1f, bright, v.Alpha); // a flash inside the pieces
                     else { v.Size = size; v.Bright = bright; }
                     var c = Color.Lerp(r.Color, Color.white, bright);
@@ -596,8 +597,9 @@ namespace Enso.UnityApp
                 float outward = (1f - (1f - f) * (1f - f)) * normal * 5f;
                 var center = BurstCenter(r);
                 float flash = r.BurstAge / FlashSeconds; // one white-hot swell, before anything flies
+                float glare = Photosensitive.Safe ? CalmGlare : 0.28f;
                 for (int i = 1; i <= FlashDots && flash < 1f; i++) // each in the next larger one, so that it has no edge
-                    Put(dots, n++, center, normal * Mathf.Lerp(2f, 6f, Mathf.Sqrt(flash)) * i / FlashDots, new Color(1f, 0.9f, 0.7f), 0.28f * (1f - flash) * (1f - flash) * r.Shown);
+                    Put(dots, n++, center, normal * Mathf.Lerp(2f, 6f, Mathf.Sqrt(flash)) * i / FlashDots, new Color(1f, 0.9f, 0.7f), glare * (1f - flash) * (1f - flash) * r.Shown);
                 var hot = Color.Lerp(new Color(1f, 0.85f, 0.5f), new Color(0.9f, 0.2f, 0.05f), f);
                 for (int i = 0; i < Sparks; i++)
                     Put(dots, n++, center + r.SparkDirs[i] * (outward + normal * 0.5f), normal * 0.13f * (1f - 0.5f * f) * (0.4f + 0.25f * (i % 4)), hot, (1f - f) * r.Shown);

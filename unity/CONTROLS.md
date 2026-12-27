@@ -21,7 +21,7 @@ controls. Each has one job:
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| The planes of light in the Stargate show | Hold to drop circles on them, four a second, that ripple and change their colors | – | – |
+| The planes of light in the Stargate show | Hold to drop circles on them, four a second (two with **Photosensitive safe** checked), that ripple and change their colors | – | – |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
@@ -205,6 +205,10 @@ The ring keeps its speed, so with more orbs its instrument gets more turns to pl
 room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to
 return to the same volume. Enso never starts muted.
 
+**Photosensitive safe** at the bottom of the control panel calms everything that flashes fast. It is checked every time you start the app,
+even if you unchecked it before. Unchecked, the Stargate show, the energy beams and the explosions flash at full strength, which can cause
+seizures. A Stargate show that is already running doesn't change.
+
 **Orbit height** on the System panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
 They start at 2.5 m every time you start the app: a height you set isn't saved. **Reset layout** goes back to 2.5 m too.
 
@@ -330,7 +334,7 @@ These settings are in `Locomotion.cs`, and Enso remembers them:
 **One push is one turn.** To turn again, let the stick go back to the middle: within 5% of it on the other stick in Smooth, 25% in Teleport.
 
 **With Allow repeat on,** a held turn repeats, faster the farther you push: once a second at the lightest push, twice a second at half,
-10 times a second at a full push. (In Teleport, a turn takes a push of 60%, and the speed grows from there.) The first repeat waits 0.3 seconds, so a quick flick is still one turn. In Smooth even a very light push turns you, once it has
+10 times a second at a full push. While **Photosensitive safe** is checked, it is never more than twice a second. (In Teleport, a turn takes a push of 60%, and the speed grows from there.) The first repeat waits 0.3 seconds, so a quick flick is still one turn. In Smooth even a very light push turns you, once it has
 been steady for 0.15 seconds. Slanting out of the 15° pauses the turning.
 
 Choose between Teleport and Smooth on the System panel. After you let go of something, let the

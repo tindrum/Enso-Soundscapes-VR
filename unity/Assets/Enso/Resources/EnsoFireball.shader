@@ -43,6 +43,8 @@ Shader "Enso/Fireball"
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
+            float _FlashesAllowed; // 0 while "Photosensitive safe" is checked: then the flames lick slowly. See Photosensitive.cs
+
             // Smooth noise, 0 to 1.
             float Noise(float3 p)
             {
@@ -72,7 +74,7 @@ Shader "Enso/Fireball"
                     float size = _Size * (0.45 + 0.75 * smoothstep(0, 0.35, _Now.x)) * (1 - 0.55 * smoothstep(0.6, 1, _Now.x));
                     float3 at = ball * size;
                     at.y -= back * back * (_Now.w + size);
-                    float lick = Noise(float3(ball.xz * 3, ball.y * 2 + _Now.y * 7 + _Seed)) - 0.5;
+                    float lick = Noise(float3(ball.xz * 3, ball.y * 2 + _Now.y * lerp(2, 7, _FlashesAllowed) + _Seed)) - 0.5;
                     at.xz *= (1 - 0.35 * back) * (1 + lick * (0.35 + 0.9 * back));
                     at.y += _Base + _Now.z;
                     o.normal = normalize(mul((float3x3)unity_ObjectToWorld, float3(ball.x, ball.y * (1 - back), ball.z) + 0.001));
@@ -94,7 +96,7 @@ Shader "Enso/Fireball"
                     o.world = middle - (right * v.vertex.x - up * v.vertex.y) * size * 2;
                     o.normal = toHead;
                     o.at = float4(v.vertex.xy, t, -1);
-                    o.light = (1 - t) * (0.7 + 0.3 * sin(_Now.y * 30 + number));
+                    o.light = (1 - t) * (0.7 + 0.3 * _FlashesAllowed * sin(_Now.y * 30 + number));
                 }
                 o.pos = mul(UNITY_MATRIX_VP, float4(o.world, 1));
                 return o;
@@ -110,7 +112,7 @@ Shader "Enso/Fireball"
                     return float4(FromScreen(ember), saturate(1 - far) * saturate(1 - far) * i.light * outside);
                 }
                 float back = i.at.w;
-                float3 p = float3(i.at.xyz * float3(2.6, 2.2, 2.6)) + float3(0, _Now.y * 5 + _Seed, 0);
+                float3 p = float3(i.at.xyz * float3(2.6, 2.2, 2.6)) + float3(0, _Now.y * lerp(1, 5, _FlashesAllowed) + _Seed, 0);
                 float flame = Noise(p) * 0.65 + Noise(p * 2.3) * 0.35;
                 float hot = saturate(1.15 - back * 1.1 - _Now.x * 0.55 + (flame - 0.5) * 1.5);
                 float3 color = lerp(float3(0.8, 0.09, 0.02), float3(1, 0.45, 0.06), smoothstep(0.1, 0.5, hot));

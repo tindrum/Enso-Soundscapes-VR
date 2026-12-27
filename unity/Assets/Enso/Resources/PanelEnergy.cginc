@@ -57,10 +57,13 @@ float EnergyRezHeat(float order, float diagonal, float age)
     return max(cooling, 0.45 * exp(-60.0 * band * band));
 }
 
+float _FlashesAllowed; // 0 while "Photosensitive safe" is checked. See Photosensitive.cs
+float EnergyBeats() { return lerp(2.0, 9.0, _FlashesAllowed); } // how often the threads change each second
+
 // A crackling thread from the panel's lower part to the hatch. along: 0 at the panel, 1 at the hatch.
 float3 EnergyBolt(float3 from, float3 hatch, float3 head, float along, float bolt, float age, float far)
 {
-    float beat = floor(age * 9.0 + bolt * 0.37), at = floor(along * 24.0 + 0.5);
+    float beat = floor(age * EnergyBeats() + bolt * 0.37), at = floor(along * 24.0 + 0.5);
     float seed = beat * 17.0 + bolt * 71.0;
     float3 jag = float3(EnergyRandom(seed + at), EnergyRandom(seed + at + 31.0), EnergyRandom(seed + at + 57.0)) - 0.5;
     float3 bend = float3(EnergyRandom(seed + 3.0), 0.5, EnergyRandom(seed + 5.0)) - 0.5;
@@ -71,7 +74,7 @@ float3 EnergyBolt(float3 from, float3 hatch, float3 head, float along, float bol
 
 float EnergyBoltLight(float bolt, float age, float flight)
 {
-    float t = age * 9.0 + bolt * 0.37;
+    float t = age * EnergyBeats() + bolt * 0.37;
     float lit = step(0.4, EnergyRandom(floor(t) * 3.0 + bolt * 7.0)) * sin(ENERGY_PI * frac(t));
     return lit * smoothstep(0.7, 1.0, age) * (1.0 - smoothstep(0.95, 1.35, age - flight));
 }

@@ -56,7 +56,8 @@ namespace Enso.UnityApp
         Material[] mats; // the metal and the core, and the notes
         TextMesh nameLabel, stateLabel;
         readonly TextMesh[] letters = new TextMesh[12];
-        float level, pulse, flash, fill, bank, aim, ownFill, ownOctave = 0.5f;
+        const float CalmFlash = 0.15f, CalmGlowSpeed = 0.6f; // while "Photosensitive safe" is checked: of the core's flash, and per second
+        float level, glow, pulse, flash, fill, bank, aim, ownFill, ownOctave = 0.5f;
         int hotRegion = -1, hotFrame = -1;
         float[] sounding;                             // by pitch class: how strongly the music's notes sound
         readonly float[] played = new float[12];      // by pitch class: 1 when you play it, then fading
@@ -803,12 +804,14 @@ namespace Enso.UnityApp
             Label(view, muted);
 
             mats[0].renderQueue = ghost > 0 ? AfterSky : -1; // so that there is something to see through the core
+            float glowTo = Mathf.Clamp01(level * 0.8f + pulse * 0.3f);
+            glow = Photosensitive.Safe ? Mathf.MoveTowards(glow, glowTo, CalmGlowSpeed * Time.deltaTime) : glowTo;
             foreach (var mat in mats)
             {
                 Ui3D.SetColor(mat, muted ? new Color(0.42f, 0.43f, 0.46f) : Color);
                 mat.SetFloat("_Fill", fill);
-                mat.SetFloat("_Glow", muted ? 0 : Mathf.Clamp01(level * 0.8f + pulse * 0.3f));
-                mat.SetFloat("_White", flash);
+                mat.SetFloat("_Glow", muted ? 0 : glow);
+                mat.SetFloat("_White", Photosensitive.Safe ? flash * CalmFlash : flash);
                 mat.SetFloat("_Ghost", ghost);
                 mat.SetFloat("_Aim", pointedAt && coreHover || rolling != null ? 1f : 0f);
                 mat.SetFloat("_Bank", bank * Mathf.Deg2Rad);

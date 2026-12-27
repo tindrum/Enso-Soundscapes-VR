@@ -42,6 +42,7 @@ namespace Enso.UnityApp
         // The circles at the ends of the beams while they are in the shape, and how fast they swirl.
         const float SmallCircle = 0.055f, MediumCircle = 0.09f;
         const float Slowest = 0.22f, Fastest = 0.5f;
+        const float CalmSwirl = 0.4f;  // as a part of that, while "Photosensitive safe" is checked
 
         // =================== how it works ======================
 
@@ -104,7 +105,7 @@ namespace Enso.UnityApp
                 swarm = new Swarm(Shapes.Scaled(shape ?? Shape(), ShapeSize), Swarm.SmallAndMedium(MostBeams, SmallCircle, MediumCircle)) { Slowest = Slowest, Fastest = Fastest };
                 for (int i = 0; i < MostBeams; i++) joined[i] = false;
             }
-            swarm.Swirl(dt);
+            swarm.Swirl(Photosensitive.Safe ? dt * CalmSwirl : dt);
             gathered = Mathf.MoveTowards(gathered, 1f, dt / GatherSeconds);
         }
 
