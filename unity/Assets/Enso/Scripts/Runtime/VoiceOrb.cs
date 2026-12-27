@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — one instrument, as a round metal orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
-// channels), so moving the orb moves the instrument. Pull the trigger on the plates
+// channels), so moving the orb moves the instrument. Pull the trigger on the plates, from the front or the back,
 // around its core to play a note, or hold it and drag to play each one you cross. The trigger
 // also plays any sound orbs behind it. The
 // plates are a clock face of one octave: all twelve notes
@@ -45,12 +45,14 @@ namespace Enso.UnityApp
         public bool OnItsOwn => Source == this;
         VoiceOrb lastSource;
         OrbControls controls;
+        /// <summary>How far those have slid round the rim.</summary>
+        public ControlTurn Controls { get; } = new ControlTurn();
 
         EnsoSynth synth;
         Conductor conductor;
         AudioSource srcL, srcR;
         Transform plates, sign;
-        Collider coreHit, plateHit;
+        Collider coreHit, plateHit, wallHit;
         Material[] mats; // the metal and the core, and the notes
         TextMesh nameLabel, stateLabel;
         readonly TextMesh[] letters = new TextMesh[12];
@@ -102,12 +104,13 @@ namespace Enso.UnityApp
             coreHit = InstrumentBody.Disc(transform, "Core", InstrumentBody.CoreRadius, -InstrumentBody.PlateFront - 0.012f, -InstrumentBody.PlateFront);
             plateHit = InstrumentBody.Disc(transform, "Plates", InstrumentBody.Radius, -InstrumentBody.PlateFront - 0.005f, -InstrumentBody.PlateFront + 0.005f);
             plates = plateHit.transform;
-            InstrumentBody.Disc(transform, "Wall", InstrumentBody.Radius, -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
+            wallHit = InstrumentBody.Disc(transform, "Wall", InstrumentBody.Radius, -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
 
             Grab = gameObject.AddComponent<Grabbable>();
             Grab.TurnsItself = true;
             Grab.Tilt = Tilt;
             Grab.Roll = Roll;
+            Grab.Gripped = () => rollsBackward = SeenFromBehind;
             Grab.Dropped = () => Stack.LetGo(this);
             Stack = new OrbStack(this);
             sounding = synth.GetSounding(VoiceId);
@@ -278,13 +281,28 @@ namespace Enso.UnityApp
 
         /// <summary>
         /// The thumbstick of the hand that grips the orb rolls it like a wheel, whichever way it faces: on its own Z axis (the blue
-        /// arrow in Unity), which runs through the middle of the knurled ring without touching it. Right is clockwise as you see it.
+        /// arrow in Unity), which runs through the middle of the knurled ring without touching it. Right is clockwise as you saw it when you gripped it, and
+        /// stays that way until you let go, even if you see its other side by then.
         /// </summary>
         void Roll(float stick)
         {
             float turn = Mathf.Sign(stick) * TiltSpeed * Mathf.InverseLerp(StickDeadzone, 1f, Mathf.Abs(stick)) * Time.unscaledDeltaTime;
-            bool fromBehind = Vector3.Dot(transform.position - EnsoRig.HeadPosition, transform.forward) < 0;
-            Stack.Roll(fromBehind ? -turn : turn);
+            Stack.Roll(rollsBackward ? -turn : turn);
+        }
+        bool rollsBackward;
+        bool SeenFromBehind => Vector3.Dot(transform.position - EnsoRig.HeadPosition, transform.forward) < 0;
+
+        /// <summary>
+        /// How far its controls must be turned from its own upright, clockwise as you look at its front, for the dial to be at the left end of
+        /// the level line through its middle and the slider at the right end. An orb that lies flat has no such line, so there it is your left and right.
+        /// </summary>
+        public float LevelAt(Quaternion facing)
+        {
+            Vector3 back = facing * Vector3.forward, up = Vector3.up;
+            float lean = Vector3.Angle(back, Vector3.up);
+            if (Mathf.Min(lean, 180f - lean) < FlatWithin) up = back.y > 0 ? -Ahead() : Ahead(); // face down, or face up
+            up = Quaternion.Inverse(facing) * up;
+            return Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg;
         }
 
         /// <summary>Turn back to face you, and keep facing you.</summary>
@@ -303,8 +321,9 @@ namespace Enso.UnityApp
         }
 
         /// <summary>Puts it back where it was in the last run.</summary>
-        public void Restore(Vector3 at, Quaternion way, bool tilted, float spin)
+        public void Restore(Vector3 at, Quaternion way, bool tilted, float spin, float controlsAt)
         {
+            Controls.Put(controlsAt);
             transform.SetPositionAndRotation(at, way);
             Spin = spin;
             Way = way;
@@ -634,20 +653,28 @@ namespace Enso.UnityApp
 
         // ---------------- the plates ----------------
 
-        /// <summary>The region a ray hits, or -1 past the rim or from behind.</summary>
-        int RegionAt(RaycastHit hit)
+        /// <summary>The region a ray hits, and where, or -1 past the rim or on the core. From behind, the ray goes in through the open back.</summary>
+        int RegionAt(Pointer p, RaycastHit hit, out Vector2 at)
         {
-            Vector2 at = plates.InverseTransformPoint(hit.point);
-            bool on = hit.collider == plateHit && at.magnitude <= InstrumentBody.Radius && Vector3.Dot(hit.normal, plates.forward) < -0.5f;
-            return on ? Theory.ClockRegion(at.x, at.y, notes.Length) : -1;
+            at = plates.InverseTransformPoint(hit.point);
+            float facing = Vector3.Dot(hit.normal, plates.forward);
+            bool on = hit.collider == plateHit && facing < -0.5f;
+            if (hit.collider == wallHit && facing > 0.5f)
+            {
+                Vector3 from = plates.InverseTransformPoint(p.Origin), way = plates.InverseTransformDirection(p.Direction);
+                if (way.z > -0.01f) return -1;
+                at = from + way * ((-InstrumentBody.PlateFront - from.z) / way.z);
+                on = at.magnitude > InstrumentBody.CoreRadius;
+            }
+            return on && at.magnitude <= InstrumentBody.Radius ? Theory.ClockRegion(at.x, at.y, notes.Length) : -1;
         }
 
         public void Hover(bool on) { }
 
-        public void HoverAt(RaycastHit hit)
+        public void HoverAt(Pointer p, RaycastHit hit)
         {
             coreHover = hit.collider == coreHit;
-            hotRegion = RegionAt(hit);
+            hotRegion = RegionAt(p, hit, out _);
             hotFrame = Time.frameCount;
         }
 
@@ -678,7 +705,7 @@ namespace Enso.UnityApp
 
         public void PlayAt(Pointer p, RaycastHit hit, bool first)
         {
-            int region = RegionAt(hit);
+            int region = RegionAt(p, hit, out Vector2 to);
             if (first)
             {
                 hotFrame = Time.frameCount;
@@ -690,7 +717,6 @@ namespace Enso.UnityApp
                 strokes.Remove(p); // on the core or the wall: silent until you are back on the plates
                 return;
             }
-            Vector2 to = plates.InverseTransformPoint(hit.point);
             if (!strokes.TryGetValue(p, out Stroke s) || s.Frame < Time.frameCount - 1)
             {
                 s = new Stroke { Region = region };
@@ -765,7 +791,8 @@ namespace Enso.UnityApp
             // The dial and the slider show its own settings, so they part from the core while it follows.
             ownFill = Mathf.Lerp(ownFill, Settings.Fill, follow);
             ownOctave = Mathf.Lerp(ownOctave, Mathf.InverseLerp(Conductor.LowestStart, Conductor.HighestStart, OwnLowest), follow);
-            controls.Show(ownOctave, ownFill);
+            Controls.Move(Time.unscaledDeltaTime);
+            controls.Show(ownOctave, ownFill, Controls.Now);
 
             bool muted = IsMuted, pointedAt = hotFrame == Time.frameCount;
             bool busy = pointedAt || rolling != null || Grab.Grabbed;

@@ -1,29 +1,29 @@
-// Enso Soundscapes (Unity port) — the About page of the control panel: who made the original
+// Enso Soundscapes (Unity port) — what is on the About panel, which pops out of Hatch 3: who made the original
 // app and where to find it, then everything else that Enso is built from.
 // To change the words, edit them here. A line has to fit the panel, since nothing wraps by itself.
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public static class AboutPage
+    public sealed class AboutPanel : PanelContent
     {
         const float Margin = 0.05f;
 
-        public static void Build(Transform page, float width, float height)
+        public override void Build(PopOutPanel panel, Transform page)
         {
-            float y = height / 2 - 0.07f; // the bottom of the header
+            float width = panel.Width, y = panel.Height / 2 - PopOutPanel.BarHeight;
 
             void Line(string text, float size, Color color, float gap)
             {
                 y -= gap + size / 2;
-                Ui3D.Text(page, text, size, color, new Vector3(-width / 2 + Margin, y, -0.004f), TextAnchor.MiddleLeft);
+                Ui3D.PanelText(page, text, size, color, new Vector2(-width / 2 + Margin, y), TextAnchor.MiddleLeft);
                 y -= size / 2;
             }
 
             void Rule()
             {
                 y -= 0.045f;
-                Ui3D.Quad(page, "Rule", new Vector2(width - 2 * Margin, 0.002f), Ui3D.ButtonHover, new Vector3(0, y, 0), false);
+                Ui3D.Quad(page, "Rule", new Vector2(width - 2 * Margin, 0.002f), Ui3D.ButtonHover, new Vector3(0, y, Ui3D.PartOut), false);
             }
 
             Line("Original app created by", 0.031f, Ui3D.MutedText, 0.053f);

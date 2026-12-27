@@ -1,5 +1,5 @@
-// Enso Soundscapes (Unity port) — the control panel as little blocks of itself, turning
-// into energy that pours into Hatch 12, or shimmering back into place. PanelHatch.cs
+// Enso Soundscapes (Unity port) — a pop-out panel as little blocks of itself, turning
+// into energy that pours into its hatch, or shimmering back into place. PanelHatch.cs
 // takes a picture of the panel for it. Everything moves here, in one draw call.
 Shader "Enso/Panel Energy"
 {
@@ -9,7 +9,7 @@ Shader "Enso/Panel Energy"
         _Panel ("Panel width, height, and color where the picture is empty", Vector) = (1,1,0,0)
         _Plain ("Color where the picture is empty", Color) = (0.1,0.1,0.12,1)
         _Block ("Half the size of a block", Vector) = (0.01,0.01,0,0)
-        _Hatch ("Hatch 12, in the world", Vector) = (0,0,0,0)
+        _Hatch ("The hatch, in the world", Vector) = (0,0,0,0)
         _Head ("Your head, in the world", Vector) = (0,1.6,0,0)
         _Far ("0 beside the hatch, 1 far from it", Float) = 0
         _Flight ("Seconds a spark takes to the hatch", Float) = 0.75

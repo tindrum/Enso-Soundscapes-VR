@@ -232,6 +232,32 @@ namespace Enso.UnityApp
             return m;
         }
 
+        /// <summary>Thinner ribbons, for BeamClasp. Each corner holds how far along it is (0 to 1), its side (-1 or 1), its filament, and how many there are.</summary>
+        public static Mesh FilamentMesh(int filaments, int steps)
+        {
+            var corners = new List<Vector4>();
+            var plasma = new List<Vector4>();
+            var tris = new List<int>();
+            var random = new System.Random(9);
+            for (int f = 0; f < filaments; f++)
+            {
+                float[] a = Jagged(steps, random), b = Jagged(steps, random), c = Jagged(steps, random), d = Jagged(steps, random);
+                for (int s = 0; s <= steps; s++)
+                {
+                    corners.Add(new Vector4(s / (float)steps, -1, f, filaments));
+                    corners.Add(new Vector4(s / (float)steps, 1, f, filaments));
+                    var stray = new Vector4(a[s], b[s], c[s], d[s]);
+                    plasma.Add(stray); plasma.Add(stray);
+                    if (s == steps) break;
+                    int v = corners.Count - 2;
+                    tris.AddRange(new[] { v, v + 1, v + 3, v, v + 3, v + 2 });
+                }
+            }
+            var m = Finish("Beam Filaments", corners, tris);
+            m.SetUVs(1, plasma);
+            return m;
+        }
+
         /// <summary>
         /// A random jagged line like a spark, worked out once so that the headset doesn't have to: -1 to 1 on either side of straight.
         /// Kinks of every size, each half as wide as one twice its length, and never far from straight.

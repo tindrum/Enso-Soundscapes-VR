@@ -2,7 +2,7 @@
 
 > **Keep this in step with the app.** Any change to the controls must update this file in
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
-> `EnsoRig.cs`, `VoiceOrb.cs`, `OrbControls.cs`, `OrbStack.cs`, `CoreGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `ControlPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
+> `EnsoRig.cs`, `VoiceOrb.cs`, `OrbControls.cs`, `OrbStack.cs`, `CoreGesture.cs` and `StickGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `PopOutPanel.cs`, `ControlPanel.cs`, `SystemPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
 > `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
 > `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`.
 
@@ -11,31 +11,44 @@ controls. Each has one job:
 
 - **Trigger:** press buttons, slide sliders, turn dials, flip switches, play notes and show or hide a tempo orb's belt. It never moves anything.
 - **Grip:** move things. It does nothing else.
-- **Bumper** (above the trigger): work the octave, volume and notes of a sound orb, open the menu on a tempo orb, show or hide the control panel, and pause the text on the monolith. It never moves anything.
+- **Bumper** (above the trigger): work the octave, volume and notes of a sound orb, open the menu on a tempo orb, show or hide a panel, and pause the text on the monolith. It never moves anything.
 
 ## Trigger, grip and bumper
 
 | Point at | Trigger | Grip and hold | Bumper |
 |---|---|---|---|
-| Control panel | Its buttons and sliders | Move it | Hide it in Hatch 12 |
-| Green dome on Hatch 12 | Show or hide the control panel | – | Show or hide the control panel |
+| Control panel, About or System | Its buttons and sliders | Move it | Hide it in its hatch |
+| Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
+| Sun | Set off a volcano | – | – |
+| Planet X | – | Turn it in place | – |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
-**Hatch 12** is straight ahead of where you start, on the ground at the edge of the moon base. Its
-green dome is always there. It pulses while the control panel is hidden, and glows faintly while the panel is out. The panel always comes back to its
-usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the dome also shows in the real room. The app always starts with the panel out.
+**Three panels pop out of hatches** on the ground at the edge of the moon base, placed like the hours on a clock:
+
+| Hatch | Where | Panel | Bar at the top |
+|---|---|---|---|
+| **12** | Straight ahead of where you start | **Control panel:** play, volume, tracks, key and mode, moon or real room, and what plays next | Blue |
+| **3** | To your right | **About:** who made the original Enso Soundscapes, Bill Tribble, where to find it, and the other credits | Green |
+| **9** | To your left | **System:** frame rate and CPU load, the settings below, and what the controllers report | Yellow, orange or red, with the load |
+
+Each hatch's green dome is always there. It pulses while its panel is inside, and glows faintly while the panel is out. A panel always comes back to its
+usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the domes also show in the real room. The app always starts with the control panel out and the other two inside.
 
 **Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome works the same way: it pulses while the
 monolith is inside. The monolith arrives in a barrier of blue light, 4 m behind where you start and
 turned a little to one side, filling in from the bottom up, and leaves in another, from the top down. That takes about 5 seconds each way, and the dome doesn't
 respond meanwhile. A short guide to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
+
+The energy beams sweep past the monolith when the app has run for more than 7 hours. Before they get there it leaves by itself: blue squares cover it
+and stay, turn yellow, orange and red, and blink out after about 5 minutes. Use the dome meanwhile to make them go at once.
+Then the dome stays dark and does nothing until the beams are past.
 
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
@@ -69,7 +82,7 @@ How it tells them apart, with distances for an orb up to 2 m away:
 
 You can drag past the edge of the orb.
 
-**Orb control** on the control panel sets how strict this is. *Simple*, the setting it starts with, is the table above. With *Advanced*, a slanted drag
+**Orb control** on the System panel sets how strict this is. *Simple*, the setting it starts with, is the table above. With *Advanced*, a slanted drag
 changes the octave and the volume together. Only within 5° of level or upright does a drag change just one of them, and no drag is too slanted.
 Clicks and missed clicks stay the same. It also sets how strict the gripping hand's thumbstick is; see *Rolling a sound orb*. Enso remembers your choice.
 
@@ -100,7 +113,10 @@ face left and right, so turn the orb or the stack with the other hand's thumbsti
 
 All orbs start on FOLLOW with the cover closed. Enso remembers the switch, the cover and the octave, but not the volume.
 
-**The trigger goes through sound orbs.** It plays every sound orb along the ray, so a stack plays together, in one octave or in several; see *LOCAL* above.
+**You can play a sound orb from the back too.** Point at the notes through its open back and pull the trigger: each colored gel plays the same note from either side. The metal cap
+in the middle plays nothing. The note names only show on the front.
+
+**The trigger goes through sound orbs,** from the front or the back. It plays every sound orb along the ray, so a stack plays together, in one octave or in several; see *LOCAL* above.
 It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 
 **Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
@@ -120,10 +136,22 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
 - **Only the same kind snaps together:** orbs that show all 12 notes with each other, and orbs that show the key with each other. Clicking the bumper on one orb of a stack switches all of it.
 - **Their notes line up.** An orb you have rolled snaps to the nearest slice: 1/12 of a turn with all 12 notes, 1/7 in the key. Exactly halfway, it goes counterclockwise as you look at it.
   While it is snapped and you still hold it, the thumbstick rolls it one slice at a time.
+- **Their side controls line up** once you let go. They slide round the rim, each the shorter way, or counterclockwise if both ways are as far:
+
+  | You join | Where the dials and sliders go |
+  |---|---|
+  | Two single orbs | Level with the ground: dials on the left and sliders on the right, as you look at the front. If the orbs lie flat, within 10°, it is your left and right |
+  | A single orb and a stack | The single one does as the stack does, whichever you hold |
+  | Two stacks, one in your hand | The one you hold does as the other |
+  | Two stacks, one in each hand | The front one does as the back one |
+
+  From then on they turn with the stack, and an orb you take out keeps them where they are. **Reset layout** slides them back to where they started.
+- **Back to back, orbs don't snap.** Turn one round and you can place it as close to another as you like.
 - The notes are see-through, like colored gel in light, so you can see the orbs behind.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
 
-**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. It turns
+**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. The direction is
+set when you grip it and stays until you let go, even if the orb turns its other side to you. It turns
 like a wheel, on its own axis, whichever way it faces: the line through the middle of the knurled metal ring, which never touches the ring. That is the orb's local
 **Z axis**, the blue arrow in Unity. In the Blender model it is the Y axis, the green line. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer.
 A stack rolls as one.
@@ -138,7 +166,7 @@ and stays at that angle when you let go, even if you walk around it.
 - **Left or right** turns it on an upright axis. Right turns its face to your right, which is counterclockwise seen from above.
 - **Press that thumbstick in**, still gripping the orb, to turn it back to face you, upright. From then on it follows you again. **Reset layout** does that for all of them.
 
-The bumper also works on a tempo orb or the control panel while you grip it. A belt that is switched off still shows
+The bumper also works on a tempo orb or a panel while you grip it. A belt that is switched off still shows
 by itself while its tempo orb passes one on another of the outer three rings, and on every ring while it runs into the energy beams at the start line.
 
 **The menu on a tempo orb** opens around the orb when you press the bumper on it. It stays where it opened, facing you,
@@ -159,26 +187,31 @@ while the orb moves on. All belts fold away until it closes.
 - A gray slice can't be used now, for example Space evenly while the spacing is even.
 
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
-**Reset layout** brings back the usual number, and so does restarting the app.
+**Reset layout**, on the System panel, brings back the usual number, and so does restarting the app.
 
 **Volume** on the control panel sets how loud everything is together; each sound orb still has its own volume. It starts partway along, with
 room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to
 return to the same volume. Enso never starts muted.
 
-**Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
-Until you move it, they start at a height that fits you, about 45 cm above your eyes.
-**Reset layout** measures you again and puts them back there.
+**Orbit height** on the System panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
+They start at 2.5 m every time you start the app: a height you set isn't saved. **Reset layout** goes back to 2.5 m too.
 
-**Head bubble** on the control panel keeps the sun and its crackling energy away from your head. The number is how many times larger
+**Head bubble** on the System panel keeps the sun and its crackling energy away from your head. The number is how many times larger
 than your head the bubble is. The arrows change it by 1, from 0 (no bubble) to 11, and it starts at 6, which is 60 cm in every direction. Inside the
-bubble you see a plain white line in place of the energy. Enso remembers the number.
+bubble, there is no energy to see. Enso remembers the number.
 
-**About**, at the top right of the control panel, shows who made the original Enso Soundscapes, Bill Tribble, and where to find it, with the
-other credits. It takes the place of the controls until you press **Back**. The music plays on meanwhile.
+**The sun:** pull the trigger on it, and a volcano erupts on the far half, north or south, at the longitude you pointed at. Point at the
+lower half and it erupts on the upper half, and the other way round. It throws out a fireball. Up to 4 can go at once. The grip does nothing on the sun.
+
+**Planet X:** grip it, and turn your hand to turn it the same way, twice as far. That hand's thumbstick turns it too: left and right roll it
+like a wheel, and forward and back tip it over. Let go, and it keeps spinning round its own axis, wherever that points now. It stays that way until you restart the app.
+
+**The bar at the top of the System panel** shows how hard Enso works the headset or PC. Yellow is not too taxed, orange is working hard, and
+red means turn on the air conditioning: hardly any time to spare, or more than a tenth of the headset's frames missing.
 
 **If your headset doesn't report bumpers,** the **A** or **X** button does the same
 job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.
-The bottom of the control panel shows what each controller reports: how hard the grip is
+The bottom of the System panel shows what each controller reports: how hard the grip is
 squeezed, from 0 to 1 (it takes hold at 0.25), whether the bumper is pressed, and the
 controller's name.
 
@@ -191,8 +224,8 @@ free if your hand strays too far above or below its ring.
 |---|---|
 | Holding a tempo orb | Steady; stronger while its belt shows, strongest just before it slips free |
 | Showing or hiding a belt | One short knock |
-| Hiding the control panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
-| Bringing the control panel back | A knock, then a fine shimmer that fades |
+| Hiding a panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
+| Bringing a panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
 | A sound orb snapping to another | One short knock |
@@ -206,7 +239,7 @@ free if your hand strays too far above or below its ring.
 | Dragging a slice outward | Grows as it stretches, then a strong knock when it does its job |
 | Canceling the menu at its middle | A knock, and a stronger one when the menu is gone |
 
-The control panel's rumbles are in both hands, twice as strong in the one you used.
+The panels' rumbles are in both hands, twice as strong in the one you used.
 Touching means the controller itself, not its ray.
 
 ## Notes on the halo
@@ -240,7 +273,7 @@ change the notes the music plays.
 
 **Dragging** with the trigger held plays each note you cross. You can start outside the orbs: pull the trigger while you point at nothing, or at
 something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a dial, a switch, a tempo orb, a hatch dome or the monolith belongs
-to that, and plays no notes until you let go and pull again. So does one that cancels a warp or closes a menu. A fast sweep is spread out to about
+to that, and plays no notes until you let go and pull again. So does one that cancels a teleport or closes a menu. A fast sweep is spread out to about
 22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
 plays. The core plays nothing when you cross it, and the notes start again when you are back on the halo.
 
@@ -253,17 +286,39 @@ What lights up:
 
 | When | Push | What it does |
 |---|---|---|
-| Holding the control panel or a sound orb | Forward or back | Push it away or pull it closer |
+| Holding a panel or a sound orb | Forward or back | Push it away or pull it closer |
 | Holding a sound orb | Left or right | Roll it counterclockwise or clockwise |
 | Holding a tempo orb | Along its ring, as you see it | Steer it around the ring |
 | Trigger held on a sound orb's dial or slider | Left or right, or up or down | Turn the dial, or move the slider |
 | The other hand holds a sound orb | Any way | Turn that orb, and its stack. Press the stick in to turn it back to face you |
-| Holding nothing, **Warp** mode | Forward, then let go | Warp to the circle (pull the trigger to cancel) |
-| | Left or right | Turn 45° |
+| Holding nothing, **Teleport** mode | Forward, then let go | Go to the circle (pull the trigger to cancel) |
+| | Left or right | Snap turn |
 | | Back | Turn around |
-| Holding nothing, **Push to move** mode | Any way | Glide that way, relative to where you look |
+| Holding nothing, **Smooth** mode, the moving stick | Any way | Glide that way, relative to where you look |
+| Holding nothing, **Smooth** mode, the other stick | Forward first, then any way | Walk that way, relative to where you look, until you let go. You can curve, swerve and back up |
+| | Left or right | Snap turn |
+| | Back | Turn around |
 
-Choose the mode on the control panel. After you let go of something, let the
+These settings are in `Locomotion.cs`, and Enso remembers them:
+
+| Setting | At first | What it does |
+|---|---|---|
+| Teleport or Smooth | Teleport | How you get around |
+| Left or Right, for Smooth | Left | The stick that glides you. The other one walks and turns |
+| Snap-turn angle | 45° | How far one snap turn goes, from 0° to 90° in steps of 5°. At 0°, left and right do nothing |
+| Allow repeat | Off | Holding the stick on a turn keeps turning you |
+| About face 180 | On | Pulling the stick back turns you around |
+
+**Which way counts:** in Teleport, forward, left, right and back each reach 45° either side. On the other stick in Smooth they reach
+15°, and a push between them does nothing. The first clear direction decides what the whole push does.
+
+**One push is one turn.** To turn again, let the stick go back to the middle: within 5% of it on the other stick in Smooth, 25% in Teleport.
+
+**With Allow repeat on,** a held turn repeats, faster the farther you push: once a second at the lightest push, twice a second at half,
+10 times a second at a full push. (In Teleport, a turn takes a push of 60%, and the speed grows from there.) The first repeat waits 0.3 seconds, so a quick flick is still one turn. In Smooth even a very light push turns you, once it has
+been steady for 0.15 seconds. Slanting out of the 15° pauses the turning.
+
+Choose between Teleport and Smooth on the System panel. After you let go of something, let the
 thumbstick spring back to the middle before it moves you again.
 
 The other buttons aren't used.
@@ -281,6 +336,7 @@ These work when you press Play without a headset.
 | Mouse wheel while gripping | Push away or pull closer |
 | **Space**, **X**, **Q**, **E** | Thumbstick forward, back, left, right |
 | **I**, **K**, **J**, **L** while gripping a sound orb | The other hand's thumbstick: tip its top away or toward you, turn it left or right |
+| **I**, **K**, **J**, **L** in Smooth, holding nothing | The other stick: walk, turn around, turn left or right |
 | **O** while gripping a sound orb | Pressing that thumbstick in: turn it back to face you |
 | Right button and drag | Look around |
 | **W** **A** **S** **D** | Walk |

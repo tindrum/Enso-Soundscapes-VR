@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — Moonbase Alpha in low relief on the ground
 // around you. Its shapes come from Resources/EnsoMoon/moonbase-alpha.fbx, which is
-// exported from Models/moonbase-alpha.blend: edit that in Blender, not this file. Only Hatch 6
-// is made here, as a copy of Hatch 12 at the opposite end.
+// exported from Models/moonbase-alpha.blend: edit that in Blender, not this file. Only Hatches 3, 6
+// and 9 are made here, as copies of Hatch 12.
 // The whole model is joined into one mesh. Parts with the material "Moon base" are colored
 // by the picture Resources/EnsoMoon/moonbase-color.png, others by their own base color.
 //
@@ -30,20 +30,28 @@ namespace Enso.UnityApp
         /// <summary>The ground has to be level out to here for the base to sit on it.</summary>
         public const float LevelRadius = MapHalf * 1.42f;
 
-        // ---- Hatch 12, found by the name of its door so that it can be moved in Blender ----
-        const string HatchDoor = "Hatch 12 Door";
-        public static readonly Vector3 UsualHatch = new Vector3(0, 0.059f, 1.245f);
-        /// <summary>The middle of the top of the hatch's door.</summary>
-        public Vector3 Hatch { get; private set; } = UsualHatch;
+        // ---- the hatches, by their hour on a clock lying on the floor. Hatch 12 is found by the name of its door, so
+        // that it can be moved in Blender. The others are copies of it, unless the model has a door named for that hour ----
+        const string HatchParts = "Hatch 12 ", ApronPart = "Hatch 12 Apron";
+        static string DoorName(int hour) => "Hatch " + hour + " Door";
+        /// <summary>The middle of the top of each door, in the free places nearest to those hours.</summary>
+        static readonly Dictionary<int, Vector3> usualHatches = new Dictionary<int, Vector3>
+        {
+            { 12, new Vector3(0, 0.059f, 1.245f) }, { 3, new Vector3(1.69f, 0.059f, 0) }, { 6, new Vector3(0, 0.059f, -1.43f) }, { 9, new Vector3(-1.3f, 0.059f, 0) }
+        };
+        const int TubeHour = 9;                 // a travel tube runs under this one,
+        const float ApronOverTube = 2.1f;       // so its apron is this many times as thick
+        const float ElsewhereOut = 1.43f;       // meters from the middle, for an hour that has no hatch
+        readonly Dictionary<int, Vector3> hatches = new Dictionary<int, Vector3>();
+        readonly List<int> copied = new List<int>();
 
-        // ---- Hatch 6, opposite: a copy of Hatch 12, unless the model has a door of that name ----
-        const string GuideHatchDoor = "Hatch 6 Door", HatchParts = "Hatch 12 ";
-        public static readonly Vector3 UsualGuideHatch = new Vector3(0, 0.059f, -1.43f);
-        /// <summary>The middle of the top of that hatch's door.</summary>
-        public Vector3 GuideHatch { get; private set; } = UsualGuideHatch;
-        bool guideHatchCopied;
-        // Its lettering, in the same places and as tall as Hatch 12's. Meters from the middle of the door, outward.
-        const float LabelOut = 0.188f, LabelHeight = 0.0145f, LabelSize = 0.078f, NumberSize = 0.054f, CapitalHeight = 0.72f;
+        /// <summary>The middle of the top of the door at this hour, 1 to 12, or a place on the ground if there is none.</summary>
+        public Vector3 HatchAt(int hour) => hatches.TryGetValue(hour, out Vector3 at) ? at : UsualHatchAt(hour);
+        public static Vector3 UsualHatchAt(int hour) => usualHatches.TryGetValue(hour, out Vector3 at) ? at : Outward(hour) * ElsewhereOut;
+        static Vector3 Outward(int hour) => Quaternion.Euler(0, hour * 30, 0) * Vector3.forward;
+
+        // The copies' lettering, in the same places and as tall as Hatch 12's. Meters from the middle of the door, outward.
+        const float LabelOut = 0.188f, ApronHeight = 0.012f, LabelAbove = 0.0025f, LabelSize = 0.078f, NumberSize = 0.054f, CapitalHeight = 0.72f;
 
         readonly float[] heights = new float[MapSize * MapSize];    // top of the base
         readonly float[] shadowTop = new float[MapSize * MapSize];
@@ -76,12 +84,14 @@ namespace Enso.UnityApp
             else Debug.LogWarning("[Enso] moonbase-color.png is missing from Resources/EnsoMoon.");
             Shader.SetGlobalFloat("_MoonBasePainted", picture != null ? 1 : 0);
 
-            if (b.guideHatchCopied && Application.isPlaying) // lettering needs the app running
-            {
-                Vector3 door = b.GuideHatch;
-                AddLettering(go.transform, "6", NumberSize, door + Vector3.up * 0.002f);
-                AddLettering(go.transform, "HATCH 6", LabelSize, new Vector3(door.x, LabelHeight, door.z - LabelOut));
-            }
+            if (Application.isPlaying) // lettering needs the app running
+                foreach (int hour in b.copied)
+                {
+                    Vector3 door = b.hatches[hour], label = door + Outward(hour) * LabelOut;
+                    label.y = ApronHeight * (hour == TubeHour ? ApronOverTube : 1) + LabelAbove;
+                    AddLettering(go.transform, hour.ToString(), NumberSize, door + Vector3.up * 0.002f, Outward(hour));
+                    AddLettering(go.transform, "HATCH " + hour, LabelSize, label, Outward(hour));
+                }
 
             b.map = MoonGround.Made(new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true)
             {
@@ -92,13 +102,13 @@ namespace Enso.UnityApp
             return b;
         }
 
-        /// <summary>Lettering that lies flat, to be read by someone facing south from the middle of the base.</summary>
-        static void AddLettering(Transform parent, string text, float size, Vector3 middle)
+        /// <summary>Lettering that lies flat, to be read by someone in the middle of the base who faces outward.</summary>
+        static void AddLettering(Transform parent, string text, float size, Vector3 middle, Vector3 outward)
         {
             var letters = GuideLetters.Create(parent, "Lettering " + text, new Color(0.1f, 0.1f, 0.1f));
             letters.Set(GuideText.OneLine(text, size, Ink.Heading, GuideLetters.Advance));
-            letters.transform.position = middle + Vector3.forward * (size * CapitalHeight / 2);
-            letters.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.back);
+            letters.transform.position = middle - outward * (size * CapitalHeight / 2);
+            letters.transform.rotation = Quaternion.LookRotation(Vector3.down, outward);
         }
 
         /// <summary>Top of the base at a spot in the room, meters. 0 where there is only ground.</summary>
@@ -165,7 +175,6 @@ namespace Enso.UnityApp
         void Add(GameObject model)
         {
             top = reach = 0;
-            bool hatchFound = false, guideHatchFound = false;
             var parts = model.GetComponentsInChildren<MeshFilter>(true);
             foreach (var part in parts)
             {
@@ -176,19 +185,25 @@ namespace Enso.UnityApp
                     return;
                 }
                 Matrix4x4 place = FromBlender * part.transform.localToWorldMatrix;
-                if (part.name == HatchDoor && TopMiddle(part.sharedMesh, place, out Vector3 at)) { Hatch = at; hatchFound = true; }
-                if (part.name == GuideHatchDoor && TopMiddle(part.sharedMesh, place, out at)) { GuideHatch = at; guideHatchFound = true; }
+                foreach (int hour in usualHatches.Keys)
+                    if (part.name == DoorName(hour) && TopMiddle(part.sharedMesh, place, out Vector3 at)) hatches[hour] = at;
                 AddPart(part, place);
             }
-            if (!hatchFound) Debug.LogWarning("[Enso] The moon base has no part named " + HatchDoor + ", so the control panel hides at its usual place.");
-            else if (!guideHatchFound)
+            if (!hatches.TryGetValue(12, out Vector3 original)) Debug.LogWarning("[Enso] The moon base has no part named " + DoorName(12) + ", so the panels hide at their usual places.");
+            else foreach (var spot in usualHatches)
             {
-                GuideHatch = new Vector3(UsualGuideHatch.x, Hatch.y, UsualGuideHatch.z);
-                Matrix4x4 across = Matrix4x4.Translate(GuideHatch) * Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0)) * Matrix4x4.Translate(-Hatch);
+                int hour = spot.Key;
+                if (hatches.ContainsKey(hour)) continue;
+                hatches[hour] = new Vector3(spot.Value.x, original.y, spot.Value.z);
+                copied.Add(hour);
+                Matrix4x4 across = Matrix4x4.Translate(hatches[hour]) * Matrix4x4.Rotate(Quaternion.Euler(0, hour * 30, 0)) * Matrix4x4.Translate(-original);
                 foreach (var part in parts)
-                    if (part.sharedMesh != null && part.name.StartsWith(HatchParts, System.StringComparison.Ordinal) && !part.name.EndsWith("Label") && !part.name.EndsWith("Number"))
-                        AddPart(part, across * FromBlender * part.transform.localToWorldMatrix);
-                guideHatchCopied = true;
+                {
+                    if (part.sharedMesh == null || !part.name.StartsWith(HatchParts, System.StringComparison.Ordinal) || part.name.EndsWith("Label") || part.name.EndsWith("Number")) continue;
+                    Matrix4x4 place = across * FromBlender * part.transform.localToWorldMatrix;
+                    if (hour == TubeHour && part.name == ApronPart) place = Matrix4x4.Scale(new Vector3(1, ApronOverTube, 1)) * place;
+                    AddPart(part, place);
+                }
             }
             mapTop = Mathf.Max(LeastTop, top);
             if (reach > MapHalf) Debug.LogWarning("[Enso] Parts of the moon base are more than " + MapHalf + " m from the middle. They will cast no shadows.");

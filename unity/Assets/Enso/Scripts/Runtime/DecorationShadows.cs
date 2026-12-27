@@ -50,7 +50,7 @@ namespace Enso.UnityApp
             drawnBearing = float.NaN;
             foreach (var root in roots)
             {
-                if (root == null || (root.hideFlags & HideFlags.DontSave) != 0) continue;
+                if (root == null || (root.hideFlags & HideFlags.DontSave) != 0 || root.GetComponentInChildren<PopOutPanel>(true) != null) continue; // panels cast no shadow
                 foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>())
                 {
                     if (!renderer.enabled || renderer.shadowCastingMode == ShadowCastingMode.Off) continue;

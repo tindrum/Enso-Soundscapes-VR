@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — entry point. Starts by itself in any scene
 // (no setup needed): builds the rig, the floor, the six instrument orbs, the
-// control panel and the audio, loads the piano samples, and runs the music.
+// pop-out panels and the audio, loads the piano samples, and runs the music.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -24,9 +24,10 @@ namespace Enso.UnityApp
         public Conductor Conductor { get; private set; }
 
         readonly List<VoiceOrb> orbs = new List<VoiceOrb>();
-        ControlPanel panel;
         AudioSource room;
-        const string LayoutKey = "enso.layout.v1";
+        /// <summary>Holds everything the app makes in the room, except the ground.</summary>
+        public Transform World { get; private set; }
+        const string LayoutKey = "enso.layout.v1", PanelPrefix = "panel ";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -51,7 +52,7 @@ namespace Enso.UnityApp
             rig.Cam.gameObject.AddComponent<MasterBus>().Synth = Synth;
 
             BuildRoom();
-            var world = new GameObject("Enso World").transform;
+            var world = World = new GameObject("Enso World").transform;
 
             for (int i = 0; i < EnsoSynth.VoiceIds.Length; i++)
             {
@@ -63,12 +64,7 @@ namespace Enso.UnityApp
             room = EnsoAudio.RoomChannel(world, Synth);
             OrbitArray.Create(world, Conductor);
 
-            panel = ControlPanel.Create(world, Conductor);
-            panel.Grab.OnMoved = SaveLayout;
-            panel.ResetLayout = () => { OrbStack.TakeApart(); foreach (var o in orbs) o.FaceYou(); PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.FitHeight(); };
-
-            panel.GoHome = () => { PlacePanel(); SaveLayout(); };
-            PanelHatch.Create(world, panel);
+            PopOutPanel.BeginAll();
             Monolith.Create(world);
 
             DefaultLayout();
@@ -125,25 +121,31 @@ namespace Enso.UnityApp
                 float a = RingAngles[i] * Mathf.Deg2Rad;
                 orbs[i].transform.position = new Vector3(Mathf.Sin(a) * RingRadius, 1.1f, Mathf.Cos(a) * RingRadius);
             }
-            PlacePanel();
         }
 
-        void PlacePanel()
+        /// <summary>Everything back where it was the first time, and you in the middle. The Reset layout button on the System panel.</summary>
+        public void ResetLayout()
         {
-            panel.transform.position = new Vector3(0, 1.3f, 1.0f);
-            EnsoRig.FaceViewer(panel.transform);
-            panel.transform.rotation *= Quaternion.Euler(15f, 0, 0); // tilt back a little, like a music stand
+            OrbStack.TakeApart();
+            foreach (var o in orbs) { o.FaceYou(); o.Controls.SlideTo(0); }
+            PlayerPrefs.DeleteKey(LayoutKey);
+            EnsoRig.Instance.Locomotion.ReturnToMiddle();
+            DefaultLayout();
+            foreach (var panel in PopOutPanel.All) panel.GoHome();
+            foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly();
+            OrbitArray.FitHeight();
         }
 
-        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; public float spin; }
-        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); }
+        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; public float spin, controls; }
+        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); public bool linedUp; }
 
-        void SaveLayout()
+        public void SaveLayout()
         {
             var data = new LayoutData();
-            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.Stack.Lead.Way, tilted = o.Stack.Lead.Tilted, spin = o.Spin });
-            data.items.Add(new Placement { id = "panel", pos = panel.transform.position, rot = panel.transform.rotation });
+            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.Stack.Lead.Way, tilted = o.Stack.Lead.Tilted, spin = o.Spin, controls = o.Controls.Goal });
+            foreach (var panel in PopOutPanel.All) data.items.Add(new Placement { id = PanelPrefix + panel.Id, pos = panel.transform.position, rot = panel.transform.rotation });
             data.stacks = OrbStack.Save();
+            data.linedUp = true;
             PlayerPrefs.SetString(LayoutKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
@@ -157,8 +159,9 @@ namespace Enso.UnityApp
             if (data?.items == null) return;
             foreach (var p in data.items)
             {
-                if (p.id == "panel") panel.transform.SetPositionAndRotation(p.pos, p.rot);
-                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted, p.spin);
+                var panel = PopOutPanel.All.Find(q => PanelPrefix + q.Id == p.id);
+                if (panel != null) panel.transform.SetPositionAndRotation(p.pos, p.rot);
+                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted, p.spin, p.controls);
             }
             if (data.stacks == null) return;
             foreach (string line in data.stacks)
@@ -170,6 +173,7 @@ namespace Enso.UnityApp
                     if (orb == null) continue;
                     if (stack == null) stack = orb.Stack; else stack.Add(orb);
                 }
+                if (!data.linedUp) stack?.LevelControls(); // saved before they did that
             }
         }
 
