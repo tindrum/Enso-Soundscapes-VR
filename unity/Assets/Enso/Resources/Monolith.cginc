@@ -67,11 +67,13 @@ float3 Heated(float heat)
     return lerp(c, float3(0.9, 0.015, 0.008), smoothstep(1.5, 2, heat));
 }
 
-// The squares, like a film of oil on water: bands of its color, nearly white and dark, that wander and
+// One square, whose middle is cell, like a film of oil on water that is all its own: bands of its color, nearly white and dark, that wander and
 // fold. A few waves that bend each other do it, which is much cheaper than real noise.
-float3 OilFilm(float3 u, float heat, float clock)
+float3 OilFilm(float3 u, float3 cell, float heat, float clock)
 {
-    float2 p = float2(u.x + u.z, u.y) * 0.62;                // goes on around the corners
+    float own = Chance(cell + 1.9);
+    float2 p = float2(u.x + u.z, u.y) * 3.1 + float2(own, Chance(cell + 6.3)) * 60; // each square shows another part of it
+    clock += own * 90;
     p += 0.75 * sin(p.yx * 1.3 + float2(0.21, -0.17) * clock + float2(0, 2.1));
     p += 0.45 * sin(p.yx * 2.7 + float2(-0.13, 0.19) * clock + float2(4.2, 1.3));
     float thick = p.x + 0.6 * p.y + 0.5 * sin(p.x * 1.9 - p.y * 1.1 + clock * 0.11);
@@ -117,7 +119,7 @@ float4 Barrier(float3 u, float3 n, float3 solid, float age, float leaving, float
     }
     float up = leaving > 0.5 ? 1 - cell.y / UNITS.y : cell.y / UNITS.y;
     float3 color = Heated(heat);
-    float3 film = OilFilm(u, heat, clock);
+    float3 film = OilFilm(u, cell, heat, clock);
     float4 c = 0;
     if (leaving > 0.5)
     {
