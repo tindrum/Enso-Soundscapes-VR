@@ -54,7 +54,7 @@ namespace Enso.UnityApp
             for (int i = 0; i < shapes.Length; i++)
             {
                 var r = model.Rings[i];
-                float open = r.Muted ? 0f : r.NetOpen * r.Shown;
+                float open = r.Muted || OrbitArray.Hidden ? 0f : r.NetOpen * r.Shown; // the beams stay in sight when the orbs are hidden, so they mustn't close round nothing
                 orbs[i] = new Vector4(r.NetAt.x, r.NetAt.y, r.NetAt.z, r.NetRadius);
                 holds[i] = new Vector4(open, r.NetWrap, r.NetBurst, 0);
                 if (shapes[i] == null) continue;

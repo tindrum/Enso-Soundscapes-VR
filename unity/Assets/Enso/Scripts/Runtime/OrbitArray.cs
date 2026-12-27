@@ -620,7 +620,7 @@ namespace Enso.UnityApp
                         Put(dots, n++, PlaceOf(r, past - behind, v.Handled), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
                     }
                     Put(dots, n++, v.At, size, c, alpha);
-                    OrbShadows.Add(OrbitArray.InRoom(v.At), size, alpha);
+                    if (!OrbitArray.Hidden) OrbShadows.Add(OrbitArray.InRoom(v.At), size, alpha);
                 }
 
                 // Sparks: thrown out among the pieces, cooling as they go.
@@ -735,12 +735,19 @@ namespace Enso.UnityApp
         BeamNet net;
         readonly List<Object> owned = new List<Object>();
 
+        /// <summary>Set to make everything on the rings invisible, and out of reach of your hands. The music goes on, and the sun and Planet X stay.</summary>
+        public static bool Hidden;
+        bool wasHidden;
+        readonly List<Transform> sky = new List<Transform>(); // the sun and Planet X
+        readonly List<Renderer> onRings = new List<Renderer>();
+
         public static OrbitArray Create(Transform parent, Conductor conductor)
         {
             var go = new GameObject("Orbits");
             go.transform.SetParent(parent, false);
             Height = StartHeight;
             turnSoFar = turn = 0;
+            Hidden = false;
             go.transform.localPosition = new Vector3(0, Height, 0);
             var a = go.AddComponent<OrbitArray>();
             a.Build(conductor);
@@ -759,6 +766,7 @@ namespace Enso.UnityApp
             model = new OrbitModel(c.Prob, EnsoData.Voices, hue => VoiceOrb.Hues.TryGetValue(hue, out var col) ? col : Color.white);
 
             sunAndX = new SunAndPlanetX(transform);
+            foreach (Transform t in transform) sky.Add(t);
             net = new BeamNet(transform, model.Rings.Count);
 
             smallHoop = HoopMesh(SmallHoopSides);
@@ -886,7 +894,23 @@ namespace Enso.UnityApp
             ShowShatters(); // before Fill, while each planet's last size is still that of the moment it broke
             dots.SetParticles(buffer, model.Fill(buffer));
             ShowBalls();
+            HideOrbs();
             FeelHands();
+        }
+
+        void HideOrbs()
+        {
+            if (!Hidden && !wasHidden) return;
+            if (!wasHidden) foreach (var o in orbs) o.LetGo();
+            wasHidden = Hidden;
+            // Every frame, because belts and the like are only made when they are needed.
+            for (int i = 0; i < transform.childCount; i++)
+            {
+                var child = transform.GetChild(i);
+                if (sky.Contains(child)) continue;
+                child.GetComponentsInChildren(true, onRings);
+                foreach (var r in onRings) r.forceRenderingOff = Hidden;
+            }
         }
 
         void BuildBalls()
@@ -1022,6 +1046,7 @@ namespace Enso.UnityApp
         void Feel(Pointer p, int hand)
         {
             p.Touch = 0;
+            if (Hidden) return;
             foreach (var o in orbs)
                 if (p.Tracked) p.Touch = Mathf.Max(p.Touch, o.Feel(hand, p.Origin));
                 else o.LoseHand(hand);
