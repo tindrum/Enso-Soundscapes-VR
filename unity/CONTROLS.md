@@ -144,6 +144,10 @@ return to the same volume. Enso never starts muted.
 Until you move it, they start at a height that fits you, about 40 cm above your eyes.
 **Reset layout** measures you again and puts them back there.
 
+**Head bubble** on the control panel keeps the sun and its crackling energy away from your head. The number is how many times larger
+than your head the bubble is. The arrows change it by 1, from 0 (no bubble) to 11, and it starts at 6, which is 60 cm in every direction. Inside the
+bubble you see a plain white line in place of the energy. Enso remembers the number.
+
 **If your headset doesn't report bumpers,** the **A** or **X** button does the same
 job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.
 The bottom of the control panel shows what each controller reports: how hard the grip is

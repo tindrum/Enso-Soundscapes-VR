@@ -10,14 +10,15 @@ namespace Enso.UnityApp
     public sealed class ControlPanel : MonoBehaviour, ISwitchable
     {
         Conductor conductor;
-        TextMesh status, gripText, keyText, modeText, trackInfo, heightText;
+        TextMesh status, gripText, keyText, modeText, trackInfo, heightText, bubbleText;
+        Material fewer, more; // the arrows of the head bubble
         public Grabbable Grab { get; private set; }
         public Action ResetLayout;
         public Action<Pointer> OnHide;
         /// <summary>Puts it in its usual place, facing you.</summary>
         public Action GoHome;
 
-        public const float W = 0.84f, H = 1.07f;
+        public const float W = 0.84f, H = 1.15f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -117,6 +118,14 @@ namespace Enso.UnityApp
                 at => OrbitArray.SetHeight(Mathf.Lerp(OrbitArray.LowestHeight, OrbitArray.HighestHeight, at)));
             heightText = Ui3D.Text(t, "", 0.024f, Ui3D.TextColor, new Vector3(0.31f, y, -0.004f));
 
+            // How far the sun and its energy stay away from your head
+            y -= 0.07f;
+            Ui3D.Text(t, "Head bubble", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            fewer = Ui3D.ArrowButton(t, new Vector2(0.075f, 0.055f), new Vector3(-0.1125f, y, 0), false, () => HeadBubble.Size--);
+            bubbleText = Ui3D.Text(t, "", 0.03f, Ui3D.TextColor, new Vector3(-0.03f, y, -0.004f));
+            more = Ui3D.ArrowButton(t, new Vector2(0.075f, 0.055f), new Vector3(0.0525f, y, 0), true, () => HeadBubble.Size++);
+            Ui3D.Text(t, "keeps the sun out of your face", 0.018f, Ui3D.MutedText, new Vector3(0.11f, y, -0.004f), TextAnchor.MiddleLeft);
+
             // Whether one drag on a sound orb may change both its settings
             y -= 0.07f;
             Ui3D.Text(t, "Orb control", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
@@ -159,6 +168,9 @@ namespace Enso.UnityApp
             trackInfo.text = sc.KeyLabel + " · " + Theory.KeySignatureLabel(sc.KeySigFifths);
 
             heightText.text = OrbitArray.Height.ToString("0.0") + " m";
+            bubbleText.text = HeadBubble.Size.ToString();
+            Ui3D.SetColor(fewer, HeadBubble.Size > 0 ? Ui3D.TextColor : Ui3D.ButtonHover);
+            Ui3D.SetColor(more, HeadBubble.Size < HeadBubble.Largest ? Ui3D.TextColor : Ui3D.ButtonHover);
 
             string s;
             string roomProblem = EnsoRig.Instance.PassThrough.Problem;

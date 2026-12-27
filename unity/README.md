@@ -44,7 +44,7 @@ the mouse and keyboard.
     bring the orb back up. The control panel has one too.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
-  one reaches the white start line (to the right of the control panel) once per
+  one reaches the start line (to the right of the control panel) once per
   loop. It grows and brightens on the way there, then shatters along the seams of its surface.
   If the instrument plays, the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
@@ -53,6 +53,11 @@ the mouse and keyboard.
     launch. That is within reach of a raised hand, and planets still pass over your head. If the headset can't
     tell, they start at 1.95 m. **Orbit height** on the control panel moves them all, from 0.1 to 5 m. A height
     you set there is kept for next time, until **Reset layout** measures you again.
+  - The start line is orange energy that crackles from a faint **sun** in the middle of the rings to **Planet X**, just beyond the
+    last one. Both move up and down with the rings. Planet X is Saturn's moon Dione, from the public-domain map by NASA / JPL / Space Science
+    Institute and the USGS. It turns once in 6 minutes, in a mottled shroud of the energy that arrives. Its glowing fissures follow Dione's real chasms; `Tools/planet_x.py` draws them.
+  - The sun and the energy never show close to your head. Inside a bubble around it, the line is plain white. **Head bubble** on the
+    control panel sets the bubble's radius, in head sizes of 10 cm. Sizes and places are at the top of `SunAndPlanetX.cs`.
 - **Holding the tempo**: squeeze the grip on a planet to stop it, from any distance or by
   reaching into it. The controller rumbles. Move along the ring to drag it forward or back, or steer it
   with the **thumbstick**: push the way the ring runs, as you see it, and curve the push as the planet goes round.
