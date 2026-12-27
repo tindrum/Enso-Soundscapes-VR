@@ -2,7 +2,8 @@
 // along the line they face. Bring one close in front of or behind another and it snaps
 // into place; let go, and they are a stack. A stack moves, turns and tilts as one, whichever orb you grip.
 // Only orbs that show the same kind of notes snap together, all 12 or the key, and their notes line up: each is
-// turned a whole number of notes from the next. The controls on their sides slide round to line up too. The two edges that will meet light up first (SnapRing.cs). A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
+// turned a whole number of notes from the next. The controls on their sides slide round to line up too.
+// One that you hold turns to lie parallel to the stack it comes near, and can't be pushed inside another (OrbSolid.cs). With one in each hand, the right one does the turning and snapping. The two edges that will meet light up first (SnapRing.cs). A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,6 +13,10 @@ namespace Enso.UnityApp
     {
         const float Spacing = InstrumentBody.Radius * 0.66f;  // the rims are 0.57 of the radius thick, so this leaves a small gap
         const float SnapNear = 0.09f, SnapKeep = 0.13f;       // meters from its place in the stack: snaps in, and stays in
+        const float Gap = Spacing - InstrumentBody.RimFront - InstrumentBody.RimBack;
+        const float Parallel = 0.1f, TurnSpeed = 14f;         // it lies fully parallel this far from its place
+        const float Atop = InstrumentBody.Radius;             // your hand has it on top of another if it is less than this off that one's axis, and inside
+        const float Step = 0.03f, LeftBehind = 0.25f;         // how far it moves between two looks at what is in the way; blocked this far from your hand, it jumps there if there is room
         const float Close = 0.3f, StayWith = 0.04f;           // and this far away their edges start to pulse; how much nearer another place must be to take over
         const float SnapSeconds = 0.1f, SettleSpeed = 14f;
         const float PulledClear = 0.2f;                       // after a yank, it must be this far from any place before it can snap again
@@ -36,12 +41,19 @@ namespace Enso.UnityApp
         float snapSpin, snapTo;                               // how far the lead is turned against the other stack, and where that is going
         int alignedFor;                                       // the number of notes that they were last lined up for
         Quaternion shown = Quaternion.identity;               // which way they face in this frame, before each one's own spin
+        Vector3 at;                                           // where the lead is, which isn't always where your hand has it
+        Quaternion bend = Quaternion.identity;                // how far it has turned to lie parallel to another
+        OrbStack bendTo;                                      // that one
+        bool opposite;                                        // which faces the other way
+        Vector3 snapFrom;
+        Vector3 rested;                                       // where the lead was when the hand that holds it last rested
         Vector3? home;                                        // where the lead slides back to after a yank
 
         public OrbStack(VoiceOrb orb)
         {
             orbs.Add(orb);
             lead = orb;
+            at = orb.transform.position;
             all.Add(this);
         }
 
@@ -166,6 +178,7 @@ namespace Enso.UnityApp
             if (orb == lead) return;
             orb.FaceLike(lead);
             lead = orb;
+            at = orb.transform.position;
         }
 
         /// <summary>Takes it out. Those behind it close the gap.</summary>
@@ -175,8 +188,8 @@ namespace Enso.UnityApp
             int at = orbs.IndexOf(orb);
             Remove(orb);
             orb.FaceLike(lead);
-            orb.Stack = new OrbStack(orb) { pulled = orb.Grab.Grabbed };
-            if (goBack) home = orb.Grab.RestedAt + lead.transform.forward * (Spacing * ((at == 0 ? 1 : 0) - at));
+            orb.Stack = new OrbStack(orb) { pulled = orb.Grab.Grabbed, bend = bend };
+            if (goBack) home = rested + lead.transform.forward * (Spacing * ((at == 0 ? 1 : 0) - at));
         }
 
         /// <summary>Puts every orb in its place. The first call in a frame does it, after all hands have moved.</summary>
@@ -197,7 +210,8 @@ namespace Enso.UnityApp
             }
             foreach (var s in all) s.PickLead();
             foreach (var s in all) if (!s.lead.Grab.Grabbed) s.Place(); // first, so that what you hold snaps to where they are now
-            foreach (var s in all) if (s.lead.Grab.Grabbed) { s.Snap(); s.Place(); }
+            foreach (var s in all) if (s.lead.Grab.Grabbed && s.lead.Grab.Holder.IsLeft) { s.Snap(); s.Place(); }
+            foreach (var s in all) if (s.lead.Grab.Grabbed && !s.lead.Grab.Holder.IsLeft) { s.Snap(); s.Place(); }
             foreach (var s in all) s.ShowReady();
             foreach (var s in all) s.ShowClose();
         }
@@ -209,20 +223,103 @@ namespace Enso.UnityApp
             Follow(Front);
         }
 
-        /// <summary>Where the lead goes for its stack to lie in front of or behind another.</summary>
-        Vector3 PlaceBeside(OrbStack other, bool front)
+        /// <summary>Where the lead goes for its stack to lie in front of or behind another. opposite: it faces the other way.</summary>
+        Vector3 PlaceBeside(OrbStack other, bool front, bool opposite = false)
         {
-            int at = orbs.IndexOf(lead);
+            int ahead = orbs.IndexOf(lead), behind = orbs.Count - 1 - ahead;
             Vector3 back = other.lead.transform.forward;
-            return front ? other.Front.transform.position - back * Spacing * (orbs.Count - at)
-                : other.orbs[other.orbs.Count - 1].transform.position + back * Spacing * (at + 1);
+            float toFace = InstrumentBody.RimFront + Spacing * ahead, toBack = InstrumentBody.RimBack + Spacing * behind; // of this stack
+            return front ? other.Front.transform.position - back * (InstrumentBody.RimFront + Gap + (opposite ? toFace : toBack))
+                : other.orbs[other.orbs.Count - 1].transform.position + back * (InstrumentBody.RimBack + Gap + (opposite ? toBack : toFace));
+        }
+
+        /// <summary>How far that is, from the nearer of the two places.</summary>
+        float FromPlace(OrbStack other, Vector3 from, bool opposite) =>
+            Mathf.Min(Vector3.Distance(from, PlaceBeside(other, true, opposite)), Vector3.Distance(from, PlaceBeside(other, false, opposite)));
+
+        /// <summary>The space it takes up if its lead is here.</summary>
+        OrbSolid Solid(Vector3 leadAt)
+        {
+            int ahead = orbs.IndexOf(lead);
+            return new OrbSolid(leadAt, shown * Vector3.forward, -InstrumentBody.RimFront - Spacing * ahead, InstrumentBody.RimBack + Spacing * (orbs.Count - 1 - ahead), InstrumentBody.Radius);
+        }
+
+        /// <summary>With one in each hand, the left one takes no notice of the right one, which follows it.</summary>
+        bool LeadsTheWay(OrbStack other) => lead.Grab.Grabbed && other.lead.Grab.Grabbed && lead.Grab.Holder.IsLeft;
+
+        /// <summary>Whether it takes any notice of that one.</summary>
+        bool Heeds(OrbStack other) => other != this && !LeadsTheWay(other) && !other.lead.Grab.Marker.Hiding;
+
+        bool FacesAway(OrbStack other) => other == bendTo ? opposite : Vector3.Dot(lead.Way * Vector3.forward, other.shown * Vector3.forward) < 0;
+
+        /// <summary>The smallest turn that makes it parallel to that one, whichever of its sides is nearer to that.</summary>
+        Quaternion TurnFor(OrbStack other, bool opposite) =>
+            Quaternion.FromToRotation(lead.Way * Vector3.forward, other.shown * Vector3.forward * (opposite ? -1f : 1f));
+
+        /// <summary>While you hold it, it turns to lie parallel to the nearest one, more the closer it is.</summary>
+        void Bend()
+        {
+            OrbStack to = near;
+            float nearest = Close;
+            if (lead.Grab.Grabbed && !pulled && near == null)
+                foreach (var other in all)
+                {
+                    if (!Heeds(other)) continue;
+                    float far = FromPlace(other, at, FacesAway(other)) - (other == bendTo ? StayWith : 0);
+                    if (far >= nearest) continue;
+                    nearest = far;
+                    to = other;
+                }
+            if (to != bendTo)
+            {
+                opposite = to != null && FacesAway(to);
+                bendTo = to;
+            }
+            var turn = Quaternion.identity;
+            if (to != null)
+            {
+                float close = to == near ? 1f : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(Close - StayWith, Parallel, FromPlace(to, at, opposite)));
+                turn = Quaternion.Slerp(turn, TurnFor(to, opposite), close);
+            }
+            bend = Quaternion.Slerp(turn, bend, Mathf.Exp(-TurnSpeed * Time.unscaledDeltaTime));
+        }
+
+        /// <summary>Whether your hand has it on top of that one, more or less in line with it.</summary>
+        bool OnTop(OrbStack other, Vector3 hand)
+        {
+            Vector3 off = hand - other.lead.transform.position, back = other.shown * Vector3.forward;
+            return (off - back * Vector3.Dot(off, back)).magnitude < Atop && Solid(hand).Inside(other.Solid(other.lead.transform.position), out _);
+        }
+
+        bool Blocked(Vector3 where, out Vector3 wayOut)
+        {
+            var solid = Solid(where);
+            foreach (var other in all)
+                if (Heeds(other) && solid.Inside(other.Solid(other.lead.transform.position), out wayOut)) return true;
+            wayOut = default;
+            return false;
+        }
+
+        /// <summary>Moves the lead toward your hand, sliding along whatever is in the way.</summary>
+        Vector3 Slide(Vector3 hand)
+        {
+            if (pulled) return hand; // on its way out of a stack
+            Vector3 now = at;
+            int steps = Mathf.Clamp(Mathf.CeilToInt(Vector3.Distance(now, hand) / Step), 1, 40);
+            for (int i = 0; i < steps; i++)
+            {
+                now = Vector3.Lerp(now, hand, 1f / (steps - i));
+                for (int tries = 0; tries < 6 && Blocked(now, out Vector3 wayOut); tries++) now += wayOut;
+            }
+            return Vector3.Distance(now, hand) > LeftBehind && !Blocked(hand, out _) ? hand : now;
         }
 
         /// <summary>While you hold it: finds a stack that is close enough to snap to, and moves there.</summary>
         void Snap()
         {
             Vector3 hand = lead.transform.position;
-            if (near != null && (!all.Contains(near) || near.Front.InKeyOnly != Front.InKeyOnly || Vector3.Distance(hand, PlaceBeside(near, inFront)) > SnapKeep)) near = null;
+            if (near != null && (!all.Contains(near) || LeadsTheWay(near) || near.Front.InKeyOnly != Front.InKeyOnly
+                || Vector3.Distance(hand, PlaceBeside(near, inFront)) > SnapKeep && !OnTop(near, hand))) near = null;
             if (near == null)
             {
                 float best = pulled ? PulledClear : SnapNear;
@@ -238,6 +335,14 @@ namespace Enso.UnityApp
                         inFront = side == 0;
                     }
                 }
+                if (near == null && !pulled) // too deep in one to be near either place
+                    foreach (var other in all)
+                    {
+                        if (!Fits(other) || !OnTop(other, hand)) continue;
+                        near = other;
+                        inFront = Vector3.Distance(at, PlaceBeside(other, true)) <= Vector3.Distance(at, PlaceBeside(other, false));
+                        break;
+                    }
                 if (pulled)
                 {
                     pulled = near != null;
@@ -245,7 +350,8 @@ namespace Enso.UnityApp
                 }
                 else if (near != null)
                 {
-                    snap = 0;
+                    snapFrom = at;
+                    snap = Vector3.Distance(at, PlaceBeside(near, inFront)) > PulledClear ? 1f : 0; // from the other side, not right through it
                     twoHands = false;
                     snapSpin = SpinAgainst(near);
                     snapTo = LineUp(snapSpin, near.Front.Spin, 360f / near.Front.NoteCount);
@@ -254,9 +360,9 @@ namespace Enso.UnityApp
             }
         }
 
-        /// <summary>Whether it can snap to that one. Back to back they don't, so that you can place them like that yourself.</summary>
+        /// <summary>Whether it can snap to that one. If they face opposite ways they don't, so that you can place them back to back yourself.</summary>
         bool Fits(OrbStack other) =>
-            Vector3.Dot(lead.Way * Vector3.forward, other.shown * Vector3.forward) > 0 && other != this && other.near != this && other.Front.InKeyOnly == Front.InKeyOnly && !other.lead.Grab.Marker.Hiding;
+            Heeds(other) && !FacesAway(other) && other.near != this && other.Front.InKeyOnly == Front.InKeyOnly;
 
         /// <summary>The two edges that meet when this lies in front of or behind another stack: its own, and the other's.</summary>
         void Edges(OrbStack other, bool front, out SnapRing own, out SnapRing others)
@@ -310,7 +416,7 @@ namespace Enso.UnityApp
         /// <summary>How far the lead, as you hold it, is turned from the other stack's own upright.</summary>
         float SpinAgainst(OrbStack other)
         {
-            Vector3 up = Quaternion.Inverse(other.shown) * (lead.Way * Turned(lead.Spin) * Vector3.up);
+            Vector3 up = Quaternion.Inverse(other.shown) * (TurnFor(other, false) * lead.Way * Turned(lead.Spin) * Vector3.up);
             return Mathf.Atan2(up.x, up.y) * Mathf.Rad2Deg;
         }
 
@@ -331,12 +437,13 @@ namespace Enso.UnityApp
                 if (Mathf.Abs(off) <= most) level = null;
             }
             float left = Mathf.Exp(-SettleSpeed * Time.unscaledDeltaTime);
-            shown = lead.Way;
+            Bend();
+            shown = bend * lead.Way;
             if (near != null)
             {
                 twoHands |= near.lead.Grab.Grabbed;
                 snap = Mathf.MoveTowards(snap, 1f, Time.unscaledDeltaTime / SnapSeconds);
-                lead.transform.position = Vector3.Lerp(lead.transform.position, PlaceBeside(near, inFront), snap);
+                lead.transform.position = Vector3.Lerp(snapFrom, PlaceBeside(near, inFront), snap);
                 // The stick still rolls it, one note at a time.
                 float spin = SpinAgainst(near), note = 360f / near.Front.NoteCount;
                 if (Mathf.Abs(Mathf.DeltaAngle(spin, snapTo)) > note / 2 + Sticky)
@@ -347,12 +454,15 @@ namespace Enso.UnityApp
                 snapSpin += Mathf.DeltaAngle(snapSpin, snapTo) * (1f - left);
                 shown = Quaternion.Slerp(shown, near.shown * Turned(snapSpin - lead.Spin), snap);
             }
+            else if (lead.Grab.Grabbed) lead.transform.position = Slide(lead.transform.position);
+            at = lead.transform.position;
+            if (!lead.Grab.Grabbed || lead.Grab.SinceRest <= 0) rested = at;
             lead.transform.rotation = shown * Turned(lead.Spin);
-            for (int i = 0, at = orbs.IndexOf(lead); i < orbs.Count; i++)
+            for (int i = 0, ahead = orbs.IndexOf(lead); i < orbs.Count; i++)
             {
                 var orb = orbs[i];
                 if (orb == lead) { orb.Settled = 1f; continue; }
-                Vector3 place = lead.transform.position + shown * Vector3.forward * (Spacing * (i - at));
+                Vector3 place = lead.transform.position + shown * Vector3.forward * (Spacing * (i - ahead));
                 orb.Settled = 1f - (1f - orb.Settled) * left;
                 if (orb.Settled > 0.99f) orb.Settled = 1f;
                 // Slides into place when it joins or the gap closes, and from then on moves as one with the rest.
@@ -365,7 +475,14 @@ namespace Enso.UnityApp
         public void LetGo(VoiceOrb orb)
         {
             if (orb == lead) pulled = false;
-            if (orb != lead || near == null) return;
+            if (orb != lead) return;
+            if (near == null)
+            {
+                if (!orb.Tilted) return; // it turns back to face you
+                orb.TurnTo(bend * orb.Way);
+                bend = Quaternion.identity;
+                return;
+            }
             var other = near;
             near = null;
             var joining = orbs.ToArray();
