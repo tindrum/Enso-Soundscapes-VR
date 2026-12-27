@@ -1,5 +1,5 @@
 // Enso Soundscapes (Unity port) — THE STARGATE. The light show that starts when you have been inside the
-// monolith for a minute, after the end of "2001: A Space Odyssey". This is the place to play with it.
+// monolith for 30 seconds, after the end of "2001: A Space Odyssey". This is the place to play with it.
 //
 // The world fades to black and its music fades out. Then, one after another:
 //   Bars, blocks and outlines of shapes rush past on both sides, in three planes a side, and turn into wisps.

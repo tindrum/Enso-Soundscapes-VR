@@ -37,6 +37,17 @@ namespace Enso.UnityApp
         static int next, shown;     // the part to draw next, and which picture the ground uses
         static bool ready;          // that picture has been drawn
         static float drawnBearing;
+        static bool hidden;
+
+        /// <summary>The decorations are out of sight, so the ground is without their shadows.</summary>
+        public static bool Hidden
+        {
+            set
+            {
+                hidden = value;
+                ShowOnGround();
+            }
+        }
 
         /// <summary>
         /// Call when the scene opens, with the objects at the top of its hierarchy. Models with
@@ -141,8 +152,11 @@ namespace Enso.UnityApp
             shown = 1 - shown;
             ready = true;
             Shader.SetGlobalTexture(MapId, target);
-            Shader.SetGlobalVector(MapSizeId, new Vector4(Width, Height, Bias / Depth, 1));
+            ShowOnGround();
         }
+
+        static void ShowOnGround() =>
+            Shader.SetGlobalVector(MapSizeId, ready && !hidden ? new Vector4(Width, Height, Bias / Depth, 1) : Vector4.zero);
 
         static float Depth => 2 * Reach.magnitude; // meters from the near side of the picture to the far side
         static Vector2 Reach => new Vector2(new Vector2(bounds.extents.x, bounds.extents.z).magnitude, bounds.extents.y);
