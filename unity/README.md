@@ -137,6 +137,39 @@ the mouse and keyboard.
   *Start The Journey Now* on the same component while the monolith is out.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
 
+## The bedroom beyond the monolith
+
+The journey from inside the monolith ends in a bedroom. To see it at once, press Play and choose **Enso → Go To Bedroom**.
+`Bedroom.cs` runs it. Its **Layout** table says where each piece stands, in meters, and **Furniture** what you can't walk through.
+
+Every piece is a file of its own, so you can change or replace one without touching the rest:
+
+| What | Blender file, in `Models/Bedroom` | Model for Unity, in `Resources/EnsoBedroom/Models` |
+|---|---|---|
+| Walls, floor, coffered ceiling, doorway | `room.blend` | `room.fbx` |
+| Trim around a door | `door-casing.blend` | `door-casing.fbx` |
+| Door with its handle | `door.blend` | `door.fbx` |
+| Bed, with bedding and pillows | `bed.blend` | `bed.fbx` |
+| Ottoman, sofa, desk | `ottoman.blend`, `sofa.blend`, `desk.blend` | the same names |
+| Ink jar, quill and paper | `ink-and-quill.blend` | `ink-and-quill.fbx` |
+| Paintings with their frames | `painting-pastoral.blend`, `painting-portrait.blend` | the same names |
+
+- **Colors, gloss and relief:** the materials are in `Resources/EnsoBedroom/Materials`. Click one, such as *Turquoise fabric*, and change it in the
+  Inspector. Everything of that material changes.
+- **Pictures:** in `Resources/EnsoBedroom/Textures`. Save a new one over the old one, under the same name. Those ending in `-normal` are
+  normal maps. `-shadow` is the soft shadow under a piece.
+- **Shapes:** open the `.blend`, change it, and export with **File → Export → FBX** over the `.fbx`, with **Apply Scalings: FBX Units Scale**, forward **-Z**, up
+  **Y**, and under Geometry **Vertex Colors: Linear**. A piece faces -Y in Blender, stands on height 0 and has its back at Y = 0.
+- **Materials go by name.** A material in Blender called *Wood* gets `Wood.mat`. If you use a new name, make a material with that name in the Materials
+  folder, with the shader **Enso → Bedroom**. In `door.blend`, the part that turns must be called *Handle*, with its origin on the spindle.
+- **Light:** there are no lamps. Where less light reaches, under the bed or in a corner, is stored in each model's vertex colors, called *Light*. A new
+  model without them is lit evenly, which looks fine. To make them in Blender, use Cycles, **Bake Type: Ambient Occlusion**, target **Active Color Attribute**.
+
+| File | Where it comes from |
+|---|---|
+| Models and all other textures | Made for this app. The floor, star and tin ceiling are redrawn after `images/gardenpath.jpg`, `star_floor.png` and `tin_ceiling.png`; the photos themselves are not in the app |
+| `door-handle-down.ogg`, `door-handle-up.ogg` | Cut from `sounds/vladlen230-doorhandle_01-339239.mp3` by vladlen230, Pixabay (Pixabay Content License) |
+
 ## Editing the guide on the monolith
 
 All its words are in `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. Open it in any text editor, change what
@@ -434,8 +467,9 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamClasp`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, `sound-orb.blend`, the sound orb, and `Bedroom`, the pieces of the bedroom. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamClasp`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `Bedroom`, `DoorHandle`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Resources/EnsoBedroom.shader` | Everything in the bedroom (in `Bedroom.cginc`). `EnsoBedroomMask.shader` keeps the moon out of it. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
 | `Resources/EnsoControl.shader` | The dial, slider and switch on their sides (in `Control.cginc`), worked by `OrbControls.cs`. `OrbSettings.cs` says whose volume and octave an orb uses. `ControlTurn.cs` slides them round the rim. |

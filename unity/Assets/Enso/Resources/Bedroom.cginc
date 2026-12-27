@@ -6,16 +6,12 @@
 #define ROOM_LIGHT float3(0.45, 0.74, -0.50)
 #define ROOM_LIGHT2 float3(-0.62, 0.42, 0.66)
 
-// What a shiny thing mirrors: bright walls, a ceiling of coffers, and a dark and light floor.
+// What a shiny thing mirrors: bright walls and ceiling, and a floor that is dark and light.
 float3 RoomMirrored(float3 r, float blur)
 {
     float up = smoothstep(-0.98 - 0.4 * blur, -0.35 + 0.5 * blur, r.y);
     float3 c = lerp(float3(0.27, 0.27, 0.28), float3(0.93, 0.92, 0.89), up);
-    // The coffers, as soft dark lines overhead.
-    float beams = saturate(r.y * 2.0 - 0.7) * (1.0 - blur);
-    float2 at = r.xz / max(r.y, 0.05) * 1.6;
-    float2 line2 = smoothstep(0.30, 0.48, abs(frac(at) - 0.5));
-    c *= 1.0 - 0.45 * beams * max(line2.x, line2.y);
+    c *= 0.82 + 0.18 * r.x; // a little darker on one side, so that round metal looks round
     c += 0.75 * pow(saturate(dot(r, ROOM_LIGHT)), lerp(24.0, 3.0, blur));
     return c;
 }
