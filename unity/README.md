@@ -165,8 +165,10 @@ Every piece is a file of its own, so you can change or replace one without touch
 | What | Blender file, in `Models/Bedroom` | Model for Unity, in `Resources/EnsoBedroom/Models` |
 |---|---|---|
 | Walls, floor, coffered ceiling, doorway | `room.blend` | `room.fbx` |
-| Trim around a door | `door-casing.blend` | `door-casing.fbx` |
-| Door with its handle | `door.blend` | `door.fbx` |
+| Trim around the way out | `door-casing.blend` | `door-casing.fbx` |
+| Closet doors with their handles, and the trim around the pair | `closet-door-left.blend`, `closet-door-right.blend`, `closet-casing.blend` | the same names |
+| The closet behind them, a cube of 2 m | `closet.blend` | `closet.fbx` |
+| What hangs in it: a Sputnik, half size | `sputnik.blend` | `sputnik.fbx` |
 | Bed, with bedding and pillows | `bed.blend` | `bed.fbx` |
 | Ottoman, sofa, desk | `ottoman.blend`, `sofa.blend`, `desk.blend` | the same names |
 | Ink jar, quill and paper | `ink-and-quill.blend` | `ink-and-quill.fbx` |
@@ -179,13 +181,15 @@ Every piece is a file of its own, so you can change or replace one without touch
 - **Shapes:** open the `.blend`, change it, and export with **File → Export → FBX** over the `.fbx`, with **Apply Scalings: FBX Units Scale**, forward **-Z**, up
   **Y**, and under Geometry **Vertex Colors: Linear**. A piece faces -Y in Blender, stands on height 0 and has its back at Y = 0.
 - **Materials go by name.** A material in Blender called *Wood* gets `Wood.mat`. If you use a new name, make a material with that name in the Materials
-  folder, with the shader **Enso → Bedroom**. In `door.blend`, the part that turns must be called *Handle*, with its origin on the spindle.
+  folder, with the shader **Enso → Bedroom**. In the closet doors, the part that turns must be called *Handle*, with its origin on the spindle.
+- **Something else in the closet:** export it as a new model, and put its name in the **Layout** table where `sputnik` is.
+- **The leather on the desk** is one picture, `desk-leather.png`, gold border included.
 - **Light:** there are no lamps. Where less light reaches, under the bed or in a corner, is stored in each model's vertex colors, called *Light*. A new
   model without them is lit evenly, which looks fine. To make them in Blender, use Cycles, **Bake Type: Ambient Occlusion**, target **Active Color Attribute**.
 
 | File | Where it comes from |
 |---|---|
-| Models and all other textures | Made for this app. The floor, star and tin ceiling are redrawn after `images/gardenpath.jpg`, `star_floor.png` and `tin_ceiling.png`; the photos themselves are not in the app |
+| Models and all other textures | Made for this app. The floor, star and tin ceiling are redrawn after `images/gardenpath.jpg`, `star_floor.png` and `tin_ceiling.png`; the photos themselves are not in the app. The desk is modeled after a photo from Daniel, which is not in the app either |
 | `blue-danube.ogg` | *The Blue Danube* by Johann Strauss II, an old mono recording of 2:58, performers not named. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Strauss,_An_der_sch%C3%B6nen_blauen_Donau.ogg), from Musopen and the European Archive, CC0 |
 | `painting-portrait.png` | *Girl with a Pearl Earring* by Johannes Vermeer, about 1665. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg), public domain |
 | `painting-pastoral.png` | *The Hay Wain* by John Constable, 1821. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_(1821).jpg), public domain |

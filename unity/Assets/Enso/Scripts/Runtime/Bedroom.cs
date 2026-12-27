@@ -1,4 +1,4 @@
-// Enso Soundscapes (Unity port) — the bedroom beyond the monolith: a room as for Louis XIV, plain white walls, and light
+// Enso Soundscapes (Unity port) — the bedroom beyond the monolith: a room as for Louis XIV, plain pale blue walls, and light
 // from nowhere. You find yourself in it when the light show ends. A waltz plays. The only way out is a doorway without a
 // door, and through it you see the moon and the planets, from the place where the monolith stood.
 //
@@ -16,12 +16,14 @@ namespace Enso.UnityApp
 {
     public sealed class Bedroom : MonoBehaviour
     {
-        // The room, in meters. Its length is the golden ratio times its width, and it is three ordinary stories high.
-        const float Width = 4.8f, Length = 7.767f, Height = 7.32f;
+        // The room, in meters. Its length is the golden ratio times its width, and it is 18 feet high.
+        const float Width = 9.6f, Length = 15.534f, Height = 5.486f;
         const float DoorWall = 0.18f;               // from the middle of the monolith to the wall with the doorway
         const float FarWall = DoorWall + Length;
         const float DoorWidth = 0.95f, DoorHeight = 2.1f;
-        const float StartsAt = 4.2f;                // where you find yourself: 1 m before the ottoman
+        const float StartsAt = FarWall - 3.75f;     // where you find yourself: 1 m before the ottoman
+        const float Middle = DoorWall + Length / 2; // the star in the floor, with the sofa on one side and the closet on the other
+        const float DeskAt = 2.3f;
 
         /// <summary>Where a piece stands: x to the right and z into the room as you come in, y up, and which way it is turned.</summary>
         readonly struct Place
@@ -38,15 +40,17 @@ namespace Enso.UnityApp
             new Place("door-casing", 0, 0, DoorWall, 0),
             new Place("bed", 0, 0, FarWall, 180),
             new Place("ottoman", 0, 0, FarWall - 2.18f, 180),
-            new Place("sofa", -Width / 2, 0, 3.55f, 90),
-            new Place("painting-portrait", -Width / 2, 1.62f, 3.55f, 90),
-            new Place("desk", Width / 2, 0, 2.55f, -90),
-            new Place("ink-and-quill", Width / 2 - 0.30f, 0.7715f, 2.73f, -90),
-            new Place("painting-pastoral", Width / 2, 1.72f, 2.55f, -90),
-            new Place("door", Width / 2, 0, 0.89f, -90),
-            new Place("door-casing", Width / 2, 0, 0.89f, -90),
-            new Place("door", Width / 2, 0, 4.21f, -90),
-            new Place("door-casing", Width / 2, 0, 4.21f, -90),
+            new Place("sofa", -Width / 2, 0, Middle, 90),
+            new Place("painting-pastoral", -Width / 2, 1.72f, Middle, 90),
+            new Place("desk", Width / 2, 0, DeskAt, -90),
+            new Place("ink-and-quill", Width / 2 - 0.41f, 0.7705f, DeskAt + 0.17f, -90),
+            new Place("painting-portrait", Width / 2, 1.85f, DeskAt, -90),
+            // The closet: two doors that don't open, 2 mm apart, and what you see between them.
+            new Place("closet-casing", Width / 2, 0, Middle, -90),
+            new Place("closet-door-left", Width / 2, 0, Middle + 0.476f, -90),
+            new Place("closet-door-right", Width / 2, 0, Middle - 0.476f, -90),
+            new Place("closet", Width / 2, 0, Middle, -90),
+            new Place("sputnik", Width / 2 + 0.62f, 0, Middle, -90),
         };
 
         /// <summary>What you can't walk through and the ray stops at: the middle and the size of a box, in the room.</summary>
@@ -54,8 +58,8 @@ namespace Enso.UnityApp
         {
             (new Vector3(0, 0.45f, FarWall - 1.10f), new Vector3(2.08f, 0.9f, 2.20f)),   // bed
             (new Vector3(0, 0.25f, FarWall - 2.46f), new Vector3(1.48f, 0.5f, 0.57f)),   // ottoman
-            (new Vector3(-Width / 2 + 0.43f, 0.45f, 3.55f), new Vector3(0.86f, 0.9f, 2.10f)), // sofa
-            (new Vector3(Width / 2 - 0.35f, 0.39f, 2.55f), new Vector3(0.70f, 0.78f, 1.42f)), // desk
+            (new Vector3(-Width / 2 + 0.43f, 0.45f, Middle), new Vector3(0.86f, 0.9f, 2.10f)), // sofa
+            (new Vector3(Width / 2 - 0.32f, 0.39f, DeskAt), new Vector3(0.64f, 0.78f, 1.24f)), // desk
         };
 
         const float FromWall = 0.25f, FromFurniture = 0.2f; // meters that your head keeps away when the thumbstick moves you
@@ -134,7 +138,7 @@ namespace Enso.UnityApp
             usualLimit = walking.Limit;
             usualGround = walking.GroundAt;
             usualReach = walking.Reach;
-            walking.Reach = 20;
+            walking.Reach = 30; // the far corners are about 20 m from the middle of the moon base
             walking.GroundAt = (x, z) => 0;
             walking.Limit = Allowed;
             walking.MoveTo(transform.TransformPoint(0, 0, StartsAt), transform.forward);
@@ -288,8 +292,8 @@ namespace Enso.UnityApp
             {
                 var piece = Piece(place);
                 if (piece == null) continue;
-                if (place.Model == "room") Mask(piece);
-                var lever = place.Model == "door" ? Find(piece, "Handle") : null;
+                if (place.Model == "room" || place.Model == "closet") Mask(piece);
+                var lever = place.Model.StartsWith("closet-door") ? Find(piece, "Handle") : null;
                 if (lever != null) DoorHandle.Create(piece, lever, down, up);
             }
             Colliders();
@@ -352,7 +356,7 @@ namespace Enso.UnityApp
             return null;
         }
 
-        /// <summary>Draws the walls, floor and ceiling twice more, to keep the moon out. See EnsoBedroomMask.shader.</summary>
+        /// <summary>Draws the walls, floor and ceiling of the room or the closet twice more, to keep the moon out. See EnsoBedroomMask.shader.</summary>
         void Mask(Transform shell)
         {
             var shader = Resources.Load<Shader>("EnsoBedroomMask");
@@ -377,7 +381,7 @@ namespace Enso.UnityApp
         void Colliders()
         {
             const float thick = 0.3f;
-            float side = (Width - DoorWidth) / 2, middle = DoorWall + Length / 2;
+            float side = (Width - DoorWidth) / 2;
             void Solid(Vector3 at, Vector3 size)
             {
                 var box = room.AddComponent<BoxCollider>();
@@ -387,13 +391,13 @@ namespace Enso.UnityApp
             foreach (var (at, size) in Furniture) Solid(at, size);
             foreach (int s in new[] { -1, 1 })
             {
-                Solid(new Vector3(s * (Width + thick) / 2, Height / 2, middle), new Vector3(thick, Height, Length));
+                Solid(new Vector3(s * (Width + thick) / 2, Height / 2, Middle), new Vector3(thick, Height, Length));
                 Solid(new Vector3(s * (DoorWidth + side) / 2, Height / 2, DoorWall - thick / 2), new Vector3(side, Height, thick));
             }
             Solid(new Vector3(0, Height / 2, FarWall + thick / 2), new Vector3(Width, Height, thick));
             Solid(new Vector3(0, (Height + DoorHeight) / 2, DoorWall - thick / 2), new Vector3(DoorWidth, Height - DoorHeight, thick));
-            Solid(new Vector3(0, -thick / 2, middle), new Vector3(Width, thick, Length));
-            Solid(new Vector3(0, Height + thick / 2, middle), new Vector3(Width, thick, Length));
+            Solid(new Vector3(0, -thick / 2, Middle), new Vector3(Width, thick, Length));
+            Solid(new Vector3(0, Height + thick / 2, Middle), new Vector3(Width, thick, Length));
         }
     }
 }

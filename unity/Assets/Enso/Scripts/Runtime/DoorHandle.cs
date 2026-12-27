@@ -16,6 +16,7 @@ namespace Enso.UnityApp
         AudioClip down, up;
         Pointer holder;
         float distance, startHeight, startAngle, angle;
+        float way = 1;                              // 1 when the lever points to the door's +X, -1 when it points to -X
         bool caught;
 
         /// <summary>lever: the part of the model that turns, about its own origin and the direction that the door faces.</summary>
@@ -24,8 +25,11 @@ namespace Enso.UnityApp
             var go = new GameObject("Door handle");
             go.transform.SetParent(door, false);
             go.transform.position = lever.position;
+            var shape = lever.GetComponentInChildren<MeshFilter>();
+            float points = shape == null ? 0 : go.transform.InverseTransformPoint(shape.transform.TransformPoint(shape.sharedMesh.bounds.center)).x;
             lever.SetParent(go.transform, true);
             var h = go.AddComponent<DoorHandle>();
+            h.way = points < 0 ? -1 : 1;
             h.down = down;
             h.up = up;
             h.sound = go.AddComponent<AudioSource>();
@@ -37,7 +41,7 @@ namespace Enso.UnityApp
             // Larger than the handle, so that it is easy to catch.
             var box = go.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.center = new Vector3(0.055f, 0, 0.02f);
+            box.center = new Vector3(0.055f * h.way, 0, 0.02f);
             box.size = new Vector3(0.20f, 0.10f, 0.11f);
             return h;
         }
@@ -85,8 +89,8 @@ namespace Enso.UnityApp
             Show();
         }
 
-        // Its door faces +Z and the lever points to +X, so down is a negative turn.
-        void Show() => transform.localRotation = Quaternion.Euler(0, 0, -angle);
+        // Its door faces +Z. For a lever that points to +X, down is a negative turn.
+        void Show() => transform.localRotation = Quaternion.Euler(0, 0, -angle * way);
 
         // The trigger does nothing here. These make it a target that a hand can also be inside of.
         public void Hover(bool on) { }

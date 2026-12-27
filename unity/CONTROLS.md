@@ -56,7 +56,7 @@ up, it is built around you. Then they only move you inside it, and a teleport ca
 green dome, which pulses brightly, and use it to send the monolith away. Steps in your real room are never limited.
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
-through the doorway without a door, on foot or with the thumbsticks. The other two doors don't open, but their handles turn.
+through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
 
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
