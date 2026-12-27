@@ -120,6 +120,10 @@ the mouse and keyboard.
 
 - **The monolith** arrives beyond Hatch 6, behind where you start, with a guide to the app scrolling up it. It is
   3.28 m tall like the film's, and 1 : 4 : 9 like the novel's. It comes and goes in a blue barrier, one square to a unit.
+  When the energy beams come within about 5 minutes of it, it leaves by itself: the squares cover it for 2 minutes, then
+  turn yellow, orange and red over 2 more, and blink out. It can't come back until the beams are past, which takes about
+  3 and a half hours. The beams start at the same place on every run, so this first happens after more than 7 hours. To watch it without waiting, press Play, bring the monolith out, right-click the title of the
+  Monolith component in the Inspector and choose *Leave As If The Beams Were Coming*.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
 
 ## Editing the guide on the monolith

@@ -20,6 +20,8 @@ namespace Enso.UnityApp
         public bool Pulsing;
         /// <summary>It can be pressed.</summary>
         public bool Usable;
+        /// <summary>Its light is off.</summary>
+        public bool Dark;
 
         Action<Pointer> onUse;
         Mesh mesh;
@@ -64,6 +66,7 @@ namespace Enso.UnityApp
             pulse = Pulsing ? pulse + Time.deltaTime : 0;
             float target = Pulsing ? Mathf.Lerp(Dimmest, 1, 0.5f + 0.5f * Mathf.Cos(pulse / PulseSeconds * 2 * Mathf.PI)) : Steady;
             if (hover && Usable) target = Mathf.Max(target, PointedAt);
+            if (Dark) target = 0;
             light = Mathf.MoveTowards(light, target, LightPerSecond * Time.deltaTime);
             mat.SetFloat("_Light", light);
         }
