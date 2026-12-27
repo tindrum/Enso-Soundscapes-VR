@@ -57,8 +57,14 @@ Shader "Enso/Monolith Barrier"
 
         float4 frag(v2f i) : SV_Target
         {
-            float3 solid = MonolithColor(i.place, normalize(i.normal), normalize(i.view));
-            return Barrier((i.place / _Size.xyz + 0.5) * UNITS, i.face, solid, _Age, _Leaving, _Heat, _Clock, _Inside);
+            Spot s;
+            s.v = normalize(i.view);
+            s.n = normalize(i.normal);
+            s.across = normalize(mul((float3x3)unity_ObjectToWorld, abs(i.face.x) > 0.5 ? float3(0, 0, 1) : float3(1, 0, 0)));
+            s.up = normalize(mul((float3x3)unity_ObjectToWorld, abs(i.face.y) > 0.5 ? float3(0, 0, 1) : float3(0, 1, 0)));
+            float3 solid = MonolithColor(i.place, s.n, s.v);
+            if (dot(s.n, s.v) < 0) s.n = -s.n; // the far sides, and all of them from inside
+            return Barrier((i.place / _Size.xyz + 0.5) * UNITS, i.face, solid, _Age, _Leaving, _Heat, _Clock, _Inside, s);
         }
         ENDCG
 
