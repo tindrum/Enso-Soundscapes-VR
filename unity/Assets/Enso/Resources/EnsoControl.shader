@@ -5,7 +5,7 @@ Shader "Enso/Control"
     Properties
     {
         _Color ("The instrument's color", Color) = (1,1,1,1)
-        _Tip ("How brightly the tip of the switch glows", Float) = 0
+        _Tip ("How brightly the tip of the switch and the slider's panel glow", Float) = 0
         _Lit ("Pointed at", Float) = 0
         [HideInInspector] _Behind ("Blend with what is behind", Float) = 0
         [HideInInspector] _Depth ("Write depth", Float) = 1
@@ -44,7 +44,7 @@ Shader "Enso/Control"
                 float4 pos : SV_POSITION;
                 float3 view : TEXCOORD0;
                 float3 normal : TEXCOORD1;
-                float part : TEXCOORD2;
+                float2 part : TEXCOORD2; // and which side of the orb it is on: 1 for the right
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -57,7 +57,7 @@ Shader "Enso/Control"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.view = mul(unity_WorldToObject, float4(_WorldSpaceCameraPos, 1)).xyz - v.vertex.xyz;
                 o.normal = v.normal;
-                o.part = v.part.x;
+                o.part = float2(v.part.x, step(0, v.vertex.x));
                 return o;
             }
 
@@ -67,7 +67,7 @@ Shader "Enso/Control"
                 float3 wx = UnityObjectToWorldDir(float3(1, 0, 0));
                 float3 wy = UnityObjectToWorldDir(float3(0, 1, 0));
                 float3 wz = UnityObjectToWorldDir(float3(0, 0, 1));
-                return saturate(Control(normalize(i.normal), normalize(i.view), wx, wy, wz, i.part, _Color.rgb, _Tip, _Lit));
+                return saturate(Control(normalize(i.normal), normalize(i.view), wx, wy, wz, i.part.x, _Color.rgb, _Tip, i.part.y, _Lit));
             }
             ENDCG
         }

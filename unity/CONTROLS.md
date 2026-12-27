@@ -89,13 +89,14 @@ face left and right, so turn the orb or the stack with the other hand's thumbsti
 - **With the thumbstick,** a small push is slow, for fine changes. A full push takes about 4 seconds across the whole dial and 1.5 seconds across the slider. Once
   you use it, moving your hand no longer counts until you pull the trigger again. The stick does nothing else meanwhile, even if a hand is gripping the orb. Slanted pushes
   follow **Orb control**, as for rolling.
-- **The dial, the slider and the artificial horizon always agree.** They show the same settings, so changing one moves the others.
-- **FOLLOW** (switch down): in a stack, the orb uses the volume and octave of the first orb, the one in front. Its dial and slider move along with that one. Changing either on
-  any orb that follows, here or with the bumper, changes the first orb and all that follow it.
-- **LOCAL** (switch up, tip glowing blue): the orb uses its own volume and octave, whatever stack it is in.
+- **FOLLOW** (switch down): in a stack, the orb sounds like the first orb, the one in front, and its artificial horizon matches that one. The dial and slider stay where they are and
+  keep the orb's own settings. You can still move them, but you won't hear that until the orb is on its own settings again. The bumper changes what you hear, so on an orb that follows
+  it changes the first orb and all that follow it.
+- **LOCAL** (switch up): the orb uses its own volume and octave, as set on its dial and slider, in any stack.
+- **By itself, or in front,** an orb always uses its own settings, wherever the switch is. Take one out of a stack and it goes back to what its dial and slider show.
+- **Blue light:** the tip of the switch glows, and the slider's panel glows softly, whenever the orb uses its own settings, even with the cover closed. Dark means that it follows.
+- While the light is on, the dial, the slider and the artificial horizon agree, and changing one moves the others.
 - **Closing the cover** pushes the switch down to FOLLOW. You can leave the cover open in either position.
-- An orb keeps its own settings while it follows. They come back when you switch it to LOCAL or take it out of the stack.
-- By itself, or in front, an orb always uses its own settings, so the switch makes no difference there.
 
 All orbs start on FOLLOW with the cover closed. Enso remembers the switch, the cover and the octave, but not the volume.
 

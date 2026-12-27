@@ -1,6 +1,7 @@
 // Enso Soundscapes (Unity port) — the controls on the sides of a sound orb, worked with the trigger: a dial for the octave on
 // its left, a slider for the volume on its right, and under the dial a switch with a blue cover. Off, the orb uses
-// the octave and volume of the first orb in its stack. On, which takes an open cover, it uses its own, and the tip glows.
+// the octave and volume of the first orb in its stack. On, which takes an open cover, it uses its own. By itself or in front it always does.
+// The dial and slider only ever show and set its own. The tip and the slider's panel glow blue while it uses those, wherever the switch is.
 // While the trigger holds the dial or the slider, that hand's thumbstick moves it too.
 // The shapes are objects in the Blender model, found by their names; see InstrumentBody.cs. VoiceOrb.cs does the work.
 using System;
@@ -92,7 +93,7 @@ namespace Enso.UnityApp
 
             leverAngle = LeverAngle;
             coverAngle = CoverAngle;
-            tip = orb.Settings.Local ? 1 : 0;
+            tip = orb.OnItsOwn ? 1 : 0;
         }
 
         MeshRenderer glow;
@@ -175,7 +176,7 @@ namespace Enso.UnityApp
         float LeverAngle => orb.Settings.Local ? -LeverTip : LeverTip;
         float CoverAngle => orb.Settings.CoverOpen ? CoverOpen : 0;
 
-        /// <summary>Called by the orb every frame. octave and volume: what it uses now, 0 to 1, moving smoothly.</summary>
+        /// <summary>Called by the orb every frame. octave and volume: its own, 0 to 1, moving smoothly.</summary>
         public void Show(float octave, float volume)
         {
             dial.transform.localRotation = Quaternion.AngleAxis(-(octave * 2f - 1f) * DialEnd, Vector3.right);
@@ -186,7 +187,7 @@ namespace Enso.UnityApp
             coverAngle = Mathf.MoveTowards(coverAngle, CoverAngle, CoverSpeed * dt);
             lever.transform.localRotation = Quaternion.AngleAxis(leverAngle, Vector3.forward);
             cover.transform.localRotation = Quaternion.AngleAxis(coverAngle, Vector3.forward);
-            tip = Mathf.MoveTowards(tip, orb.Settings.Local ? 1f : 0f, dt / TipSeconds);
+            tip = Mathf.MoveTowards(tip, orb.OnItsOwn ? 1f : 0f, dt / TipSeconds);
             solid.SetFloat("_Tip", tip);
             clear.SetFloat("_Tip", tip);
             if (glow.enabled != tip > 0) glow.enabled = tip > 0;

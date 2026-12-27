@@ -3,9 +3,10 @@
 
 // n, view: the way the surface faces, and the way to your eye. wx, wy, wz: which way its own axes point in the
 // room. part: 0 black panel, 1 gray plastic, 2 cap in the instrument's color, 3 black plastic, 4 white marks, 5 metal,
-// 6 tip of the switch, 7 blue cover, 8 glow round the tip. tip: how brightly that glows. lit: 1 while you point at it.
+// 6 tip of the switch, 7 blue cover, 8 glow round the tip. tip: how brightly that glows. right: the surface is on the orb's right
+// side, where the slider's panel glows softly along with the tip. lit: 1 while you point at it.
 // The color it returns already allows for its alpha.
-float4 Control(float3 n, float3 view, float3 wx, float3 wy, float3 wz, float part, float3 color, float tip, float lit)
+float4 Control(float3 n, float3 view, float3 wx, float3 wy, float3 wz, float part, float3 color, float tip, float right, float lit)
 {
     if (part > 7.5)
     {
@@ -20,7 +21,7 @@ float4 Control(float3 n, float3 view, float3 wx, float3 wy, float3 wz, float par
     float light = 0.30 + 0.70 * saturate(0.5 + 0.5 * dot(up, normalize(float3(-0.3, 0.9, -0.3))));
     float edge = pow(1.0 - saturate(dot(n, view)), 4.0);
     float3 c;
-    if (part < 0.5) c = float3(0.030, 0.032, 0.037) * light + 0.05 * Mirrored(way, 0.35);
+    if (part < 0.5) c = float3(0.030, 0.032, 0.037) * light + 0.05 * Mirrored(way, 0.35) + float3(0.004, 0.035, 0.16) * tip * right;
     else if (part < 1.5) c = float3(0.40, 0.44, 0.43) * light + 0.07 * Mirrored(way, 0.30);
     else if (part < 2.5) c = color * light + (0.06 + 0.4 * edge) * Mirrored(way, 0.08);
     else if (part < 3.5) c = float3(0.008, 0.008, 0.010) * light + (0.12 + 0.4 * edge) * Mirrored(way, 0.18);

@@ -35,7 +35,8 @@ the mouse and keyboard.
     is quieter, and it banks left for deeper and right for higher. **Orb control: Advanced** on the control panel lets one slanted drag change both. Click the bumper to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
   - Each orb also has an octave dial on its left side and a volume slider on its right, for the trigger. In a stack, orbs use the first one's octave and
-    volume, unless you open the blue cover under the dial and flip the switch to LOCAL.
+    volume, unless you open the blue cover under the dial and flip the switch to LOCAL. The dial and slider keep the orb's own settings meanwhile,
+    and a blue light on the switch shows when it uses them.
   - Point at an orb to see its name and notes.
   - Grip an orb anywhere, its notes too, to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.

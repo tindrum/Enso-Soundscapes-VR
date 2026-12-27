@@ -15,7 +15,8 @@
 // switches between all twelve notes and the key. CoreGesture.cs tells these apart. The core
 // turns see-through while a drag is too slanted to be either, and for a moment after a missed click.
 // The dial and the slider on its sides (OrbControls.cs) set the same two things with the trigger. In a stack, an orb
-// uses the octave and volume of the first one, unless its own switch says otherwise (OrbSettings.cs).
+// uses and shows the octave and volume of the first one, unless its own switch says otherwise (OrbSettings.cs). Its dial
+// and slider keep its own meanwhile.
 // Its name and notes show above it while you point at it.
 // The notes are like colored gel in light: you can see other orbs through them.
 // Grip it anywhere, the notes too, to move the orb. It faces you until the other hand's
@@ -40,6 +41,9 @@ namespace Enso.UnityApp
         public OrbSettings Settings { get; } = new OrbSettings();
         /// <summary>The orb whose volume and octave it uses: itself, or the first in its stack.</summary>
         VoiceOrb Source => Settings.From(Stack.Front.Settings) == Settings ? this : Stack.Front;
+        /// <summary>It uses its own settings: it is by itself or first in its stack, or its switch is on.</summary>
+        public bool OnItsOwn => Source == this;
+        VoiceOrb lastSource;
         OrbControls controls;
 
         EnsoSynth synth;
@@ -50,7 +54,7 @@ namespace Enso.UnityApp
         Material[] mats; // the metal and the core, and the notes
         TextMesh nameLabel, stateLabel;
         readonly TextMesh[] letters = new TextMesh[12];
-        float level, pulse, flash, fill, bank, aim;
+        float level, pulse, flash, fill, bank, aim, ownFill, ownOctave = 0.5f;
         int hotRegion = -1, hotFrame = -1;
         float[] sounding;                             // by pitch class: how strongly the music's notes sound
         readonly float[] played = new float[12];      // by pitch class: 1 when you play it, then fading
@@ -364,7 +368,7 @@ namespace Enso.UnityApp
         int rollFrom, rollNote = -1;
         float splitStart, fillStart;
         bool Dragging(CoreGesture.Kind way) => rolling != null && !over && gesture.Now == way;
-        bool Rolling => dialing != null && !over || Dragging(CoreGesture.Kind.Sideways) || Dragging(CoreGesture.Kind.Both);
+        bool Rolling => dialing != null && !over && OnItsOwn || Dragging(CoreGesture.Kind.Sideways) || Dragging(CoreGesture.Kind.Both);
 
         const string SlantedPref = "enso.slantedDrags";
         static int slanted = -1; // not read yet
@@ -399,22 +403,27 @@ namespace Enso.UnityApp
             }
         }
 
-        // Every change goes to the orb whose settings it uses, so changing one that follows changes them all.
+        // The bumper changes what you hear and what the core shows, so on an orb that follows it changes the first orb, and with it all that
+        // follow. The dial and the slider are always the orb's own. While it follows, they only change what it goes back to.
 
         /// <summary>Plays at the volume and in the octave of its source.</summary>
         void UseSettings()
         {
             var from = Source;
+            if (from != lastSource) over = true; // a drag that is under way was for the other settings
+            lastSource = from;
             if (Mathf.Abs(Fill - from.Settings.Fill) > 1e-4f) Fill = from.Settings.Fill;
             int lowest = conductor.LowestByHand(from.VoiceId, from.Settings.Shift);
             if (conductor.LowestByHand(VoiceId) != lowest) conductor.SetLowestByHand(VoiceId, lowest);
         }
 
-        void ChangeVolume(Pointer p, float to)
+        void ChangeVolume(Pointer p, float to) => ChangeVolume(p, to, Source.Settings);
+
+        void ChangeVolume(Pointer p, float to, OrbSettings whose)
         {
             if (to < MuteBelow) to = 0;
-            float was = Source.Settings.Fill;
-            Source.Settings.Fill = to;
+            float was = whose.Fill;
+            whose.Fill = to;
             UseSettings();
             if (to != was && (to == 0 || to == 1f)) p.Rumble = EndRumble;
         }
@@ -429,7 +438,8 @@ namespace Enso.UnityApp
 
         void SaveOctave()
         {
-            PlayerPrefs.SetInt(Source.ShiftPref, Source.Settings.Shift);
+            PlayerPrefs.SetInt(ShiftPref, Settings.Shift);
+            if (!OnItsOwn) PlayerPrefs.SetInt(Source.ShiftPref, Source.Settings.Shift);
             PlayerPrefs.Save();
         }
 
@@ -457,6 +467,7 @@ namespace Enso.UnityApp
             dialOnStick = false;
             dialTurn = 0;
             StartRoll();
+            rollFrom = OwnLowest;
         }
 
         /// <summary>stick: how far that hand's thumbstick is pushed right, -1 to 1.</summary>
@@ -477,7 +488,20 @@ namespace Enso.UnityApp
                 if (!Beside(p, out Vector2 at)) return;
                 dialTurn = (at.x - dialFrom.x) / DialTravel * (Conductor.HighestStart - Conductor.LowestStart);
             }
-            RollTo(p, dialTurn / turn); // a full turn of the notes is four octaves in fifths, and one in order of pitch
+            if (OnItsOwn) RollTo(p, dialTurn / turn); else Preset(p, dialTurn / turn); // a full turn of the notes is four octaves in fifths, and one in order of pitch
+        }
+
+        int OwnLowest => conductor.LowestByHand(VoiceId, Settings.Shift);
+
+        /// <summary>Turns the dial of an orb that follows: silent, and nothing but the dial moves.</summary>
+        void Preset(Pointer p, float turns)
+        {
+            int steps = Mathf.RoundToInt(turns * notes.Length);
+            int low = Conductor.Roll(notes, rollFrom, notesScale != null, ref steps);
+            if (steps == 0) low = rollFrom;
+            if (low == OwnLowest) return;
+            Settings.Shift = conductor.ShiftFor(VoiceId, low);
+            p.Rumble = RollRumble;
         }
 
         public void DialRelease(Pointer p)
@@ -487,9 +511,9 @@ namespace Enso.UnityApp
             SaveOctave();
         }
 
-        /// <summary>The volume it uses, 0 to 1.</summary>
-        public float Volume => Source.Settings.Fill;
-        public void SlideVolume(Pointer p, float to) => ChangeVolume(p, to);
+        /// <summary>Its own volume, 0 to 1.</summary>
+        public float Volume => Settings.Fill;
+        public void SlideVolume(Pointer p, float to) => ChangeVolume(p, to, Settings);
 
         public void SetCover(bool open)
         {
@@ -738,7 +762,10 @@ namespace Enso.UnityApp
             // Level at the middle of the range.
             float octave = Mathf.InverseLerp(Conductor.LowestStart, Conductor.HighestStart, conductor.LowestByHand(VoiceId));
             bank = Mathf.Lerp(bank, (octave * 2f - 1f) * MostBank, follow);
-            controls.Show((bank / MostBank + 1f) / 2f, fill);
+            // The dial and the slider show its own settings, so they part from the core while it follows.
+            ownFill = Mathf.Lerp(ownFill, Settings.Fill, follow);
+            ownOctave = Mathf.Lerp(ownOctave, Mathf.InverseLerp(Conductor.LowestStart, Conductor.HighestStart, OwnLowest), follow);
+            controls.Show(ownOctave, ownFill);
 
             bool muted = IsMuted, pointedAt = hotFrame == Time.frameCount;
             bool busy = pointedAt || rolling != null || Grab.Grabbed;
