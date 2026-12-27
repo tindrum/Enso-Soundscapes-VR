@@ -128,8 +128,44 @@ namespace Enso.UnityApp
         public EnsoSynth Synth;
         MasterLimiter limiter;
 
-        void Awake() => limiter = new MasterLimiter(AudioSettings.outputSampleRate);
-        void Update() { if (Synth != null) limiter.Volume = Synth.MasterVolume; }
+        const string LevelKey = "enso.masterVolume";
+        const float LoudestGain = 2f;                       // at the top of the slider, 6 dB up; it starts at 1, no change
+        static readonly float StartLevel = Mathf.Sqrt(1 / LoudestGain);
+        static float level = StartLevel, saveAt = float.MaxValue;
+
+        /// <summary>Your master volume, 0 to 1 along the slider. Kept for the next time you start.</summary>
+        public static float Level
+        {
+            get => level;
+            set
+            {
+                level = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(LevelKey, level);
+                saveAt = Time.unscaledTime + 1f; // writing to storage can take a moment, so not while the slider moves
+            }
+        }
+
+        /// <summary>Silences everything without moving the slider. Always off when the app starts.</summary>
+        public static bool Muted { get; set; }
+
+        void Awake()
+        {
+            level = Mathf.Clamp01(PlayerPrefs.GetFloat(LevelKey, StartLevel));
+            Muted = false;
+            saveAt = float.MaxValue;
+            limiter = new MasterLimiter(AudioSettings.outputSampleRate) { UserGain = Gain };
+        }
+
+        // Squared, because the ear hears loudness that way: the lower half of the slider is useful too.
+        static float Gain => Muted ? 0 : LoudestGain * level * level;
+
+        void Update()
+        {
+            if (Synth != null) limiter.Volume = Synth.MasterVolume;
+            limiter.UserGain = Gain;
+            if (Time.unscaledTime > saveAt) { saveAt = float.MaxValue; PlayerPrefs.Save(); }
+        }
+
         void OnAudioFilterRead(float[] data, int channels) => limiter.Process(data, channels);
     }
 }

@@ -53,7 +53,8 @@ namespace Enso.UnityApp
 
     /// <summary>
     /// A sound orb: the trigger plays it without being stopped by it. While the trigger is held, PlayAt comes every frame
-    /// for each one along the ray. first: it is the nearest. Nothing else behind one is reached.
+    /// for each one along the ray. first: it is the nearest. Nothing else behind one is reached. The trigger can also go down
+    /// on nothing first, and then move onto one.
     /// </summary>
     public interface IPlayThrough : IPointerTarget { void PlayAt(Pointer p, RaycastHit hit, bool first); }
 
@@ -81,6 +82,7 @@ namespace Enso.UnityApp
         public bool HasHit;
         public Vector3 HitPoint;
         bool wasPressed;
+        bool sweeping;                // the trigger went down on nothing that uses it, so it plays the sound orbs it comes across
         const float GripOn = 0.25f, GripOff = 0.15f; // lets go at a looser squeeze than it takes hold, so it doesn't flicker
         bool gripping, wasBumper;
         const float BumperSettle = 0.05f; // seconds that the bumper must stay up to count as let go, in case its switch bounces
@@ -235,8 +237,12 @@ namespace Enso.UnityApp
                     Hovered?.Hover(true);
                 }
                 if (target is IHoverPoint spot) spot.HoverAt(hit);
-                if (down && target != null)
+                // Pulling it also cancels a warp or closes a menu. Then it does only that.
+                if (down) sweeping = target == null && !Aiming && !OrbitMenu.AnyOpen;
+                if (!Pressed) sweeping = false;
+                if (down && target != null || sweeping && target is IPlayThrough)
                 {
+                    sweeping = false;
                     Active = target;
                     target.Press(this, hit);
                     if (target is IPlayThrough) PlayThrough();
@@ -262,6 +268,7 @@ namespace Enso.UnityApp
         public Func<string> LabelFn;
         public Action OnPress;
         public Func<bool> IsActive;
+        public GameObject[] Marks;    // only there while it is active: the tick of a checkbox
         bool hover;
         Material mat;
         Color shown = new Color(-1, -1, -1);
@@ -274,6 +281,7 @@ namespace Enso.UnityApp
             bool active = IsActive != null && IsActive();
             Color c = active ? Ui3D.ActiveColor : (hover ? Ui3D.ButtonHover : Ui3D.ButtonColor);
             if (c != shown) { Ui3D.SetColor(mat, c); shown = c; }
+            if (Marks != null) foreach (var m in Marks) if (m.activeSelf != active) m.SetActive(active);
             if (LabelFn != null)
             {
                 string t = LabelFn();
@@ -325,7 +333,6 @@ namespace Enso.UnityApp
     {
         public Action OnMoved;
         public BuriedMarker Marker;           // set if it can be brought back from under the ground
-        public Func<RaycastHit, bool> Handle; // which parts can be gripped; all of them if not set
         public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
         public Action<float> Roll;            // set if this hand's thumbstick rolls it: how far the stick is pushed right, -1..1
         public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
@@ -345,11 +352,12 @@ namespace Enso.UnityApp
         Vector3 offset;
         const float Forearm = 0.5f; // the pull is measured this far ahead of the hand, so that a flick of the wrist counts too
         readonly PullGesture pull = new PullGesture();
+        readonly StickAim stick = new StickAim();
 
         /// <summary>Something else has moved it, so hold it where it is now.</summary>
         public void HoldHere() { if (holder != null) offset = transform.position - holder.Origin - holder.Direction * dist; }
 
-        public bool CanGrip(RaycastHit hit) => holder == null && (Handle == null || Handle(hit));
+        public bool CanGrip(RaycastHit hit) => holder == null;
 
         public void Grip(Pointer p, RaycastHit hit)
         {
@@ -368,10 +376,14 @@ namespace Enso.UnityApp
             Vector3 at = p.Origin + p.Direction * Forearm;
             pull.Move(Time.unscaledDeltaTime, at.x, at.y, at.z);
             float push = p.WheelDelta;
-            // One or the other, so that a push that isn't quite straight doesn't do both.
-            bool sideways = Roll != null && Mathf.Abs(p.Stick.x) > Mathf.Abs(p.Stick.y);
-            if (sideways && Mathf.Abs(p.Stick.x) > Deadzone) Roll(p.Stick.x);
-            if (!sideways && Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
+            float away = p.Stick.y;
+            if (Roll != null)
+            {
+                stick.Move(p.Stick.x, p.Stick.y, Deadzone, VoiceOrb.SlantedDrags);
+                if (Mathf.Abs(stick.Right) > Deadzone) Roll(stick.Right);
+                away = stick.Up;
+            }
+            if (Mathf.Abs(away) > Deadzone) push += away * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
             transform.position = p.Origin + p.Direction * dist + offset;

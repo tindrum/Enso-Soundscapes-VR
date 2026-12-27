@@ -86,6 +86,9 @@ namespace Enso.UnityApp
         static readonly Color OffText = new Color(0.36f, 0.37f, 0.39f);
 
         public bool IsOpen { get; private set; }
+        static OrbitMenu latest;
+        /// <summary>A menu is open, so a trigger pull anywhere else closes it.</summary>
+        public static bool AnyOpen => latest != null && latest.IsOpen;
 
         /// <summary>The slice that a pointer is on, or -1.</summary>
         public int PointedAt => driver != null ? drag.Slice : hoverFrame >= Time.frameCount - 1 ? hoverSlice : -1;
@@ -228,6 +231,7 @@ namespace Enso.UnityApp
             last = Vector2.zero;
             openedFrame = Time.frameCount;
             IsOpen = true;
+            latest = this;
             gameObject.SetActive(true);
             NotePresses();
             p.Rumble = TickRumble;

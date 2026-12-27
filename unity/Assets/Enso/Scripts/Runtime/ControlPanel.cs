@@ -1,6 +1,6 @@
-// Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
+// Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the master volume, the six
 // tracks, auto-cycling, your own key and mode, how the thumbstick moves you, whether
-// you see the moon or your real room, how high the planets orbit, and how strict drags on a sound orb are. Grip it to move it.
+// you see the moon or your real room, how high the planets orbit, and how strict drags and thumbstick pushes on a sound orb are. Grip it to move it.
 // Press the bumper on it to put it away in Hatch 12 (see PanelHatch.cs).
 using System;
 using UnityEngine;
@@ -18,7 +18,7 @@ namespace Enso.UnityApp
         /// <summary>Puts it in its usual place, facing you.</summary>
         public Action GoHome;
 
-        public const float W = 0.84f, H = 1.08f;
+        public const float W = 0.84f, H = 1.15f;
 
         public static ControlPanel Create(Transform parent, Conductor conductor)
         {
@@ -57,8 +57,14 @@ namespace Enso.UnityApp
             Ui3D.Button(t, new Vector2(0.24f, 0.075f), new Vector3(0.27f, y, 0),
                 () => "Reset layout", () => ResetLayout?.Invoke(), null, 0.026f);
 
+            // The volume of everything together
+            y -= 0.085f;
+            Ui3D.Text(t, "Volume", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Slider(t, 0.4f, new Vector3(0.01f, y, 0), () => MasterBus.Level, at => MasterBus.Level = at);
+            Ui3D.Checkbox(t, 0.042f, new Vector3(0.275f, y, 0), "Muted", 0.09f, 0.024f, () => MasterBus.Muted, on => MasterBus.Muted = on);
+
             // Tracks: two columns of three, in circle-of-fifths order.
-            y -= 0.1f;
+            y -= 0.085f;
             Ui3D.Text(t, "Tracks", 0.022f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
             trackInfo = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, y, -0.004f), TextAnchor.MiddleRight);
             var order = EnsoData.CircleOfFifthsOrder;
@@ -122,7 +128,7 @@ namespace Enso.UnityApp
 
             // Whether one drag on a sound orb may change both its settings
             y -= 0.07f;
-            Ui3D.Text(t, "Orb drags", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Text(t, "Orb control", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(-0.03f, y, 0),
                 () => "Simple", () => VoiceOrb.SlantedDrags = false, () => !VoiceOrb.SlantedDrags, 0.024f);
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),

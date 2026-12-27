@@ -21,8 +21,8 @@ controls. Each has one job:
 | Green dome on Hatch 12 | Show or hide the control panel | – | Show or hide the control panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | – | Drag sideways for the octave, up or down for the volume; click to switch notes |
-| Sound orb: core, or the rim and wall round the outside | – | Move the orb, and any stacked with it | The same |
+| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
+| Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
@@ -68,9 +68,9 @@ How it tells them apart, with distances for an orb up to 2 m away:
 
 You can drag past the edge of the orb.
 
-**Orb drags** on the control panel sets how strict this is. *Simple*, the setting it starts with, is the table above. With *Advanced*, a slanted drag
+**Orb control** on the control panel sets how strict this is. *Simple*, the setting it starts with, is the table above. With *Advanced*, a slanted drag
 changes the octave and the volume together. Only within 5° of level or upright does a drag change just one of them, and no drag is too slanted.
-Clicks and missed clicks stay the same. Enso remembers your choice.
+Clicks and missed clicks stay the same. It also sets how strict the gripping hand's thumbstick is; see *Rolling a sound orb*. Enso remembers your choice.
 
 The core and the letters always stay upright, however the orb is rolled. An orb that lies flat, within 10° of level, has no upright, so there
 "up" means away from you, both for how the core is drawn and for the bumper. Dragging up is then dragging away from you.
@@ -81,6 +81,15 @@ It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 **Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
 evenly spaced, with a small gap between them. Before you let go, you can still pull it out again.
 
+- **The snap indication rings show what will happen.** They are thin rings on the front and back edges of every orb, and you only see them now:
+
+  | The two edges that will meet | It means |
+  |---|---|
+  | Pulse together, each in its own orb's color, and go dark in between | Close, within about 30 cm of its place, but not close enough yet |
+  | Glow in warm gold | They have snapped. Let go and they join |
+  | Flash brightly and fade out | They have joined |
+
+  They stay dark near an orb of the other kind, since those don't fit together.
 - Grip any orb of a stack to move, turn or tilt all of it. Bring it to another stack to join them.
 - **To take one out,** grip it and yank your hand away. You can hold it as long as you like first; only a sudden, quick move counts. Or hold the stack with one hand and yank an orb out with the other. The rest go back to where they were and close the gap.
 - **Only the same kind snaps together:** orbs that show all 12 notes with each other, and orbs that show the key with each other. Clicking the bumper on one orb of a stack switches all of it.
@@ -89,9 +98,13 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
 - The notes are see-through, like colored gel in light, so you can see the orbs behind.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
 
-**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. That turns
-it on the level axis that points straight away from you. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer; whichever way you push
-more counts. A stack rolls as one.
+**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. It turns
+like a wheel, on its own axis, whichever way it faces: the line through the middle of the knurled metal ring, which never touches the ring. That is the orb's local
+**Z axis**, the blue arrow in Unity. In the Blender model it is the Y axis, the green line. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer.
+A stack rolls as one.
+
+This stick has the same limits as a bumper drag. With **Orb control** on *Simple*, a push counts only within 30° of straight sideways or straight forward and back. At
+more of a slant, nothing happens. On *Advanced*, a slanted push rolls the orb and moves it at the same time, and only within 5° of straight does it do just one.
 
 **Turning a sound orb:** grip it with one hand and push the other hand's **thumbstick**. It turns faster the farther you push, as far round as you like,
 and stays at that angle when you let go, even if you walk around it.
@@ -122,6 +135,10 @@ while the orb moves on. All belts fold away until it closes.
 
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
 **Reset layout** brings back the usual number, and so does restarting the app.
+
+**Volume** on the control panel sets how loud everything is together; each sound orb still has its own volume. It starts partway along, with
+room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to
+return to the same volume. Enso never starts muted.
 
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
 Until you move it, they start at a height that fits you, about 40 cm above your eyes.
@@ -193,7 +210,9 @@ A full turn takes about 45 cm of dragging at an orb 2 m away. The words above th
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't
 change the notes the music plays.
 
-**Dragging** with the trigger held plays each note you cross. A fast sweep is spread out to about
+**Dragging** with the trigger held plays each note you cross. You can start outside the orbs: pull the trigger while you point at nothing, or at
+something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a tempo orb, a hatch dome or the monolith belongs
+to that, and plays no notes until you let go and pull again. So does one that cancels a warp or closes a menu. A fast sweep is spread out to about
 22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
 plays. The core plays nothing when you cross it, and the notes start again when you are back on the halo.
 

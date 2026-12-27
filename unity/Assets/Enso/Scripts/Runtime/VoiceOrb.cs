@@ -16,7 +16,7 @@
 // turns see-through while a drag is too slanted to be either, and for a moment after a missed click.
 // Its name and notes show above it while you point at it.
 // The notes are like colored gel in light: you can see other orbs through them.
-// Grip the core or the wall round the outside to move the orb. It faces you until the other hand's
+// Grip it anywhere, the notes too, to move the orb. It faces you until the other hand's
 // thumbstick turns it, and turns back to you when that stick is pressed in. OrbStack.cs stacks them.
 using System.Collections.Generic;
 using Enso.Audio;
@@ -30,6 +30,9 @@ namespace Enso.UnityApp
         public Color Color;
         public float Spread = 0.35f; // half-width of the stereo pair, meters
         public Grabbable Grab { get; private set; }
+        /// <summary>They light up on the edges where it will meet another orb.</summary>
+        public SnapRing FrontRing { get; private set; }
+        public SnapRing BackRing { get; private set; }
 
         EnsoSynth synth;
         Conductor conductor;
@@ -80,6 +83,8 @@ namespace Enso.UnityApp
 
             mats = InstrumentBody.Create(transform);
             foreach (var mat in mats) Ui3D.SetColor(mat, Color);
+            FrontRing = SnapRing.Create(transform, true, Color);
+            BackRing = SnapRing.Create(transform, false, Color);
 
             // What you point at: a small disc for the core, a thin one for the plates just behind it, and a thick one for the wall.
             coreHit = InstrumentBody.Disc(transform, "Core", InstrumentBody.CoreRadius, -InstrumentBody.PlateFront - 0.012f, -InstrumentBody.PlateFront);
@@ -88,7 +93,6 @@ namespace Enso.UnityApp
             InstrumentBody.Disc(transform, "Wall", InstrumentBody.Radius, -InstrumentBody.PlateFront + 0.006f, InstrumentBody.WallBack);
 
             Grab = gameObject.AddComponent<Grabbable>();
-            Grab.Handle = hit => hit.collider != plateHit || ((Vector2)plates.InverseTransformPoint(hit.point)).magnitude > InstrumentBody.PlateOuter;
             Grab.TurnsItself = true;
             Grab.Tilt = Tilt;
             Grab.Roll = Roll;
@@ -253,13 +257,15 @@ namespace Enso.UnityApp
             return ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.forward;
         }
 
-        /// <summary>The thumbstick of the hand that grips the orb: right rolls it clockwise as you see it, on the axis that points straight away from you.</summary>
+        /// <summary>
+        /// The thumbstick of the hand that grips the orb rolls it like a wheel, whichever way it faces: on its own Z axis (the blue
+        /// arrow in Unity), which runs through the middle of the knurled ring without touching it. Right is clockwise as you see it.
+        /// </summary>
         void Roll(float stick)
         {
             float turn = Mathf.Sign(stick) * TiltSpeed * Mathf.InverseLerp(StickDeadzone, 1f, Mathf.Abs(stick)) * Time.unscaledDeltaTime;
-            var orb = Stack.Lead;
-            if (orb.Tilted) orb.Way = Quaternion.Normalize(Quaternion.AngleAxis(-turn, Ahead()) * orb.Way);
-            else Stack.Roll(turn); // it still faces you
+            bool fromBehind = Vector3.Dot(transform.position - EnsoRig.HeadPosition, transform.forward) < 0;
+            Stack.Roll(fromBehind ? -turn : turn);
         }
 
         /// <summary>Turn back to face you, and keep facing you.</summary>
@@ -347,7 +353,7 @@ namespace Enso.UnityApp
 
         const string SlantedPref = "enso.slantedDrags";
         static int slanted = -1; // not read yet
-        /// <summary>The advanced setting: one slanted drag changes the octave and the volume together.</summary>
+        /// <summary>The advanced setting: one slanted drag changes the octave and the volume together, and one slanted push of the gripping hand's stick rolls and moves the orb.</summary>
         public static bool SlantedDrags
         {
             get

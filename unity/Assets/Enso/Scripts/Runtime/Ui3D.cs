@@ -139,6 +139,33 @@ namespace Enso.UnityApp
             return b;
         }
 
+        /// <summary>A box with a tick while it is on. You can point at the label as well, which takes up labelWidth to its right.</summary>
+        public static Button3D Checkbox(Transform parent, float size, Vector3 localPos, string label, float labelWidth, float textHeight, Func<bool> isOn, Action<bool> set)
+        {
+            const float gap = 0.012f;
+            var box = Quad(parent, "Checkbox", new Vector2(size, size), ButtonColor, localPos + new Vector3(0, 0, -0.004f), true);
+            float wide = 1 + (gap + labelWidth) / size; // in boxes
+            var reach = box.GetComponent<BoxCollider>();
+            reach.size = new Vector3(wide, 1.3f, 0.02f);
+            reach.center = new Vector3((wide - 1) / 2, 0, 0);
+            var b = box.AddComponent<Button3D>();
+            b.Label = Text(parent, label, textHeight, TextColor, localPos + new Vector3(size / 2 + gap, 0, -0.008f), TextAnchor.MiddleLeft);
+            b.OnPress = () => set(!isOn());
+            b.IsActive = isOn;
+            // The two strokes of the tick, with the box 1 wide.
+            GameObject Stroke(Vector2 from, Vector2 to)
+            {
+                Vector2 way = to - from;
+                var s = Quad(box.transform, "Tick", new Vector2(way.magnitude + 0.1f, 0.12f), Color.white, (Vector3)((from + to) / 2) + new Vector3(0, 0, -0.002f), false);
+                s.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
+                s.SetActive(false);
+                return s;
+            }
+            var corner = new Vector2(-0.1f, -0.22f);
+            b.Marks = new[] { Stroke(new Vector2(-0.3f, 0), corner), Stroke(corner, new Vector2(0.3f, 0.25f)) };
+            return b;
+        }
+
         public static Slider3D Slider(Transform parent, float width, Vector3 localPos, Func<float> get, Action<float> set)
         {
             var root = new GameObject("Slider").transform;

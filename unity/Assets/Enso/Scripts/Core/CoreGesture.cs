@@ -54,16 +54,13 @@ namespace Enso
             }
             if (Free)
             {
-                // Each way counts from the edge of the other's 5 degrees, so nothing jumps when you cross it.
                 float counts = 1f - Slack / Far;
-                Right = Math.Sign(x) * Math.Max(0, Math.Abs(x) - Math.Abs(y) * FreeEdge) * counts;
-                Up = Math.Sign(y) * Math.Max(0, Math.Abs(y) - Math.Abs(x) * FreeEdge) * counts;
+                Both(x * counts, y * counts, out float r, out float u);
+                Right = r;
+                Up = u;
                 return Now = Up == 0 ? Kind.Sideways : Right == 0 ? Kind.Upright : Kind.Both;
             }
-            float slant = (float)(Math.Atan2(Math.Abs(y), Math.Abs(x)) * 180 / Math.PI); // 0 = level, 90 = upright
-            if (slant <= Limit(Kind.Sideways)) Now = Kind.Sideways;
-            else if (90 - slant <= Limit(Kind.Upright)) Now = Kind.Upright;
-            else Now = Kind.Unclear;
+            Now = Aim(x, y, Now);
             if (Now == Kind.Sideways) Right = Past(x);
             if (Now == Kind.Upright) Up = Past(y);
             return Now;
@@ -76,7 +73,23 @@ namespace Enso
         }
 
         float Far => (float)Math.Sqrt(x * x + y * y);
-        float Limit(Kind way) => Straight + (Now == way ? Wobble : Now == Kind.Waiting ? 0 : -Wobble);
+
+        /// <summary>Whether a push is sideways, upright or too slanted to be either, given what it was until now.</summary>
+        public static Kind Aim(float x, float y, Kind was)
+        {
+            float slant = (float)(Math.Atan2(Math.Abs(y), Math.Abs(x)) * 180 / Math.PI); // 0 = level, 90 = upright
+            if (slant <= Limit(Kind.Sideways, was)) return Kind.Sideways;
+            return 90 - slant <= Limit(Kind.Upright, was) ? Kind.Upright : Kind.Unclear;
+        }
+        static float Limit(Kind way, Kind was) => Straight + (was == way ? Wobble : was == Kind.Waiting ? 0 : -Wobble);
+
+        /// <summary>With Free: how far a push goes each way. Each counts from the edge of the other's 5 degrees, so nothing jumps when you cross it.</summary>
+        public static void Both(float x, float y, out float right, out float up)
+        {
+            right = Math.Sign(x) * Math.Max(0, Math.Abs(x) - Math.Abs(y) * FreeEdge);
+            up = Math.Sign(y) * Math.Max(0, Math.Abs(y) - Math.Abs(x) * FreeEdge);
+        }
+
         static float Past(float moved) => Math.Sign(moved) * Math.Max(0, Math.Abs(moved) - Slack);
     }
 }
