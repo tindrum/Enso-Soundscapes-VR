@@ -4,6 +4,8 @@
 // Hold the trigger on it and drag to move the text by hand; that never moves the monolith.
 // The trigger or the bumper on the hatch puts it away.
 // It comes and goes in a barrier of blue light, one unit of its 1 x 4 x 9 to a square.
+// When the energy beams from the sun to Planet X come around, it leaves by itself, slowly: the squares
+// stay on it and turn from blue to yellow, orange and red first. The hatch goes dark until they are past.
 // The words are in Resources/EnsoGuide/monolith-guide.txt.
 using UnityEngine;
 
@@ -24,6 +26,13 @@ namespace Enso.UnityApp
         const float SolidAt = 2.7f;                             // the monolith is complete, or completely covered
         const float SolidFrom = 1.2f, GoneFrom = 3f;            // it starts to fill in, or its cover to blink out
 
+        // Making way for the energy beams. Its cover waits, and changes color, before it blinks out.
+        const float StayBlue = 120f, ToYellow = 60f, ToRed = 60f, StayRed = 30f; // seconds
+        const float CoverSeconds = StayBlue + ToYellow + ToRed + StayRed;
+        const float CoverFrom = 2.9f;                           // when the wait starts: covered, and not blinking out yet
+        const float BeamClearance = 1f;                         // meters between the beams and its nearest corner: as far as orbs explode
+        const float Spare = 10f;                                // seconds left over, in case it was still arriving
+
         // ---- the text, in meters, with heights from the foot of the monolith ----
         const float LetterSize = 0.07f, Margin = 0.1f;
         const float WindowBottom = 0.66f, WindowTop = 3.16f, FadeOver = 0.2f;
@@ -43,13 +52,15 @@ namespace Enso.UnityApp
         Mesh cube;
         GuideLetters page, playing, pausedLine, below;
         HatchDome dome;
+        BeamZone zone;
+        float cover;        // how long the cover waits this time, seconds: 0 when you put the monolith away
         float age, shown, read, longest, wait, knockUntil;
         bool paused;
         Pointer dragger;
         float dragHeight;
 
         static readonly int PlaceId = Shader.PropertyToID("_Monolith"), ShadeId = Shader.PropertyToID("_MonolithShade"),
-            AgeId = Shader.PropertyToID("_Age"), LeavingId = Shader.PropertyToID("_Leaving");
+            AgeId = Shader.PropertyToID("_Age"), HeatId = Shader.PropertyToID("_Heat"), ClockId = Shader.PropertyToID("_Clock"), LeavingId = Shader.PropertyToID("_Leaving");
 
         public static Monolith Create(Transform parent)
         {
@@ -66,12 +77,16 @@ namespace Enso.UnityApp
             transform.rotation = Quaternion.Euler(0, Bearing + Turned, 0);
             // Sunk below the lowest ground under its corners, so that none of its foot shows.
             at.y = float.MaxValue;
+            var corners = new double[8];
             for (int i = 0; i < 4; i++)
             {
                 Vector3 corner = at + transform.rotation * new Vector3(i % 2 == 0 ? Width / 2 : -Width / 2, 0, i < 2 ? Depth / 2 : -Depth / 2);
+                corners[2 * i] = corner.x;
+                corners[2 * i + 1] = corner.z;
                 at.y = Mathf.Min(at.y, MoonGround.LandAt(corner.x, corner.z));
             }
             at.y -= Buried;
+            zone = new BeamZone(corners, Bearing, BeamClearance);
             transform.position = at;
 
             cube = Cube();
@@ -156,21 +171,68 @@ namespace Enso.UnityApp
                 paused = false;
             }
             else if (state == State.Out) state = State.Leaving;
+            else if (Waiting) { HurryUp(); return; }
             else return;
+            cover = 0;
             age = 0;
+            dragger = null;
+            knockUntil = Time.time + KnockSeconds;
+        }
+
+        /// <summary>Its cover is on, and waits for the beams to come closer.</summary>
+        bool Waiting => state == State.Leaving && age >= CoverFrom && age < CoverFrom + cover;
+
+        /// <summary>Lets the cover blink out now, in the color it has.</summary>
+        void HurryUp()
+        {
+            if (state == State.Leaving) cover = Mathf.Clamp(age - CoverFrom, 0, cover);
+        }
+
+        /// <summary>The age that the pictures go by. It stands still while the cover waits.</summary>
+        float Stage => age - Mathf.Clamp(age - CoverFrom, 0, state == State.Leaving ? cover : 0);
+
+        /// <summary>The color of the cover: 0 is blue, 1 yellow and 2 red.</summary>
+        float Heat
+        {
+            get
+            {
+                float waited = state == State.Leaving ? Mathf.Clamp(age - CoverFrom, 0, cover) - StayBlue : 0;
+                return Mathf.Clamp01(waited / ToYellow) + Mathf.Clamp01((waited - ToYellow) / ToRed);
+            }
+        }
+
+        /// <summary>Leaves in time for the beams. True from then until they are clear of its place.</summary>
+        bool MakeWay()
+        {
+            double left = zone.SecondsUntil(OrbitArray.BeamAngle, OrbitArray.BeamSpeed);
+            if (left > CoverFrom + CoverSeconds + (LeaveSeconds - CoverFrom) + Spare) return false;
+            LeaveSlowly();
+            if (left <= 0) HurryUp(); // they are here already, as when the headset wakes up
+            return true;
+        }
+
+        /// <summary>In the Editor, right-click the component's title while the monolith is out to see this without waiting for the beams.</summary>
+        [ContextMenu("Leave As If The Beams Were Coming")]
+        void LeaveSlowly()
+        {
+            if (state != State.Out) return;
+            state = State.Leaving;
+            age = 0;
+            cover = CoverSeconds;
             dragger = null;
             knockUntil = Time.time + KnockSeconds;
         }
 
         void Update()
         {
+            bool beams = MakeWay();
             bool resting = state == State.In || state == State.Out;
             if (!resting)
             {
                 float before = age;
                 age += Time.deltaTime;
                 if (state == State.Arriving && before < SolidAt && age >= SolidAt) knockUntil = Time.time + KnockSeconds;
-                if (age >= (state == State.Arriving ? ArriveSeconds : LeaveSeconds)) state = state == State.Arriving ? State.Out : State.In;
+                if (Stage >= (state == State.Arriving ? ArriveSeconds : LeaveSeconds)) state = state == State.Arriving ? State.Out : State.In;
             }
             shown = Mathf.MoveTowards(shown, state == State.Out ? 1 : 0, Time.deltaTime / (state == State.Out ? TextIn : TextOut));
             if (state == State.Out && !paused && dragger == null)
@@ -178,11 +240,12 @@ namespace Enso.UnityApp
                 if (wait > 0) wait -= Time.deltaTime;
                 else read = Mathf.Min(read + ScrollSpeed * Time.deltaTime, longest);
             }
-            dome.Pulsing = state == State.In;
-            dome.Usable = state == State.In || state == State.Out;
+            dome.Dark = beams && state == State.In;
+            dome.Pulsing = state == State.In && !beams;
+            dome.Usable = dome.Pulsing || state == State.Out || Waiting;
             if (!resting || state == State.Out) Draw();
 
-            float strength = Time.time < knockUntil ? Knock : resting ? 0 : Rumble();
+            float strength = Time.time < knockUntil ? Knock : resting || Waiting ? 0 : Rumble();
             EnsoRig.Instance.Left.Feel(strength);
             EnsoRig.Instance.Right.Feel(strength);
         }
@@ -190,6 +253,7 @@ namespace Enso.UnityApp
         /// <summary>A crackle while the blue light spreads, and again while it breaks up.</summary>
         float Rumble()
         {
+            float age = Stage;
             float swell = state == State.Arriving ? Mathf.Clamp01(age / SolidAt) * (age < SolidAt ? 1 : Mathf.InverseLerp(ArriveSeconds, SolidAt, age) * 0.5f)
                 : age < GoneFrom ? 0.6f * Mathf.Clamp01(age) : Mathf.InverseLerp(LeaveSeconds, GoneFrom, age);
             return Random.value * Crackle * swell;
@@ -197,6 +261,7 @@ namespace Enso.UnityApp
 
         void Draw()
         {
+            float age = Stage;
             bool arriving = state == State.Arriving, leaving = state == State.Leaving;
             // Whenever this appears or disappears, the barrier hides it or looks just like it.
             slab.enabled = state == State.Out || arriving && age >= SolidAt || leaving && age < SolidAt;
@@ -206,6 +271,8 @@ namespace Enso.UnityApp
                 barrier.enabled = arriving || leaving;
                 barrierMat.SetFloat(AgeId, age);
                 barrierMat.SetFloat(LeavingId, leaving ? 1 : 0);
+                barrierMat.SetFloat(HeatId, Heat);
+                barrierMat.SetFloat(ClockId, Time.time);
             }
 
             // Its shadow on the moon (see MoonLight.cginc) is always full size. It fades in as the monolith

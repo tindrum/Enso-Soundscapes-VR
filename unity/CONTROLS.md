@@ -44,6 +44,10 @@ turned a little to one side, filling in from the bottom up, and leaves in anothe
 respond meanwhile. A short guide to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
+The energy beams sweep past the monolith when the app has run for more than 7 hours. Before they get there it leaves by itself: blue squares cover it
+and stay, turn yellow, orange and red, and blink out after about 5 minutes. Use the dome meanwhile to make them go at once.
+Then the dome stays dark and does nothing until the beams are past.
+
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
 

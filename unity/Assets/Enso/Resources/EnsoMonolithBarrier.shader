@@ -7,6 +7,8 @@ Shader "Enso/Monolith Barrier"
         _Size ("Width, height and depth, meters", Vector) = (1.46, 3.28, 0.36, 0)
         _Age ("Seconds since it started", Float) = 0
         _Leaving ("1 if the monolith is going away", Float) = 0
+        _Heat ("Color: 0 blue, 1 yellow, 2 red", Range(0, 2)) = 0
+        _Clock ("Seconds, for what never stands still", Float) = 0
     }
     SubShader
     {
@@ -19,7 +21,7 @@ Shader "Enso/Monolith Barrier"
         #include "UnityCG.cginc"
         #include "Monolith.cginc"
 
-        float _Age, _Leaving;
+        float _Age, _Leaving, _Heat, _Clock;
 
         struct appdata
         {
@@ -55,7 +57,7 @@ Shader "Enso/Monolith Barrier"
         float4 frag(v2f i) : SV_Target
         {
             float3 solid = MonolithColor(i.place, normalize(i.normal), normalize(i.view));
-            return Barrier((i.place / _Size.xyz + 0.5) * UNITS, i.face, solid, _Age, _Leaving);
+            return Barrier((i.place / _Size.xyz + 0.5) * UNITS, i.face, solid, _Age, _Leaving, _Heat, _Clock);
         }
         ENDCG
 
