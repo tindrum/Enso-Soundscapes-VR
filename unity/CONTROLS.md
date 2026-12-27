@@ -148,6 +148,9 @@ Until you move it, they start at a height that fits you, about 40 cm above your 
 than your head the bubble is. The arrows change it by 1, from 0 (no bubble) to 11, and it starts at 6, which is 60 cm in every direction. Inside the
 bubble you see a plain white line in place of the energy. Enso remembers the number.
 
+**About**, at the top right of the control panel, shows who made the original Enso Soundscapes, Bill Tribble, and where to find it, with the
+other credits. It takes the place of the controls until you press **Back**. The music plays on meanwhile.
+
 **If your headset doesn't report bumpers,** the **A** or **X** button does the same
 job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.
 The bottom of the control panel shows what each controller reports: how hard the grip is

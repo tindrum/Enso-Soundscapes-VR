@@ -380,6 +380,10 @@ Other differences from the web version:
 
 ## Credits
 
-Original Enso Soundscapes by Bill Tribble. Piano samples: Salamander Grand
+Original [Enso Soundscapes](https://enso.btribble.com/) by Bill Tribble
+([source code](https://github.com/BillTribble/Enso-Soundscapes), MIT license). Piano samples: Salamander Grand
 Piano V3 by Alexander Holm (CC BY 3.0). Controller models: Valve OpenXR Utilities
 (BSD 3-Clause) and Unity glTFast.
+
+The app shows these credits on the **About** page of the control panel. If you add
+something made by someone else, credit it there too, in `AboutPage.cs`.
