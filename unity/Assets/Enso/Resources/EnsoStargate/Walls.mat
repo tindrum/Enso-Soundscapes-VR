@@ -35,7 +35,7 @@ Material:
     m_Floats:
     - _Bright: 1
     - _Far: 130
-    - _Gap: 0.5
+    - _Gap: 2.5
     - _Glow: 0.5
     - _Nearest: 5
     - _Tall: 9

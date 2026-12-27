@@ -149,6 +149,9 @@ can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
 | `stargate-music.ogg` | The music. `Tools/stargate_music.py` made it. Your own file with the same name works too |
 | `SOURCES.txt` | Where every picture and sound comes from, and who to credit |
 
+While there are walls or flags, hold the trigger to drop circles on them, four a second. They ride along, grow, ripple and change the
+colors under them. `DropWidth`, `DropGrowth` and the lines beside them in `StargateShow.cs` set how. **Gap** on the Walls material is the distance between the three walls.
+
 To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
 slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
 

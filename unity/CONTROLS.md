@@ -21,6 +21,7 @@ controls. Each has one job:
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
+| The planes of light in the Stargate show | Hold to drop circles on them, four a second, that ripple and change their colors | – | – |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
@@ -228,6 +229,7 @@ free if your hand strays too far above or below its ring.
 | Bringing a panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
+| Dropping circles on the planes of light in the Stargate show | A light tick for each one |
 | A sound orb snapping to another | One short knock |
 | Pulling one out of a stack | One strong knock |
 | Rolling an orb to the next slice while it is snapped | A light tick |

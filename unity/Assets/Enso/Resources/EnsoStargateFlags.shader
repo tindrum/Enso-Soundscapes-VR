@@ -57,14 +57,19 @@ Shader "Enso/Stargate Flags"
                 return float4(color, saturate(max(strip * lit, line_)) * side * s.dark);
             }
 
+            float4 Plane(float3 from, float3 look, int plane, float eye)
+            {
+                Spot s = Meet(from, look, _Nearest + _Gap * plane);
+                Water water = Ripples(s, plane);
+                return Rippled(Flags(s, plane, eye), water, s.dark);
+            }
+
             float4 frag(v2f i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 look = normalize(i.look).yxz, from = EyeInShow().yxz; // the planes lie flat here
                 float eye = Eye();
-                float4 back = Flags(Meet(from, look, _Nearest + _Gap * 2), 2, eye);
-                float4 middle = Flags(Meet(from, look, _Nearest + _Gap), 1, -eye);
-                float4 front = Flags(Meet(from, look, _Nearest), 0, eye);
+                float4 back = Plane(from, look, 2, eye), middle = Plane(from, look, 1, -eye), front = Plane(from, look, 0, eye);
                 float3 c = back.rgb * back.a;
                 c = LinearLight(c, float4(middle.rgb, middle.a * 0.8));
                 c = PinLight(c, float4(front.rgb, front.a * 0.85));

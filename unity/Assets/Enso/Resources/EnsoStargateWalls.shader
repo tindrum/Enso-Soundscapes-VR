@@ -7,7 +7,7 @@ Shader "Enso/Stargate Walls"
         [NoScaleOffset] _Palette ("Colors", 2D) = "white" {}
         [NoScaleOffset] _Wisps ("Clouds (red), threads (green), and what bends them (blue)", 2D) = "gray" {}
         _Nearest ("Meters to the nearest plane", Float) = 5
-        _Gap ("Meters between planes", Float) = 0.5
+        _Gap ("Meters between planes", Float) = 2.5
         _Far ("Meters to where things appear", Float) = 130
         _Tall ("Meters the planes reach up and down", Float) = 9
         _Glow ("Meters the neon glows", Range(0.05, 1)) = 0.5
@@ -175,6 +175,7 @@ Shader "Enso/Stargate Walls"
                     float plane = 2 - n, white = 0; // the farthest first
                     Spot s = Meet(from, look, _Nearest + _Gap * plane);
                     float4 l = 0;
+                    Water water = Ripples(s, 2 - n);
                     if (wispy < 1) l = Lights(s, plane, white);
                     l.a *= 1 - wispy;
                     if (wispy > 0)
@@ -183,8 +184,9 @@ Shader "Enso/Stargate Walls"
                         w.a *= wispy;
                         l = float4(lerp(l.rgb, w.rgb, w.a / max(l.a + w.a, 1e-3)), max(l.a, w.a));
                     }
+                    white *= 1 - max(water.effects.x, max(water.effects.y, water.effects.w)); // the hot middle would hide the change
                     hot += white * (1 - wispy);
-                    layer[n] = l;
+                    layer[n] = Rippled(l, water, s.dark);
                 }
                 c = layer[0].rgb * layer[0].a;
                 c = LinearLight(c, layer[1]);

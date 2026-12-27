@@ -71,6 +71,59 @@ Spot Meet(float3 from, float3 look, float plane)
     return s;
 }
 
+// ---- The circles that you drop on the planes with the trigger. StargateShow.cs moves them along. ----
+
+static const int DropsEach = 16, DropLists = 6;    // the most on one plane, and three planes on each side. The same in StargateShow.cs
+float4 _Drops[96];                  // meters along and across, 1 / radius, and how much of it there is, 0 to 1
+float4 _DropLooks[96];              // which effect, how far its ripples have run, and how strong they are
+float4 _DropCounts[6];              // in x: how many on each plane
+
+struct Water
+{
+    float4 effects;                 // how much of each: opposite colors, turned colors, brightened, negative
+    float crest;                    // the light on the ripples
+};
+
+// What the circles do to this spot. They bend what is under them, as ripples do, by moving the spot.
+Water Ripples(inout Spot s, int plane)
+{
+    Water w = (Water)0;
+    int first = (s.side > 0 ? 3 + plane : plane) * DropsEach, count = (int)_DropCounts[first / DropsEach].x;
+    float2 push = 0;
+    for (int i = 0; i < count; i++)
+    {
+        float4 drop = _Drops[first + i];
+        float2 from = float2(s.along, s.across) - drop.xy;
+        float out_ = length(from) * drop.z;     // 0 in the middle, 1 at the edge
+        if (out_ >= 1) continue;
+        float4 look = _DropLooks[first + i];
+        float inside = smoothstep(1, 0.93, out_) * drop.w, soft = saturate(0.35 / (s.wide * drop.z + 0.05));
+        float wave = sin(out_ * 15 - look.y) * soft;
+        push += from * wave * look.z * inside * (1 - out_ * 0.5);
+        float4 mine = float4(look.x < 0.5, look.x > 0.5 && look.x < 1.5, look.x > 1.5 && look.x < 2.5, look.x > 2.5);
+        w.effects = lerp(w.effects, mine, inside);
+        w.crest = max(w.crest, inside * (smoothstep(0.86, 0.95, out_) * 0.95 + saturate(wave * wave * wave) * 0.35 * (1 - out_ * 0.6)));
+    }
+    s.along += push.x;
+    s.across += push.y;
+    return w;
+}
+
+// The colors of a plane under the circles.
+float4 Rippled(float4 c, Water w, float dark)
+{
+    float high = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
+    float3 color = c.rgb;
+    color = lerp(color, high + low - c.rgb, w.effects.x);
+    color = lerp(color, c.gbr, w.effects.y);
+    color = lerp(color, saturate(c.rgb * 0.7 + high * 0.55), w.effects.z);
+    color = lerp(color, 1 - c.rgb * c.a, w.effects.w);
+    float much = lerp(c.a, saturate(c.a * 1.5), w.effects.z);
+    much = lerp(much, max(0.25 * dark, 0.55 * saturate(dark - c.a)), w.effects.w); // light and dark trade places
+    float crest = w.crest * dark;
+    return float4(lerp(color, float3(0.85, 0.95, 1), crest), max(much, crest));
+}
+
 struct appdata
 {
     float4 vertex : POSITION;
