@@ -28,7 +28,7 @@ the mouse and keyboard.
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
     Every note has its own color, from red for C to light violet for B, darker in low octaves and whiter in high ones.
     A white line marks where the octave starts.
-  - Hold the trigger and drag round the halo to play every note you cross. It plays the sound orbs behind that one too.
+  - Hold the trigger and drag round the halo to play every note you cross. You can also start outside the orb, on nothing, and sweep in. It plays the sound orbs behind that one too.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - The trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
     for the volume, all the way down to mute. The core shows both like an airplane's artificial horizon: more ground is louder, more sky

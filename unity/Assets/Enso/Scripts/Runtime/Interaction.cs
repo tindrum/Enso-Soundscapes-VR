@@ -53,7 +53,8 @@ namespace Enso.UnityApp
 
     /// <summary>
     /// A sound orb: the trigger plays it without being stopped by it. While the trigger is held, PlayAt comes every frame
-    /// for each one along the ray. first: it is the nearest. Nothing else behind one is reached.
+    /// for each one along the ray. first: it is the nearest. Nothing else behind one is reached. The trigger can also go down
+    /// on nothing first, and then move onto one.
     /// </summary>
     public interface IPlayThrough : IPointerTarget { void PlayAt(Pointer p, RaycastHit hit, bool first); }
 
@@ -81,6 +82,7 @@ namespace Enso.UnityApp
         public bool HasHit;
         public Vector3 HitPoint;
         bool wasPressed;
+        bool sweeping;                // the trigger went down on nothing that uses it, so it plays the sound orbs it comes across
         const float GripOn = 0.25f, GripOff = 0.15f; // lets go at a looser squeeze than it takes hold, so it doesn't flicker
         bool gripping, wasBumper;
         const float BumperSettle = 0.05f; // seconds that the bumper must stay up to count as let go, in case its switch bounces
@@ -235,8 +237,12 @@ namespace Enso.UnityApp
                     Hovered?.Hover(true);
                 }
                 if (target is IHoverPoint spot) spot.HoverAt(hit);
-                if (down && target != null)
+                // Pulling it also cancels a warp or closes a menu. Then it does only that.
+                if (down) sweeping = target == null && !Aiming && !OrbitMenu.AnyOpen;
+                if (!Pressed) sweeping = false;
+                if (down && target != null || sweeping && target is IPlayThrough)
                 {
+                    sweeping = false;
                     Active = target;
                     target.Press(this, hit);
                     if (target is IPlayThrough) PlayThrough();

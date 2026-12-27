@@ -202,7 +202,9 @@ A full turn takes about 45 cm of dragging at an orb 2 m away. The words above th
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't
 change the notes the music plays.
 
-**Dragging** with the trigger held plays each note you cross. A fast sweep is spread out to about
+**Dragging** with the trigger held plays each note you cross. You can start outside the orbs: pull the trigger while you point at nothing, or at
+something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a tempo orb, a hatch dome or the monolith belongs
+to that, and plays no notes until you let go and pull again. So does one that cancels a warp or closes a menu. A fast sweep is spread out to about
 22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
 plays. The core plays nothing when you cross it, and the notes start again when you are back on the halo.
 
