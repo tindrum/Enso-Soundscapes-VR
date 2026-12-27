@@ -13,8 +13,8 @@ namespace Enso.UnityApp
         // These follow the model. Instrument.cginc also has the core and the plates.
         /// <summary>The size of the whole instrument and of its core, in meters.</summary>
         public const float Radius = 0.2f, CoreRadius = Radius * 0.27f;
-        /// <summary>The middle of the ring of notes, how far it stands in front of the instrument's middle, and its outer edge, in meters.</summary>
-        public const float PlateRadius = Radius * 0.62f, PlateFront = Radius * 0.07f, PlateOuter = Radius * 0.89f;
+        /// <summary>The middle of the ring of notes, and how far it stands in front of the instrument's middle, in meters.</summary>
+        public const float PlateRadius = Radius * 0.62f, PlateFront = Radius * 0.07f;
         /// <summary>How far the wall reaches behind the instrument's middle, in meters.</summary>
         public const float WallBack = Radius * 0.42f;
 
@@ -24,7 +24,12 @@ namespace Enso.UnityApp
         static readonly Matrix4x4 FromBlender = Matrix4x4.Rotate(Quaternion.Euler(0, 180, 0));
         const int DiscSides = 32, Notes = 2; // Notes: the part that is see-through
         const int GelQueue = 2990;           // before the letters, which stand in front of it
+        const string SnapRingName = "Snap ring";    // the material of the snap indication rings
+        const float SnapRingMiddle = 0.14f;         // an edge in front of this depth is the front one
+        const float GlowRadius = 0.17f;             // of the soft glow round a snap ring
+        const int GlowSides = 96, GlowSteps = 14;
         static Mesh shape;
+        static readonly Mesh[] snapRings = new Mesh[2]; // front, back
 
         /// <summary>Returns two materials: one for the metal and the core, and one for the notes, which are see-through.</summary>
         public static Material[] Create(Transform parent)
@@ -47,6 +52,13 @@ namespace Enso.UnityApp
             return mats;
         }
 
+        /// <summary>The snap indication ring on the front or back edge, with a tube round it for its glow. UV.x is 0 on the ring and 1 on the tube.</summary>
+        public static Mesh SnapRingShape(bool front)
+        {
+            if (shape == null) shape = Load();
+            return snapRings[front ? 0 : 1];
+        }
+
         /// <summary>The model as one mesh, with its radius as the unit and each part's number in UV.x.</summary>
         static Mesh Load()
         {
@@ -54,6 +66,9 @@ namespace Enso.UnityApp
             var normals = new List<Vector3>();
             var parts = new List<Vector2>();
             List<int> solid = new List<int>(), gel = new List<int>();
+            var ringVerts = new[] { new List<Vector3>(), new List<Vector3>() };
+            var ringNormals = new[] { new List<Vector3>(), new List<Vector3>() };
+            var ringTris = new[] { new List<int>(), new List<int>() };
             var model = Resources.Load<GameObject>("EnsoInstrument/sound-orb");
             if (model == null) Debug.LogError("[Enso] sound-orb.fbx is missing from Resources/EnsoInstrument, so the sound orbs can't be seen.");
             else foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
@@ -73,6 +88,20 @@ namespace Enso.UnityApp
                 for (int sub = 0; sub < mesh.subMeshCount; sub++)
                 {
                     string name = sub < materials.Length && materials[sub] != null ? materials[sub].name : "";
+                    int[] corners = mesh.GetTriangles(sub);
+                    if (name.StartsWith(SnapRingName, StringComparison.Ordinal))
+                    {
+                        for (int i = 0; i < corners.Length; i += 3)
+                        {
+                            Vector3 a = place.MultiplyPoint3x4(at[corners[i]]), b = place.MultiplyPoint3x4(at[corners[i + 1]]), c = place.MultiplyPoint3x4(at[corners[i + 2]]);
+                            int which = (a.z + b.z + c.z) / 3 < SnapRingMiddle ? 0 : 1;
+                            int next = ringVerts[which].Count;
+                            ringVerts[which].AddRange(new[] { a, b, c });
+                            for (int k = 0; k < 3; k++) ringNormals[which].Add(turn.MultiplyVector(way[corners[i + k]]).normalized);
+                            ringTris[which].AddRange(mirrored ? new[] { next, next + 2, next + 1 } : new[] { next, next + 1, next + 2 });
+                        }
+                        continue;
+                    }
                     int part = Array.FindIndex(Parts, p => name.StartsWith(p, StringComparison.Ordinal));
                     if (part < 0)
                     {
@@ -87,7 +116,6 @@ namespace Enso.UnityApp
                         parts.Add(new Vector2(part, 0));
                     }
                     var tris = part == Notes ? gel : solid;
-                    int[] corners = mesh.GetTriangles(sub);
                     for (int i = 0; i < corners.Length; i += 3)
                     {
                         tris.Add(first + corners[i]);
@@ -96,6 +124,8 @@ namespace Enso.UnityApp
                     }
                 }
             }
+
+            for (int i = 0; i < 2; i++) snapRings[i] = WithGlow(ringVerts[i], ringNormals[i], ringTris[i]);
 
             var whole = new Mesh { name = "Instrument", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             whole.SetVertices(verts);
@@ -106,6 +136,39 @@ namespace Enso.UnityApp
             whole.SetTriangles(gel, 1);
             whole.RecalculateBounds();
             return whole;
+        }
+
+        /// <summary>Adds a tube round a ring, as wide as its glow.</summary>
+        static Mesh WithGlow(List<Vector3> verts, List<Vector3> normals, List<int> tris)
+        {
+            var mesh = new Mesh { name = "Snap ring" };
+            int ring = verts.Count;
+            if (ring == 0) return mesh; // it isn't in the model
+            float wide = 0, depth = 0;
+            foreach (var v in verts)
+            {
+                wide += new Vector2(v.x, v.y).magnitude / ring;
+                depth += v.z / ring;
+            }
+            for (int i = 0; i <= GlowSides; i++)
+                for (int k = 0; k <= GlowSteps; k++)
+                {
+                    float a = i * 2 * Mathf.PI / GlowSides, b = k * 2 * Mathf.PI / GlowSteps;
+                    var normal = new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a) * Mathf.Cos(b), Mathf.Sin(b));
+                    verts.Add(new Vector3(Mathf.Sin(a) * wide, Mathf.Cos(a) * wide, depth) + normal * GlowRadius);
+                    normals.Add(normal);
+                    if (i == GlowSides || k == GlowSteps) continue;
+                    int at = ring + i * (GlowSteps + 1) + k, over = at + GlowSteps + 1;
+                    tris.AddRange(new[] { at, at + 1, over + 1, at, over + 1, over });
+                }
+            var parts = new Vector2[verts.Count];
+            for (int i = ring; i < parts.Length; i++) parts[i] = new Vector2(1, 0);
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.uv = parts;
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         /// <summary>Something to point at, this wide, from one depth to another. Its front is at negative depth.</summary>

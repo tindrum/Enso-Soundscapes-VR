@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — the one control panel: Play/Stop, the six
 // tracks, auto-cycling, your own key and mode, how the thumbstick moves you, whether
-// you see the moon or your real room, how high the planets orbit, and how strict drags on a sound orb are. Grip it to move it.
+// you see the moon or your real room, how high the planets orbit, and how strict drags and thumbstick pushes on a sound orb are. Grip it to move it.
 // Press the bumper on it to put it away in Hatch 12 (see PanelHatch.cs).
 using System;
 using UnityEngine;
@@ -113,7 +113,7 @@ namespace Enso.UnityApp
 
             // Whether one drag on a sound orb may change both its settings
             y -= 0.07f;
-            Ui3D.Text(t, "Orb drags", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
+            Ui3D.Text(t, "Orb control", 0.024f, Ui3D.MutedText, new Vector3(-W / 2 + 0.03f, y, -0.004f), TextAnchor.MiddleLeft);
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(-0.03f, y, 0),
                 () => "Simple", () => VoiceOrb.SlantedDrags = false, () => !VoiceOrb.SlantedDrags, 0.024f);
             Ui3D.Button(t, new Vector2(0.24f, 0.055f), new Vector3(0.23f, y, 0),
