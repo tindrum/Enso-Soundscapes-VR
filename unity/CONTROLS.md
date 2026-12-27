@@ -300,7 +300,7 @@ In the key there are seven notes, so a second time round plays the ones that the
 back after about 0.3 seconds off the notes. You can start outside the orbs: pull the trigger while you point at nothing, or at
 something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a dial, a switch, a tempo orb, a hatch dome or the monolith belongs
 to that, and plays no notes until you let go and pull again. So does one that cancels a teleport or closes a menu. A fast sweep is spread out to about
-22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
+22 notes a second. If you get further ahead than that, some more notes are skipped, but the latest one always
 plays. The core plays nothing when you cross it, and the notes start again when you are back on the halo.
 
 What lights up:
