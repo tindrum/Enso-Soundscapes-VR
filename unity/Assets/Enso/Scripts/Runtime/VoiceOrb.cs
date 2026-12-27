@@ -348,7 +348,7 @@ namespace Enso.UnityApp
 
         const string SlantedPref = "enso.slantedDrags";
         static int slanted = -1; // not read yet
-        /// <summary>The advanced setting: one slanted drag changes the octave and the volume together.</summary>
+        /// <summary>The advanced setting: one slanted drag changes the octave and the volume together, and one slanted push of the gripping hand's stick rolls and moves the orb.</summary>
         public static bool SlantedDrags
         {
             get

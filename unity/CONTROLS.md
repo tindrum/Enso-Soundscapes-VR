@@ -68,9 +68,9 @@ How it tells them apart, with distances for an orb up to 2 m away:
 
 You can drag past the edge of the orb.
 
-**Orb drags** on the control panel sets how strict this is. *Simple*, the setting it starts with, is the table above. With *Advanced*, a slanted drag
+**Orb control** on the control panel sets how strict this is. *Simple*, the setting it starts with, is the table above. With *Advanced*, a slanted drag
 changes the octave and the volume together. Only within 5° of level or upright does a drag change just one of them, and no drag is too slanted.
-Clicks and missed clicks stay the same. Enso remembers your choice.
+Clicks and missed clicks stay the same. It also sets how strict the gripping hand's thumbstick is; see *Rolling a sound orb*. Enso remembers your choice.
 
 The core and the letters always stay upright, however the orb is rolled. An orb that lies flat, within 10° of level, has no upright, so there
 "up" means away from you, both for how the core is drawn and for the bumper. Dragging up is then dragging away from you.
@@ -91,8 +91,11 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
 
 **Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. It turns
 like a wheel, on its own axis, whichever way it faces: the line through the middle of the knurled metal ring, which never touches the ring. That is the orb's local
-**Z axis**, the blue arrow in Unity. In the Blender model it is the Y axis, the green line. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer; whichever way you push
-more counts. A stack rolls as one.
+**Z axis**, the blue arrow in Unity. In the Blender model it is the Y axis, the green line. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer.
+A stack rolls as one.
+
+This stick has the same limits as a bumper drag. With **Orb control** on *Simple*, a push counts only within 30° of straight sideways or straight forward and back. At
+more of a slant, nothing happens. On *Advanced*, a slanted push rolls the orb and moves it at the same time, and only within 5° of straight does it do just one.
 
 **Turning a sound orb:** grip it with one hand and push the other hand's **thumbstick**. It turns faster the farther you push, as far round as you like,
 and stays at that angle when you let go, even if you walk around it.

@@ -32,7 +32,7 @@ the mouse and keyboard.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - The trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
     for the volume, all the way down to mute. The core shows both like an airplane's artificial horizon: more ground is louder, more sky
-    is quieter, and it banks left for deeper and right for higher. **Orb drags: Advanced** on the control panel lets one slanted drag change both. Click it to switch between all 12 notes and the key.
+    is quieter, and it banks left for deeper and right for higher. **Orb control: Advanced** on the control panel lets one slanted drag change both. Click the bumper to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
   - Point at an orb to see its name and notes.
   - Grip an orb anywhere, its notes too, to move it. It faces you, until you turn it with the other hand's thumbstick. Press that

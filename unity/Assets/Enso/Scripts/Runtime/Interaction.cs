@@ -344,6 +344,7 @@ namespace Enso.UnityApp
         Vector3 offset;
         const float Forearm = 0.5f; // the pull is measured this far ahead of the hand, so that a flick of the wrist counts too
         readonly PullGesture pull = new PullGesture();
+        readonly StickAim stick = new StickAim();
 
         /// <summary>Something else has moved it, so hold it where it is now.</summary>
         public void HoldHere() { if (holder != null) offset = transform.position - holder.Origin - holder.Direction * dist; }
@@ -367,10 +368,14 @@ namespace Enso.UnityApp
             Vector3 at = p.Origin + p.Direction * Forearm;
             pull.Move(Time.unscaledDeltaTime, at.x, at.y, at.z);
             float push = p.WheelDelta;
-            // One or the other, so that a push that isn't quite straight doesn't do both.
-            bool sideways = Roll != null && Mathf.Abs(p.Stick.x) > Mathf.Abs(p.Stick.y);
-            if (sideways && Mathf.Abs(p.Stick.x) > Deadzone) Roll(p.Stick.x);
-            if (!sideways && Mathf.Abs(p.Stick.y) > Deadzone) push += p.Stick.y * StickSpeed * Time.unscaledDeltaTime;
+            float away = p.Stick.y;
+            if (Roll != null)
+            {
+                stick.Move(p.Stick.x, p.Stick.y, Deadzone, VoiceOrb.SlantedDrags);
+                if (Mathf.Abs(stick.Right) > Deadzone) Roll(stick.Right);
+                away = stick.Up;
+            }
+            if (Mathf.Abs(away) > Deadzone) push += away * StickSpeed * Time.unscaledDeltaTime;
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
             transform.position = p.Origin + p.Direction * dist + offset;
