@@ -32,6 +32,12 @@ namespace Enso.EditorTools
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
         }
 
+        /// <summary>Shows the new files on the moon in the open scene.</summary>
+        static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom)
+        {
+            if (System.Array.Exists(imported, path => path.Contains("/Resources/EnsoMoon/"))) EditorApplication.delayCall += Enso.UnityApp.MoonGround.RefreshPreview;
+        }
+
         /// <summary>Keeps each material's base color, in the app's own shader so that no unused one ends up in the build.</summary>
         void OnPreprocessMaterialDescription(MaterialDescription description, Material material, AnimationClip[] clips)
         {

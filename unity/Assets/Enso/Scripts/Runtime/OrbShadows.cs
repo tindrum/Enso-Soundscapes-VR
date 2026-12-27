@@ -28,10 +28,10 @@ namespace Enso.UnityApp
         {
             count = 0;
             blank = false;
-            map = new Texture2D(Width, Height, TextureFormat.R8, false, true)
+            map = MoonGround.Made(new Texture2D(Width, Height, TextureFormat.R8, false, true)
             {
                 name = "Orb Shadows", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
-            };
+            });
             Shader.SetGlobalTexture("_OrbShadow", map);
         }
 

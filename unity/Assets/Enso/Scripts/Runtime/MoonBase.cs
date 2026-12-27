@@ -76,17 +76,17 @@ namespace Enso.UnityApp
             else Debug.LogWarning("[Enso] moonbase-color.png is missing from Resources/EnsoMoon.");
             Shader.SetGlobalFloat("_MoonBasePainted", picture != null ? 1 : 0);
 
-            if (b.guideHatchCopied)
+            if (b.guideHatchCopied && Application.isPlaying) // lettering needs the app running
             {
                 Vector3 door = b.GuideHatch;
                 AddLettering(go.transform, "6", NumberSize, door + Vector3.up * 0.002f);
                 AddLettering(go.transform, "HATCH 6", LabelSize, new Vector3(door.x, LabelHeight, door.z - LabelOut));
             }
 
-            b.map = new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true)
+            b.map = MoonGround.Made(new Texture2D(MapSize, MapSize, TextureFormat.R8, false, true)
             {
                 name = "Moon Shadows", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
-            };
+            });
             Shader.SetGlobalTexture("_MoonShadow", b.map);
             Shader.SetGlobalVector("_MoonShadowScale", new Vector4(0.5f / MapHalf, b.mapTop, 1f / MapSize, 0));
             return b;
@@ -277,9 +277,7 @@ namespace Enso.UnityApp
                 vertices = verts.ToArray(), normals = normals.ToArray(), colors = colors.ToArray(),
                 uv = uvs.ToArray(), triangles = tris.ToArray()
             };
-            mesh.RecalculateBounds();
-            mesh.UploadMeshData(true);
-            return mesh;
+            return MoonGround.Finished(mesh);
         }
     }
 }
