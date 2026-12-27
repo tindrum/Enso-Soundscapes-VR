@@ -205,21 +205,6 @@ The ring keeps its speed, so with more orbs its instrument gets more turns to pl
 room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to
 return to the same volume. Enso never starts muted.
 
-### The Stargate show
-
-While planes of light rush past, hold a trigger to drop things on them. Each lands on one of the three planes on that side. The thumbsticks don't
-move or turn you meanwhile. "Same hand" is the one whose trigger drops, and what you set stays set when you let go of the stick.
-
-| What rushes past | What you drop | Thumbstick, same hand | Thumbstick, other hand |
-|---|---|---|---|
-| Bars and music staves | Whole and half notes in neon colors | – | – |
-| Blocks of color | Cyan, magenta and dark orange circles, like colored glass | – | – |
-| Outlines of shapes | Neon outlines | Up: squares. Right: triangles. Down: hexagons. Left: plus signs | The way you push is the color on a color wheel, with red at the top. The ray shows it |
-| Clouds | Circles that ripple and change the colors | – | – |
-| Flags above and below you | Solid black triangles | Up: larger. Down: smaller | They point the way you push. Up is away from you |
-
-In the desktop preview, Space, E, X and Q stand in for up, right, down and left on the same hand, and I, L, K and J on the other hand.
-
 **Photosensitive safe** at the bottom of the control panel calms everything that flashes fast. It is checked every time you start the app,
 even if you unchecked it before. Unchecked, the Stargate show, the energy beams and the explosions flash at full strength, which can cause
 seizures. A Stargate show that is already running doesn't change.
@@ -248,6 +233,21 @@ controller's name.
 
 You can also reach into a tempo orb and grip it directly, without the ray. It slips
 free if your hand strays too far above or below its ring.
+
+## The Stargate show
+
+While planes of light rush past, hold a trigger to drop things on them. Each lands on one of the three planes on that side. The thumbsticks don't
+move or turn you meanwhile. "Same hand" is the one whose trigger drops, and what you set stays set when you let go of the stick.
+
+| What rushes past | What you drop | Thumbstick, same hand | Thumbstick, other hand |
+|---|---|---|---|
+| Bars and music staves | Whole and half notes in neon colors | – | – |
+| Blocks of color | Cyan, magenta and dark orange circles, like colored glass | – | – |
+| Outlines of shapes | Neon outlines | Up: squares. Right: triangles. Down: hexagons. Left: plus signs | The way you push is the color on a color wheel, with red at the top. The ray shows it |
+| Clouds | Circles that ripple and change the colors | – | – |
+| Flags above and below you | Solid black triangles | Up: larger. Down: smaller | They point the way you push. Up is away from you |
+
+In the desktop preview, Space, E, X and Q stand in for up, right, down and left on the same hand, and I, L, K and J on the other hand.
 
 ## What you feel
 
