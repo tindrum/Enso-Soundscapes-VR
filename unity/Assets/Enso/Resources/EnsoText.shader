@@ -7,11 +7,12 @@ Shader "Enso/Text"
     {
         _MainTex ("Font Texture", 2D) = "white" {}
         _Color ("Text Color", Color) = (1,1,1,1)
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Shown when", Float) = 8 // Always: also through things in front of it
     }
     SubShader
     {
         Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" }
-        Lighting Off Cull Off ZTest Always ZWrite Off
+        Lighting Off Cull Off ZTest [_ZTest] ZWrite Off
         Blend SrcAlpha OneMinusSrcAlpha, One OneMinusSrcAlpha
         Pass
         {

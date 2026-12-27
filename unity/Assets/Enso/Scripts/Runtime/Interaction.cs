@@ -2,12 +2,13 @@
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that each control has one job. The trigger works buttons and
 // sliders and plays notes, and never moves anything. The grip only moves things.
-// The bumper works a sound orb's settings, brings up a tempo orb's menu and hides the control panel. On the
+// The bumper works a sound orb's settings, brings up a tempo orb's menu and hides a pop-out panel. On the
 // monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
 // back to bring it closer. Left and right roll a sound orb. The other hand's thumbstick turns a sound orb that you grip.
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace Enso.UnityApp
 {
@@ -278,17 +279,49 @@ namespace Enso.UnityApp
         }
     }
 
+    /// <summary>A button on a panel. On Click in the Inspector shows the method it calls.</summary>
     public sealed class Button3D : MonoBehaviour, IPointerTarget
     {
+        public UnityEvent OnClick = new UnityEvent();
         public TextMesh Label;
         public Func<string> LabelFn;
-        public Action OnPress;
         public Func<bool> IsActive;
         public GameObject[] Marks;    // only there while it is active: the tick of a checkbox
         bool hover;
         Material mat;
         Color shown = new Color(-1, -1, -1);
         string shownText;
+
+        // In the Editor the method is stored in OnClick by name, as if you had picked it in the Inspector, so that it shows there.
+        public Button3D Calls(UnityAction method)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(OnClick, method);
+#else
+            OnClick.AddListener(method);
+#endif
+            return this;
+        }
+
+        public Button3D Calls(UnityAction<int> method, int value)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddIntPersistentListener(OnClick, method, value);
+#else
+            OnClick.AddListener(() => method(value));
+#endif
+            return this;
+        }
+
+        public Button3D Calls(UnityAction<string> method, string value)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddStringPersistentListener(OnClick, method, value);
+#else
+            OnClick.AddListener(() => method(value));
+#endif
+            return this;
+        }
 
         void Awake() { mat = GetComponent<MeshRenderer>().material; }
 
@@ -307,18 +340,30 @@ namespace Enso.UnityApp
         }
 
         public void Hover(bool on) => hover = on;
-        public void Press(Pointer p, RaycastHit hit) => OnPress?.Invoke();
+        public void Press(Pointer p, RaycastHit hit) => OnClick.Invoke();
         public void Drag(Pointer p) { }
         public void Release(Pointer p) { }
     }
 
+    /// <summary>A slider on a panel. On Slide in the Inspector shows the method it calls, with where you put the knob, 0 to 1.</summary>
     public sealed class Slider3D : MonoBehaviour, IPointerTarget
     {
+        [Serializable] public sealed class SlideEvent : UnityEvent<float> { }
+        public SlideEvent OnSlide = new SlideEvent();
         public float Width;
         public Func<float> Get;      // 0..1
-        public Action<float> Set;    // 0..1
         public Transform Knob, Fill, Track;
         bool hover;
+
+        public Slider3D Calls(UnityAction<float> method)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(OnSlide, method);
+#else
+            OnSlide.AddListener(method);
+#endif
+            return this;
+        }
 
         void Update()
         {
@@ -335,7 +380,7 @@ namespace Enso.UnityApp
             if (!plane.Raycast(new Ray(p.Origin, p.Direction), out float d)) return;
             Vector3 local = transform.parent.InverseTransformPoint(p.Origin + p.Direction * d);
             float x = local.x - transform.localPosition.x;
-            Set?.Invoke(Mathf.Clamp01(x / Width + 0.5f));
+            OnSlide.Invoke(Mathf.Clamp01(x / Width + 0.5f));
         }
 
         public void Hover(bool on) => hover = on;
@@ -344,7 +389,7 @@ namespace Enso.UnityApp
         public void Release(Pointer p) { }
     }
 
-    /// <summary>Lets a grip pick up and move an object: the control panel, or an orb.</summary>
+    /// <summary>Lets a grip pick up and move an object: a panel, or an orb.</summary>
     public sealed class Grabbable : MonoBehaviour, IGrippable
     {
         public Action OnMoved;

@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — a bubble around your head in which the sun and its
 // energy don't show, so that they are never in your face. Its size is a whole number of
-// head sizes, set on the control panel. The shaders do the hiding (HeadBubble.cginc).
+// head sizes, set on the System panel. The shaders do the hiding (HeadBubble.cginc).
 using UnityEngine;
 
 namespace Enso.UnityApp

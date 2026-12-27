@@ -1,5 +1,5 @@
 // Enso Soundscapes (Unity port) — the green dome on a hatch. It is always there, and the
-// trigger or the bumper on it shows or hides whatever belongs to the hatch: the control panel
+// trigger or the bumper on it shows or hides whatever belongs to the hatch: a pop-out panel
 // (PanelHatch.cs) or the monolith (Monolith.cs). It pulses while that is inside, and glows
 // faintly while it is out.
 using System;
