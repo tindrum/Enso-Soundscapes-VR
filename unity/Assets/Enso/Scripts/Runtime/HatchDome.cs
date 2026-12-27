@@ -1,7 +1,8 @@
 // Enso Soundscapes (Unity port) — the green dome on a hatch. It is always there, and the
 // trigger or the bumper on it shows or hides whatever belongs to the hatch: a pop-out panel
 // (PanelHatch.cs) or the monolith (Monolith.cs). It pulses while that is inside, and glows
-// faintly while it is out.
+// faintly while it is out. While you are held inside the monolith, only its own dome is left,
+// lit red like an exit sign.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -12,7 +13,8 @@ namespace Enso.UnityApp
     {
         const float Radius = 0.05f, HaloRadius = 0.2f;          // meters; the dome fits inside the hatch's rim
         const float PulseSeconds = 1.5f;
-        const float Dimmest = 0.12f, Steady = 0.22f, PointedAt = 0.8f, BeaconDimmest = 0.5f; // brightness: between pulses, while its thing is out, and at least this when pointed at
+        const float Dimmest = 0.12f, Steady = 0.22f, PointedAt = 0.8f; // brightness: between pulses, while its thing is out, and at least this when pointed at
+        const float ExitSeconds = 4f, ExitDimmest = 0.12f, ExitBrightest = 0.5f; // the red light's slow pulse
         const float LightPerSecond = 4f;                        // how fast it can change, a little faster than the pulse does
         const float Reach = 0.1f, ReachWithDistance = 0.045f;   // you can point this far beside it, or more from far away
 
@@ -22,14 +24,17 @@ namespace Enso.UnityApp
         public bool Usable;
         /// <summary>Its light is off.</summary>
         public bool Dark;
-        /// <summary>It pulses brightly, and shows through whatever is drawn before BeaconQueue: the way out of the monolith.</summary>
+        /// <summary>It is red, pulses slowly, and shows through whatever is drawn before BeaconQueue: the way out of the monolith.</summary>
         public bool Beacon;
         public const int BeaconQueue = 4010;
         public Collider Ball => ball;
+        /// <summary>While this is set, the other domes are out of sight. Pointer.Only keeps the rays off them.</summary>
+        public static HatchDome Alone;
 
         Action<Pointer> onUse;
         Mesh mesh;
         Material mat;
+        MeshRenderer shape;
         SphereCollider ball;
         float light = Steady, pulse;
         bool hover;
@@ -52,7 +57,8 @@ namespace Enso.UnityApp
             if (shader == null) Debug.LogWarning("[Enso] EnsoHatchDome shader not found, so the domes on the hatches look plain.");
             h.mat = shader != null ? new Material(shader) : Ui3D.Transparent(Color.green);
             h.mat.SetFloat("_Halo", HaloRadius);
-            dome.AddComponent<MeshRenderer>().sharedMaterial = h.mat;
+            h.shape = dome.AddComponent<MeshRenderer>();
+            h.shape.sharedMaterial = h.mat;
             return h;
         }
 
@@ -69,11 +75,14 @@ namespace Enso.UnityApp
             // Every spell of pulsing starts at its brightest, as its thing arrives.
             bool pulsing = Pulsing || Beacon;
             pulse = pulsing ? pulse + Time.deltaTime : 0;
-            float target = pulsing ? Mathf.Lerp(Beacon ? BeaconDimmest : Dimmest, 1, 0.5f + 0.5f * Mathf.Cos(pulse / PulseSeconds * 2 * Mathf.PI)) : Steady;
+            float target = !pulsing ? Steady : Mathf.Lerp(Beacon ? ExitDimmest : Dimmest, Beacon ? ExitBrightest : 1,
+                0.5f + 0.5f * Mathf.Cos(pulse / (Beacon ? ExitSeconds : PulseSeconds) * 2 * Mathf.PI));
             if (hover && Usable) target = Mathf.Max(target, PointedAt);
             if (Dark) target = 0;
             light = Mathf.MoveTowards(light, target, LightPerSecond * Time.deltaTime);
             mat.SetFloat("_Light", light);
+            mat.SetFloat("_Exit", Beacon || Alone == this ? 1 : 0);
+            shape.enabled = Alone == null || Alone == this;
             mat.renderQueue = Beacon ? BeaconQueue : -1;
         }
 

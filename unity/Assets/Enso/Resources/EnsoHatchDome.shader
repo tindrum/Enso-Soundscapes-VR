@@ -1,11 +1,12 @@
-// Enso Soundscapes (Unity port) — the green dome on Hatch 12 that pulses while the
-// control panel is hidden, with a soft halo of light around it. PanelHatch.cs builds it.
+// Enso Soundscapes (Unity port) — the dome on a hatch: green, and pulsing while the
+// hatch's thing is inside, or red as the way out of the monolith. HatchDome.cs builds it.
 Shader "Enso/Hatch Dome"
 {
     Properties
     {
         _Light ("Brightness of the pulse, 0 to 1", Float) = 1
         _Halo ("Radius of the halo", Float) = 0.2
+        _Exit ("1 = red like an exit sign, 0 = green", Float) = 0
     }
     SubShader
     {
@@ -20,7 +21,7 @@ Shader "Enso/Hatch Dome"
             #pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON
             #include "UnityCG.cginc"
 
-            float _Light, _Halo;
+            float _Light, _Halo, _Exit;
 
             struct appdata
             {
@@ -62,17 +63,17 @@ Shader "Enso/Hatch Dome"
 
             float4 frag(v2f i) : SV_Target
             {
-                float3 green = float3(0.02, 1, 0.12);
+                float3 color = lerp(float3(0.02, 1, 0.12), float3(1, 0.025, 0.01), _Exit);
                 if (i.corner.z > 0.5)
                 {
                     float near = saturate(1 - length(i.corner.xy));
                     float glow = near * near * near * 0.7 * _Light;
-                    return float4(green * glow, glow * 0.4);
+                    return float4(color * glow, glow * 0.4);
                 }
                 float facing = saturate(dot(normalize(i.normal), normalize(i.view)));
                 float rim = 1 - facing;
-                float3 c = green * (0.05 + 0.2 * rim * rim + _Light * (0.45 + 0.6 * rim * rim));
-                c += pow(facing, 6) * _Light * 0.55; // a lamp inside
+                float3 c = color * (0.05 + 0.2 * rim * rim + _Light * (0.45 + 0.6 * rim * rim));
+                c += pow(facing, 6) * _Light * 0.55 * lerp(1, color, _Exit); // a lamp inside, white in the green dome
                 return float4(c, 0.55 + 0.35 * _Light);
             }
             ENDCG

@@ -42,7 +42,7 @@ namespace Enso.UnityApp
         const float KeepAway = 0.3f;                            // meters from its sides that you can walk or teleport to
         const float SideRoom = 0.13f, FaceRoom = 0.12f;         // the same from inside: to its narrow sides, and to its front and back
         const float DarkFrom = 2.5f, DarkAt = 4.2f;             // seconds: when it gets dark inside, as the squares clear
-        const float JourneyAfter = 60f;                         // seconds inside
+        const float JourneyAfter = 30f;                         // seconds inside
 
         // ---- the text, in meters, with heights from the foot of the monolith ----
         const float LetterSize = 0.07f, Margin = 0.1f;
@@ -62,6 +62,7 @@ namespace Enso.UnityApp
         bool travelled;     // there is one journey in every run
         bool blank;         // no text, since the journey
         bool held;          // it was built around you, so you can't get out
+        bool confined;      // only the way out is left to use
         float insideFor;    // seconds
         SlabLimits limits;
         MeshRenderer slab, barrier, inside;
@@ -181,7 +182,7 @@ namespace Enso.UnityApp
             Destroy(slabMat);
             if (barrierMat != null) Destroy(barrierMat);
             if (insideMat != null) Destroy(insideMat);
-            Pointer.Only = null;
+            Confine(false);
             Shader.SetGlobalVector(ShadeId, Vector4.zero);
         }
 
@@ -201,7 +202,6 @@ namespace Enso.UnityApp
             {
                 if (journey == Journey.Lights) StargateShow.Cancel(); // the green light is the way out of the show too
                 journey = Journey.None;
-                Pointer.Only = null;
                 state = State.Leaving;
             }
             else if (Waiting) { HurryUp(); return; }
@@ -225,6 +225,20 @@ namespace Enso.UnityApp
             return new Vector3(x, to.y, z);
         }
 
+        /// <summary>You are held in there, and it is closed: the squares cover everything whenever this begins or ends.</summary>
+        bool Confined => held && (state == State.Out || state == State.Arriving && age >= SolidAt || state == State.Leaving && Stage <= CoverFrom);
+
+        /// <summary>Leaves you nothing to use but the way out: hides the decorations, the panels and the other hatches' lights.</summary>
+        void Confine(bool on)
+        {
+            if (confined == on) return;
+            confined = on;
+            Pointer.Only = on ? dome.Ball : null;
+            HatchDome.Alone = on ? dome : null;
+            PanelHatch.AllAway = on;
+            MoonGround.DecorationsShown = !on;
+        }
+
         void StayInside()
         {
             if (state == State.In || journey == Journey.None && limits.Distance(Head.x, Head.z) > KeepAway) held = false; // or you stepped out in your real room
@@ -244,7 +258,7 @@ namespace Enso.UnityApp
             held = true;
             journey = Journey.Lights;
             dragger = null;
-            Pointer.Only = dome.Ball; // the only thing that is left to see
+            Confine(true);
             Bedroom.Prepare();
             StargateShow.Begin(look, EnterRoom);
         }
@@ -256,7 +270,7 @@ namespace Enso.UnityApp
             journey = Journey.Room;
             travelled = true;
             held = false;
-            Pointer.Only = null;
+            Confine(false);
             Draw();
             Bedroom.Begin(transform, LeaveRoom);
         }
@@ -336,6 +350,7 @@ namespace Enso.UnityApp
                 if (wait > 0) wait -= Time.deltaTime;
                 else read = Mathf.Min(read + ScrollSpeed * Time.deltaTime, longest);
             }
+            Confine(Confined);
             dome.Dark = beams && state == State.In;
             dome.Pulsing = state == State.In && !beams;
             dome.Usable = dome.Pulsing || state == State.Out && journey != Journey.Room || Waiting;

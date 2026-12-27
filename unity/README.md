@@ -132,14 +132,14 @@ the mouse and keyboard.
   turn yellow, orange and red over 2 more, and blink out. It can't come back until the beams are past, which takes about
   3 and a half hours. The beams start at the same place on every run, so this first happens after more than 7 hours. To watch it without waiting, press Play, bring the monolith out, right-click the title of the
   Monolith component in the Inspector and choose *Leave As If The Beams Were Coming*.
-  You can't walk or teleport closer than 30 cm to it. If it is built around you, you are held inside in the dark, with the green dome
-  as the way out. After a minute in there a journey begins, once in every run. To start it at once in the Editor, choose
+  You can't walk or teleport closer than 30 cm to it. If it is built around you, you are held inside in the dark. The EagleCat,
+  the panels and the other hatches' domes are hidden, and the dome on Hatch 6 turns a dim, slowly pulsing red: the way out. After 30 seconds in there a journey begins, once in every run. To start it at once in the Editor, choose
   *Start The Journey Now* on the same component while the monolith is out.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
 
 ## The Stargate light show
 
-Stay inside the monolith for a minute, and the world fades away into a light show of three and a half minutes, after the end
+Stay inside the monolith for 30 seconds, and the world fades away into a light show of three and a half minutes, after the end
 of *2001: A Space Odyssey*. The code is `StargateShow.cs`, with all the times and speeds at the top. The rest are files that you
 can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
 
