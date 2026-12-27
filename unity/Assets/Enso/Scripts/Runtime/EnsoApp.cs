@@ -44,7 +44,7 @@ namespace Enso.UnityApp
             Application.runInBackground = true;
 
             Synth = new EnsoSynth(AudioSettings.outputSampleRate) { FaithfulTransitionReleases = FaithfulTransitionReleases };
-            Conductor = new Conductor(Synth);
+            Conductor = new Conductor(Synth, AutoCycler.RandomPresetId(null)); // a different track each time
             // Orbs are 2 m away by default; boost their dry sound so it matches the original mix there.
             Synth.DirectMakeup = 1f / EnsoAudio.Rolloff(RingRadius);
 

@@ -1,9 +1,8 @@
-// Enso Soundscapes (Unity port) — modal circle-of-fifths auto-cycler.
-// Port of js/auto-cycler.js: every few minutes it moves to the next track
-// (Sunlit Atrium → Luminous Drift → Cathedral Glass → Weightless Orbit →
-// Felt & Mist → Moss & Reel → ...). Each step moves the tonic by a 4th or 5th
-// and changes the key signature by at most one accidental. During the blend,
-// notes favor the pitches the two keys share and avoid the one that differs.
+// Enso Soundscapes (Unity port) — auto-cycler.
+// Port of js/auto-cycler.js, except that every few minutes it moves to a random other track
+// instead of the next one in circle-of-fifths order. The six tracks' key signatures are never
+// more than two accidentals apart, so any two keys share at least five notes. During the blend,
+// notes favor the pitches the two keys share and avoid the ones that differ.
 using System;
 using System.Collections.Generic;
 
@@ -57,13 +56,21 @@ namespace Enso
             }
         }
 
+        string upcoming;
+
+        /// <summary>The track that follows this one: any of the others, picked at random once and then kept, so that it can be announced.</summary>
         public string NextPresetId(string currentId)
         {
-            var order = new List<string>();
-            foreach (var id in EnsoData.CircleOfFifthsOrder) if (EnsoData.Presets.ContainsKey(id)) order.Add(id);
-            foreach (var id in EnsoData.Presets.Keys) if (!order.Contains(id)) order.Add(id);
-            int idx = order.IndexOf(currentId ?? "thursday");
-            return idx == -1 ? order[0] : order[(idx + 1) % order.Count];
+            if (upcoming == null || upcoming == currentId) upcoming = RandomPresetId(currentId);
+            return upcoming;
+        }
+
+        /// <summary>Any track but this one. Null for any at all.</summary>
+        public static string RandomPresetId(string exceptId)
+        {
+            var ids = new List<string>(EnsoData.Presets.Keys);
+            if (ids.Count > 1) ids.Remove(exceptId);
+            return ids[Rng.Range(0, ids.Count)];
         }
 
         int[] PitchClasses(string scaleId)
