@@ -115,6 +115,8 @@ and bold. They are not shown in the app. The scrolling speed and letter size are
 ## Editing the sound orbs
 
 All six are one model, `Models/sound-orb.blend`, made with **Blender 5.3**. In front view (numpad 1) its notes face you.
+The line through the middle of the ring, which the gripping hand's thumbstick rolls the orb around, is the **Y axis** in Blender (green) and the orb's
+local **Z axis** in Unity (blue, pointing out of its back).
 
 1. Open the file from inside the project and change the shape.
 2. In the **Scripting** workspace, pick the text **Export to Enso** and press **Run Script** (the triangle). That replaces `Resources/EnsoInstrument/sound-orb.fbx`.

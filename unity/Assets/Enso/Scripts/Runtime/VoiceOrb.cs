@@ -252,13 +252,15 @@ namespace Enso.UnityApp
             return ahead.sqrMagnitude > 1e-6f ? ahead.normalized : Vector3.forward;
         }
 
-        /// <summary>The thumbstick of the hand that grips the orb: right rolls it clockwise as you see it, on the axis that points straight away from you.</summary>
+        /// <summary>
+        /// The thumbstick of the hand that grips the orb rolls it like a wheel, whichever way it faces: on its own Z axis (the blue
+        /// arrow in Unity), which runs through the middle of the knurled ring without touching it. Right is clockwise as you see it.
+        /// </summary>
         void Roll(float stick)
         {
             float turn = Mathf.Sign(stick) * TiltSpeed * Mathf.InverseLerp(StickDeadzone, 1f, Mathf.Abs(stick)) * Time.unscaledDeltaTime;
-            var orb = Stack.Lead;
-            if (orb.Tilted) orb.Way = Quaternion.Normalize(Quaternion.AngleAxis(-turn, Ahead()) * orb.Way);
-            else Stack.Roll(turn); // it still faces you
+            bool fromBehind = Vector3.Dot(transform.position - EnsoRig.HeadPosition, transform.forward) < 0;
+            Stack.Roll(fromBehind ? -turn : turn);
         }
 
         /// <summary>Turn back to face you, and keep facing you.</summary>

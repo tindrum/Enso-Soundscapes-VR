@@ -89,8 +89,9 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
 - The notes are see-through, like colored gel in light, so you can see the orbs behind.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
 
-**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. That turns
-it on the level axis that points straight away from you. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer; whichever way you push
+**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. It turns
+like a wheel, on its own axis, whichever way it faces: the line through the middle of the knurled metal ring, which never touches the ring. That is the orb's local
+**Z axis**, the blue arrow in Unity. In the Blender model it is the Y axis, the green line. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer; whichever way you push
 more counts. A stack rolls as one.
 
 **Turning a sound orb:** grip it with one hand and push the other hand's **thumbstick**. It turns faster the farther you push, as far round as you like,
