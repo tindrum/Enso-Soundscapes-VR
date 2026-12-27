@@ -1,9 +1,9 @@
 // Enso Soundscapes (Unity port) — planets orbiting around you, just overhead,
 // grown out of the web version's "Loop orbits" view. Each instrument has a ring
 // in its color, fastest loop in the middle, slowest on the outside. Several
-// planets share a ring, spaced so that one reaches the white start line exactly
-// once per loop. That is the moment the instrument rolls its dice: a wide
-// colored ripple and burst mean it plays, a small gray one means it rests.
+// planets share a ring, spaced so that one reaches the start line exactly once per
+// loop. That line is the energy between the sun and Planet X (SunAndPlanetX.cs). There
+// the instrument rolls its dice: a wide colored ripple and burst mean it plays, a small gray one means it rests.
 // You can hold a planet and drag it along its ring (see TempoOrb); its note
 // waits with it, because VoiceOrbit in Core times the music by the same planets.
 //
@@ -555,6 +555,7 @@ namespace Enso.UnityApp
         Mesh beltMesh;
         Shader beltShader;
         BeltAurora aurora;
+        SunAndPlanetX sunAndX;
         readonly List<Object> owned = new List<Object>();
 
         public static OrbitArray Create(Transform parent, Conductor conductor)
@@ -606,7 +607,7 @@ namespace Enso.UnityApp
             conductor = c;
             model = new OrbitModel(c.Prob, EnsoData.Voices, hue => VoiceOrb.Hues.TryGetValue(hue, out var col) ? col : Color.white);
 
-            Shape("Start Line", StartLineMesh(), new Color(1, 1, 1, 0.45f), 0, out _);
+            sunAndX = new SunAndPlanetX(transform);
 
             var hoopMesh = HoopMesh();
             var rippleMesh = RippleMesh();
@@ -664,6 +665,7 @@ namespace Enso.UnityApp
             if (conductor != null) conductor.Prob.NotePlayed -= OnNote;
             foreach (var s in shatters) s.Dispose();
             aurora.Dispose();
+            sunAndX.Dispose();
             foreach (var o in owned) Destroy(o);
         }
 
@@ -677,6 +679,7 @@ namespace Enso.UnityApp
         {
             GlideToHeight(Time.unscaledDeltaTime);
             transform.localPosition = new Vector3(0, Height, 0);
+            sunAndX.Show(Time.deltaTime);
             if (Time.unscaledTime > saveHeightAt) { saveHeightAt = float.MaxValue; PlayerPrefs.Save(); }
             // While you point at Delete, the orb that would go lights up.
             int doomed = menu.IsOpen && menu.PointedAt == DeleteSlice ? menuRing.Voice.Orbit.Behind(menuTurn) : -1;
@@ -888,14 +891,6 @@ namespace Enso.UnityApp
             }
             return Finish(verts, tris);
         }
-
-        static Vector3 Edge(float offset, float radius) => OrbitModel.PointAt(OrbitModel.StartAngle + offset, radius);
-
-        Mesh StartLineMesh() => Finish(new[]
-        {
-            Edge(-0.25f, OrbitModel.InnerRadius - 0.2f), Edge(0.25f, OrbitModel.InnerRadius - 0.2f),
-            Edge(-0.25f, OrbitModel.OuterRadius + 0.4f), Edge(0.25f, OrbitModel.OuterRadius + 0.4f)
-        }, new[] { 0, 2, 3, 0, 3, 1 });
 
         Mesh Finish(Vector3[] verts, int[] tris)
         {

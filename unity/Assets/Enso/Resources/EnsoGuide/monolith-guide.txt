@@ -30,7 +30,7 @@
 
 - **The music never repeats.** Six instruments each loop at their own speed, so they keep lining up in new ways.
 
-- **The planets are the timing.** Each ring is one instrument, with the fastest in the middle. When a planet reaches the white start line, its instrument gets a turn.
+- **The planets are the timing.** Each ring is one instrument, with the fastest in the middle. When a planet reaches the crackling line from the sun to Planet X, its instrument gets a turn.
 
 - **Chance decides.** On its turn, an instrument either plays or rests. A bright ripple means it played. A planet crumbling to gray means it rested.
 

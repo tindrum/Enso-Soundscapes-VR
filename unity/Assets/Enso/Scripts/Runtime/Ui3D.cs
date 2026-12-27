@@ -154,5 +154,28 @@ namespace Enso.UnityApp
             s.Knob = knob.transform; s.Fill = fill.transform; s.Track = track.transform;
             return s;
         }
+
+        static Mesh arrowMesh;
+
+        /// <summary>A button with an arrow that points up or down. Returns the arrow's material, to gray it out.</summary>
+        public static Material ArrowButton(Transform parent, Vector2 size, Vector3 localPos, bool up, Action onPress)
+        {
+            Button(parent, size, localPos, () => "", onPress);
+            if (arrowMesh == null)
+            {
+                // Drawn, because not every headset's font has arrows.
+                arrowMesh = new Mesh { name = "Arrow", vertices = new[] { new Vector3(-0.5f, -0.4f), new Vector3(0, 0.4f), new Vector3(0.5f, -0.4f) }, triangles = new[] { 0, 1, 2 } };
+                arrowMesh.RecalculateBounds();
+            }
+            var go = new GameObject(up ? "Up" : "Down");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos + new Vector3(0, 0, -0.008f);
+            go.transform.localRotation = Quaternion.Euler(0, 0, up ? 0 : 180);
+            go.transform.localScale = Vector3.one * (size.y * 0.5f);
+            go.AddComponent<MeshFilter>().sharedMesh = arrowMesh;
+            var mat = Unlit(TextColor);
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            return mat;
+        }
     }
 }
