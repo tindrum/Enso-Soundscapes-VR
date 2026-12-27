@@ -38,7 +38,7 @@ the mouse and keyboard.
   - Grip an orb anywhere, its notes too, to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.
   - Bring one close in front of or behind another that shows the same kind of notes and they snap together into a stack, like checkers. The two edges
-    that will meet pulse in the orbs' colors when they are close, glow gold when they snap, and flash when you let go and they join. A stack moves
+    that will meet pulse, each in its orb's color, when they are close, glow gold when they snap, and flash when you let go and they join. A stack moves
     and plays as one. Yank an orb to take it out, however long you have held it.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.

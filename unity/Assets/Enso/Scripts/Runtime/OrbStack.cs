@@ -266,8 +266,8 @@ namespace Enso.UnityApp
             Edges(best, front, out var own, out var others);
             if (own.Busy || others.Busy) return; // the other hand's orb lights them
             closeFor += Time.unscaledDeltaTime;
-            own.Pulse(own.Color, others.Color, closeFor);
-            others.Pulse(own.Color, others.Color, closeFor);
+            own.Pulse(closeFor);
+            others.Pulse(closeFor);
         }
 
         /// <summary>How far the lead, as you hold it, is turned from the other stack's own upright.</summary>

@@ -85,7 +85,7 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
 
   | The two edges that will meet | It means |
   |---|---|
-  | Pulse, in one orb's color and then the other's, and go dark in between | Close, within about 30 cm of its place, but not close enough yet |
+  | Pulse together, each in its own orb's color, and go dark in between | Close, within about 30 cm of its place, but not close enough yet |
   | Glow in warm gold | They have snapped. Let go and they join |
   | Flash brightly and fade out | They have joined |
 
