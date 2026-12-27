@@ -33,6 +33,8 @@ namespace Enso.UnityApp
         public float BurstAge = float.MaxValue;
         public bool BurstPlayed;
         public Vector3[] SparkDirs;
+        /// <summary>The hot aurora where one of this ring's belts is caught in the energy beam: 0 to 1.</summary>
+        public float Blaze;
         public readonly OrbView[] Views = new OrbView[OrbitModel.MaxPlanets];
 
         /// <summary>Degrees between evenly spaced planets, which is how far each one travels per loop.</summary>
@@ -75,6 +77,8 @@ namespace Enso.UnityApp
         public bool BeltSwitched;
         /// <summary>How far its belt overlaps one on another ring: 0 = they only touch, 1 = as far as they ever do.</summary>
         public float Near;
+        /// <summary>How close it is to the energy beam: 0 = its belt is well clear, 1 = its surface touches the beam.</summary>
+        public float Beam;
         /// <summary>Where it is, seen from the middle of the rings.</summary>
         public Vector3 At;
         public bool Hovered;
@@ -82,13 +86,15 @@ namespace Enso.UnityApp
         public float Strain;
     }
 
-    /// <summary>Two belts that overlap, and the glow in the space they share.</summary>
+    /// <summary>Two belts that overlap, or one that is caught in the energy beam, and the glow in the space they share.</summary>
     public struct BeltMeeting
     {
         public Vector3 Middle, Along; // the middle of the shared space, and the direction from one planet to the other
         public float Length, Width;   // of the shared space, in meters: along that direction, and across it
         public Color Color;
         public float Glow, Seed;      // Glow: 0 to 1
+        /// <summary>In the energy beam, so it burns in hot colors.</summary>
+        public bool Hot;
     }
 
     public sealed class OrbitModel
@@ -118,7 +124,7 @@ namespace Enso.UnityApp
         /// </summary>
         static readonly float[] BeltSizes = { 0.34f, 0.40f, 0.33f, 0.70f, 0.60f, 0.67f };
 
-        const float GrowTo = 2.2f, GiantGrowTo = 1.5f;  // size on reaching the start line, times normal
+        const float GrowTo = 2.46f, GiantGrowTo = 1.68f;  // size on reaching the start line, times normal
         const float GiantSize = 0.2f;                   // planets wider than this are giants. They grow less, to stay clear of heads
         const float ReturnAngle = 30f, ReturnFade = 12f; // where a planet starts to fade back in, and over how far
         const float FormSpeed = 2f;  // how much faster a new planet forms than one that returns
@@ -128,13 +134,17 @@ namespace Enso.UnityApp
         const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
         const float BeltReleaseSeconds = 2.4f, BeltRegrowSeconds = 3f;
         const float FoldSeconds = 0.3f, UnfoldSeconds = 0.8f;
+        const float BeamBeltFade = 1.4f; // per second, for a belt that reaches the energy beam
+        const float BeamNotice = 2.2f;   // a belt starts to show this many times its own reach from the beam
         const float BeltFade = 0.4f, QuickBeltFade = 2.5f; // per second: by itself, and when you switch it or need it
         const float GlowInSeconds = 1.2f, GlowOutSeconds = 1.8f;
-        public const int MaxMeetings = 12;
-        const int Motes = 12; // charged particles in each meeting
+        public const int MaxMeetings = 18;     // up to 6 of them in the energy beam
+        const int Motes = 16, HotMotes = 30;   // charged particles in each meeting
+        const float BlazeInSeconds = 0.5f, BlazeOutSeconds = 2.4f, BlazeHold = 0.9f;
         const float LargestRipple = 1.1f; // meters
-        const int Sparks = 14, TailDots = 6;
-        public const int MaxDots = 6 * MaxPlanets * (1 + TailDots) + 6 * Sparks + MaxMeetings * Motes;
+        const int Sparks = 40, TailDots = 6, FlashDots = 10;
+        const float FlashSeconds = 0.5f, ShockSeconds = 1.3f, LargestShock = 2.4f; // meters
+        public const int MaxDots = 6 * MaxPlanets * (1 + TailDots) + 6 * (Sparks + FlashDots) + MaxMeetings * HotMotes;
 
         public readonly List<OrbitRing> Rings = new List<OrbitRing>();
         readonly List<OrbitRing> bySpeed = new List<OrbitRing>();
@@ -176,6 +186,27 @@ namespace Enso.UnityApp
         }
 
         public static float RadiusOf(int rank) => RingRadii[rank];
+
+        static float GrownRadius(OrbitRing r) => PlanetSize(r) * (PlanetSize(r) > GiantSize ? GiantGrowTo : GrowTo) * 0.5f;
+
+        /// <summary>
+        /// Where a planet's middle is when its front edge touches the energy beam. That is when it gets its turn, so every
+        /// ring is turned back by half the width of its planets, fully grown. The timing of the music stays the same.
+        /// </summary>
+        public static float LineAngle(OrbitRing r) => StartAngle - Mathf.Asin(GrownRadius(r) / r.Radius) * Mathf.Rad2Deg;
+
+        /// <summary>Where a planet is that touched the beam this many degrees ago.</summary>
+        public static Vector3 PlaceOf(OrbitRing r, float past) => PointAt(LineAngle(r) + past, r.Radius);
+
+        /// <summary>How far a planet's middle is from the energy beam, and the level direction from it straight to the beam. False on the far side of the sun.</summary>
+        public static bool FromBeam(Vector3 at, out Vector3 toward, out float far)
+        {
+            Vector3 beam = PointAt(StartAngle, 1f), across = new Vector3(beam.z, 0, -beam.x); // clockwise
+            float side = Vector3.Dot(at, across);
+            far = Mathf.Abs(side);
+            toward = side > 0 ? across * -1f : across;
+            return Vector3.Dot(at, beam) > 0;
+        }
 
         public static Vector3 PointAt(float degrees, float radius)
         {
@@ -306,9 +337,10 @@ namespace Enso.UnityApp
                 for (int k = 0; k < r.Voice.Orbit.Count; k++)
                 {
                     r.Views[k].Near = 0;
-                    r.Views[k].At = PointAt(StartAngle + r.PastDegrees(k), r.Radius);
+                    r.Views[k].At = PlaceOf(r, r.PastDegrees(k));
                 }
             MeetingCount = 0;
+            foreach (var r in Rings) MeetBeam(r, dt);
             int pair = 0;
             for (int i = 0; i < Rings.Count; i++)
                 for (int j = i + 1; j < Rings.Count; j++)
@@ -317,6 +349,34 @@ namespace Enso.UnityApp
                         float here = Presence(Rings[i], k);
                         for (int l = 0; l < MaxPlanets; l++) Meet(Rings[i], k, here, Rings[j], l, pair++, dt);
                     }
+        }
+
+        /// <summary>Belts that reach the energy beam show, and burn there in a hot aurora. It flares up when the planet explodes.</summary>
+        void MeetBeam(OrbitRing r, float dt)
+        {
+            float reach = BeltSize(r), touch = GrownRadius(r), burning = 0f;
+            for (int k = 0; k < r.Voice.Orbit.Count; k++)
+            {
+                ref var v = ref r.Views[k];
+                float here = Presence(r, k);
+                v.Beam = 0;
+                if (here <= 0f || !FromBeam(v.At, out _, out float far)) continue;
+                v.Beam = Mathf.InverseLerp(reach * BeamNotice, touch, far) * here;
+                burning = Mathf.Max(burning, Mathf.InverseLerp(reach, touch, far) * Mathf.Min(here, v.Belt));
+            }
+            bool exploding = r.BurstAge < BlazeHold;
+            if (exploding) burning = r.BurstPlayed ? 1f : 0.5f;
+            r.Blaze = Mathf.MoveTowards(r.Blaze, burning, dt / (exploding ? 0.15f : burning > r.Blaze ? BlazeInSeconds : BlazeOutSeconds));
+            float glow = r.Blaze * r.Shown * (1f - Fold);
+            if (glow <= 0.01f || r.Muted || MeetingCount == MaxMeetings) return;
+            float flare = r.BurstAge < BlazeHold + BlazeOutSeconds ? 1f - Mathf.Exp(-2.2f * r.BurstAge) : 0f;
+            if (!r.BurstPlayed) flare *= 0.4f;
+            Meetings[MeetingCount++] = new BeltMeeting
+            {
+                Middle = PointAt(Mathf.Lerp(LineAngle(r), StartAngle, 0.6f), r.Radius), Along = PointAt(StartAngle, 1f),
+                Length = reach * (1.5f + 1.1f * flare), Width = reach * (1f + 1.1f * flare),
+                Color = r.Color, Glow = glow, Seed = 1000 + Rings.IndexOf(r), Hot = true
+            };
         }
 
         static bool AnyHeld(OrbitRing r)
@@ -396,7 +456,7 @@ namespace Enso.UnityApp
             float belt = orb.Held ? Mathf.Max(Mathf.InverseLerp(2f, 1.1f, (float)(orbit.Nearest(k) / orbit.Gap)), Mathf.InverseLerp(0.4f, 0.8f, v.Strain)) : 0f;
             bool quick = v.BeltOn || v.BeltSwitched || belt > 0f;
             // It also shows while it overlaps a belt on another ring.
-            belt = v.BeltOn ? 1f : Mathf.Max(belt, v.Near);
+            belt = v.BeltOn ? 1f : Mathf.Max(belt, Mathf.Max(v.Near, v.Beam));
             bool gone = !orb.Whole && past < ReturnAngle + ReturnFade / 2; // exploded, or only just coming back
             if (v.BeltRelease > 0f || (gone && v.Belt > 0f)) // nothing holds the belt together now, so it drifts apart
             {
@@ -409,7 +469,7 @@ namespace Enso.UnityApp
             if (gone) { v.BeltReach = 0f; return; }
             if (belt <= 0f && v.Belt <= 0f) v.BeltReach = 1f; // no belt to grow back
             v.BeltReach = Mathf.MoveTowards(v.BeltReach, 1f, dt / BeltRegrowSeconds);
-            v.Belt = Mathf.MoveTowards(v.Belt, belt, dt * (quick ? QuickBeltFade : BeltFade));
+            v.Belt = Mathf.MoveTowards(v.Belt, belt, dt * (quick ? QuickBeltFade : v.Beam > 0f ? BeamBeltFade : BeltFade));
             v.BeltSwitched &= v.Belt != belt;
             v.BeltZap = v.BeltReach < 1f ? 1f - 0.6f * v.BeltReach : Mathf.MoveTowards(v.BeltZap, 0f, dt);
         }
@@ -428,9 +488,22 @@ namespace Enso.UnityApp
             return true;
         }
 
+        /// <summary>The blast wave of a planet that exploded: a level ring that races outward. False when there is none to draw.</summary>
+        public static bool Shock(OrbitRing r, out float radius, out Color color)
+        {
+            float t = r.BurstAge / ShockSeconds;
+            radius = 0; color = default;
+            if (t >= 1f || r.Muted || !r.BurstPlayed) return false;
+            float size = PlanetSize(r);
+            radius = Mathf.Lerp(size * 0.5f, Mathf.Min(size * 9f, LargestShock), 1f - (1f - t) * (1f - t));
+            color = Color.Lerp(new Color(1f, 0.92f, 0.7f), new Color(1f, 0.25f, 0.35f), t);
+            color.a = 0.75f * (1f - t) * (1f - t) * r.Shown;
+            return true;
+        }
+
         /// <summary>Where the remains of the latest planet have drifted to: carried on by its motion.</summary>
         public static Vector3 BurstCenter(OrbitRing r) =>
-            PointAt(StartAngle + (float)(r.Voice.Orbit.Travel / r.Voice.Orbit.Count - r.BurstTurns) * 360f, r.Radius);
+            PlaceOf(r, (float)(r.Voice.Orbit.Travel / r.Voice.Orbit.Count - r.BurstTurns) * 360f);
 
         /// <summary>How far gone the remains are: 0 = just broken, 1 or more = nothing left. Always over before the next planet arrives.</summary>
         public static float BurstProgress(OrbitRing r) =>
@@ -458,7 +531,7 @@ namespace Enso.UnityApp
                     float past = r.PastDegrees(k);
                     float size = PlanetSize(r) * Mathf.Max(beat, Mathf.Lerp(1f, growTo, v.Grow)) * (1f + 0.15f * v.Lit);
                     if (!Broken(r, k)) size *= Mathf.Lerp(0.5f, 1f, v.Alpha); // grows as it fades in
-                    float bright = Mathf.Max(r.Pulse * 0.25f, 0.6f * v.Grow, 0.5f * v.Lit);
+                    float bright = Mathf.Max(r.Pulse * 0.25f, 0.85f * v.Grow, 0.5f * v.Lit);
                     if (Broken(r, k)) bright = Mathf.Lerp(1f, bright, v.Alpha); // a flash inside the pieces
                     else { v.Size = size; v.Bright = bright; }
                     var c = Color.Lerp(r.Color, Color.white, bright);
@@ -466,7 +539,7 @@ namespace Enso.UnityApp
                     {
                         float back = 1f - j / (TailDots + 1f);
                         float behind = size * 0.32f * v.Tail * j / radius * Mathf.Rad2Deg;
-                        Put(dots, n++, PointAt(StartAngle + past - behind, radius), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
+                        Put(dots, n++, PlaceOf(r, past - behind), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
                     }
                     Put(dots, n++, v.At, size, c, alpha);
                     OrbShadows.Add(v.At, size, alpha);
@@ -475,31 +548,51 @@ namespace Enso.UnityApp
                 // Sparks: thrown out among the pieces, cooling as they go.
                 float f = BurstProgress(r);
                 if (f >= 1f || !r.BurstPlayed) continue;
-                float outward = (1f - (1f - f) * (1f - f)) * normal * 3.2f;
+                float outward = (1f - (1f - f) * (1f - f)) * normal * 5f;
                 var center = BurstCenter(r);
+                float flash = r.BurstAge / FlashSeconds; // one white-hot swell, before anything flies
+                for (int i = 1; i <= FlashDots && flash < 1f; i++) // each in the next larger one, so that it has no edge
+                    Put(dots, n++, center, normal * Mathf.Lerp(2f, 6f, Mathf.Sqrt(flash)) * i / FlashDots, new Color(1f, 0.9f, 0.7f), 0.28f * (1f - flash) * (1f - flash) * r.Shown);
                 var hot = Color.Lerp(new Color(1f, 0.85f, 0.5f), new Color(0.9f, 0.2f, 0.05f), f);
                 for (int i = 0; i < Sparks; i++)
-                    Put(dots, n++, center + r.SparkDirs[i] * (outward + normal * 0.5f), normal * 0.13f * (1f - 0.5f * f) * (0.6f + 0.2f * (i % 3)), hot, (1f - f) * r.Shown);
+                    Put(dots, n++, center + r.SparkDirs[i] * (outward + normal * 0.5f), normal * 0.13f * (1f - 0.5f * f) * (0.4f + 0.25f * (i % 4)), hot, (1f - f) * r.Shown);
             }
             for (int i = 0; i < MeetingCount; i++) n = FillMotes(dots, n, Meetings[i]);
             return n;
         }
 
-        /// <summary>Charged particles that wind their way between two planets, half of them each way.</summary>
+        static float Random01(float a, float b)
+        {
+            float x = Mathf.Sin(a * 12.9898f + b * 78.233f) * 43758.547f;
+            return x - Mathf.Floor(x);
+        }
+
+        /// <summary>
+        /// Charged particles that swirl between two planets, or in the energy beam. Each one appears somewhere, races
+        /// off along the aurora while it swells, and dissolves. Then another one starts in another place.
+        /// </summary>
         int FillMotes(ParticleSystem.Particle[] dots, int n, in BeltMeeting m)
         {
             var side = new Vector3(m.Along.z, 0, -m.Along.x); // level, and at right angles to Along
-            for (int i = 0; i < Motes; i++)
+            int count = m.Hot ? HotMotes : Motes;
+            for (int i = 0; i < count; i++)
             {
-                bool back = i % 2 == 1;
-                float way = Mathf.Repeat((i + 0.5f) / Motes + m.Seed * 0.37f + Clock * (0.10f + 0.02f * (i % 3)), 1f);
-                float inside = Mathf.Sin(way * Mathf.PI), turn = way * 5f * Mathf.PI * (back ? -1f : 1f) + i * 2.4f;
-                float wide = m.Width * (0.12f + 0.05f * (i % 4)) * (0.3f + 0.7f * inside);
-                Vector3 at = m.Middle + m.Along * (((back ? 1f - way : way) - 0.5f) * m.Length)
+                float rate = (m.Hot ? 0.75f : 0.5f) * (0.7f + 0.8f * Random01(i, 3f));
+                float lives = Clock * rate + Random01(i, m.Seed), life = Mathf.Repeat(lives, 1f), who = Mathf.Floor(lives) % 1000f + i * 7.31f;
+                float a = Random01(who, 1f), b = Random01(who, 2f), c = Random01(who, 5f);
+                float eased = life * (2f - life);
+                float along = (a - 0.5f) * 0.7f + (b > 0.5f ? 0.45f : -0.45f) * eased;
+                float turn = c * 6.283f + (b > 0.5f ? 5f : -5f) * eased, wide = m.Width * (0.08f + 0.42f * eased * (0.4f + 0.6f * c));
+                Vector3 at = m.Middle + m.Along * (along * m.Length)
                     + side * (Mathf.Cos(turn) * wide) + new Vector3(0, Mathf.Sin(turn) * wide * 0.7f, 0);
-                var c = Color.Lerp(back ? new Color(0.75f, 0.5f, 1f) : new Color(0.45f, 1f, 0.75f), Color.white, 0.35f);
-                float flicker = 0.7f + 0.3f * Mathf.Sin(Clock * (3f + i % 5) + i);
-                Put(dots, n++, at, 0.02f + 0.007f * (i % 3), c, m.Glow * inside * flicker);
+                Color color = !m.Hot ? Color.Lerp(b > 0.5f ? new Color(0.75f, 0.5f, 1f) : new Color(0.45f, 1f, 0.75f), Color.white, 0.35f)
+                    : a < 0.3f ? new Color(1f, 0.12f, 0.75f)  // magenta
+                    : a < 0.55f ? new Color(1f, 0.22f, 0.08f) // red
+                    : a < 0.8f ? new Color(1f, 0.52f, 0.1f)   // orange
+                    : new Color(1f, 0.85f, 0.3f);             // yellow
+                float shown = Mathf.Clamp01(life * 6f) * (1f - life) * (1f - life) * 1.3f;
+                float size = m.Width * (0.02f + 0.03f * c) * (0.5f + 3f * eased);
+                Put(dots, n++, at, size, color, m.Glow * Mathf.Min(shown, 1f));
             }
             return n;
         }
@@ -523,7 +616,7 @@ namespace Enso.UnityApp
         /// The rings start this far above your eyes: within easy reach of a raised hand, and just high enough
         /// that the largest planet, swollen at the start line, clears the top of your head.
         /// </summary>
-        const float AboveEyes = 0.42f;
+        const float AboveEyes = 0.455f;
         const float GlideSpeed = 0.3f; // meters per second, on the way to a new start height
         const string HeightKey = "enso-orbit-height-set"; // only there once you have moved the slider
         const string OldHeightKey = "enso-orbit-height";  // from when everyone started at 2.2 m
@@ -540,8 +633,10 @@ namespace Enso.UnityApp
         ParticleSystem dots;
         ParticleSystemRenderer dotsRenderer;
         readonly ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[OrbitModel.MaxDots];
-        Transform[] hoops, ripples;
-        Material[] hoopMats, rippleMats;
+        Transform[] hoops, ripples, shocks;
+        MeshFilter[] hoopShapes;
+        Mesh smallHoop, largeHoop;
+        Material[] hoopMats, rippleMats, shockMats;
         TempoOrb[] orbs;
         MeshRenderer[] balls; // one for each of the orbs, or empty if the surface's shader is missing
         Material[] ballMats;
@@ -609,17 +704,23 @@ namespace Enso.UnityApp
 
             sunAndX = new SunAndPlanetX(transform);
 
-            var hoopMesh = HoopMesh();
+            smallHoop = HoopMesh(SmallHoopSides);
+            largeHoop = HoopMesh(LargeHoopSides);
+            hoopShapes = new MeshFilter[model.Rings.Count];
             var rippleMesh = RippleMesh();
             int count = model.Rings.Count;
-            hoops = new Transform[count]; ripples = new Transform[count];
-            hoopMats = new Material[count]; rippleMats = new Material[count];
+            hoops = new Transform[count]; ripples = new Transform[count]; shocks = new Transform[count];
+            hoopMats = new Material[count]; rippleMats = new Material[count]; shockMats = new Material[count];
             for (int i = 0; i < count; i++)
             {
                 var ring = model.Rings[i];
-                hoops[i] = Shape(ring.Voice.Name + " Ring", hoopMesh, ring.Color, 0, out hoopMats[i]);
+                hoops[i] = Shape(ring.Voice.Name + " Ring", smallHoop, ring.Color, 0, out hoopMats[i]);
+                hoopShapes[i] = hoops[i].GetComponent<MeshFilter>();
                 ripples[i] = Shape(ring.Voice.Name + " Ripple", rippleMesh, ring.Color, 1, out rippleMats[i]);
                 ripples[i].gameObject.SetActive(false);
+                shocks[i] = Shape(ring.Voice.Name + " Blast Wave", rippleMesh, ring.Color, 1, out shockMats[i]);
+                shocks[i].localRotation = Quaternion.Euler(90, 0, 0); // level
+                shocks[i].gameObject.SetActive(false);
             }
 
             orbs = new TempoOrb[count * OrbitModel.MaxPlanets];
@@ -679,7 +780,7 @@ namespace Enso.UnityApp
         {
             GlideToHeight(Time.unscaledDeltaTime);
             transform.localPosition = new Vector3(0, Height, 0);
-            sunAndX.Show(Time.deltaTime);
+            sunAndX.Show(Time.deltaTime, conductor.IsPlaying ? conductor.Cycler.SecondsToSwitch : null);
             if (Time.unscaledTime > saveHeightAt) { saveHeightAt = float.MaxValue; PlayerPrefs.Save(); }
             // While you point at Delete, the orb that would go lights up.
             int doomed = menu.IsOpen && menu.PointedAt == DeleteSlice ? menuRing.Voice.Orbit.Behind(menuTurn) : -1;
@@ -698,14 +799,25 @@ namespace Enso.UnityApp
             {
                 var r = model.Rings[i];
                 hoops[i].localScale = Vector3.one * r.Radius;
-                var c = r.Muted ? new Color(0.5f, 0.5f, 0.5f, 0.1f) : new Color(r.Color.r, r.Color.g, r.Color.b, 0.35f);
+                var hoop = r.Radius < LargeHoopFrom ? smallHoop : largeHoop;
+                if (hoopShapes[i].sharedMesh != hoop) hoopShapes[i].sharedMesh = hoop;
+                var c = r.Muted ? new Color(0.5f, 0.5f, 0.5f, 0.07f) : new Color(r.Color.r, r.Color.g, r.Color.b, 0.22f);
                 c.a *= r.Shown;
                 Ui3D.SetColor(hoopMats[i], c);
+
+                bool blast = OrbitModel.Shock(r, out float shockSize, out var shockColor);
+                if (shocks[i].gameObject.activeSelf != blast) shocks[i].gameObject.SetActive(blast);
+                if (blast)
+                {
+                    shocks[i].localPosition = OrbitModel.PlaceOf(r, 0);
+                    shocks[i].localScale = Vector3.one * shockSize;
+                    Ui3D.SetColor(shockMats[i], shockColor);
+                }
 
                 bool on = OrbitModel.Ripple(r, out float size, out var rippleColor);
                 if (ripples[i].gameObject.activeSelf != on) ripples[i].gameObject.SetActive(on);
                 if (!on) continue;
-                ripples[i].localPosition = OrbitModel.PointAt(OrbitModel.StartAngle, r.Radius);
+                ripples[i].localPosition = OrbitModel.PlaceOf(r, 0);
                 ripples[i].localScale = Vector3.one * size;
                 var toRipple = ripples[i].position - EnsoRig.HeadPosition;
                 if (toRipple.sqrMagnitude > 1e-4f) ripples[i].rotation = Quaternion.LookRotation(toRipple);
@@ -831,6 +943,7 @@ namespace Enso.UnityApp
                     if (other != o && other.Index < other.Ring.Voice.Orbit.Count && !other.Ring.Muted && !OrbitModel.Broken(other.Ring, other.Index))
                         belt.PressedBy(ov.At, ov.Size * 0.5f * ov.Alpha * other.Ring.Shown);
                 }
+                if (OrbitModel.FromBeam(v.At, out var toBeam, out float fromBeam)) belt.CrushedBy(toBeam, fromBeam);
                 belt.Show(r.Color, r.Shown, v, model.Fold);
                 o.Belt = belt;
             }
@@ -869,8 +982,12 @@ namespace Enso.UnityApp
             return go.transform;
         }
 
+        // The more sides, the rounder. The large rings bend past you slowly, so their corners show most.
+        const int SmallHoopSides = 192, LargeHoopSides = 288;
+        const float LargeHoopFrom = 3f; // meters
+
         /// <summary>Upright ribbon of radius 1. Scaled up, distant rings get thicker, so all look equally fine from the middle.</summary>
-        Mesh HoopMesh() => Band(96, a => new Vector3(Mathf.Sin(a), -0.0018f, Mathf.Cos(a)), a => new Vector3(Mathf.Sin(a), 0.0018f, Mathf.Cos(a)));
+        Mesh HoopMesh(int sides) => Band(sides, a => new Vector3(Mathf.Sin(a), -0.0018f, Mathf.Cos(a)), a => new Vector3(Mathf.Sin(a), 0.0018f, Mathf.Cos(a)));
 
         /// <summary>Thin circle of radius 1 in the XY plane.</summary>
         Mesh RippleMesh() => Band(48, a => new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0) * 0.95f, a => new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0));

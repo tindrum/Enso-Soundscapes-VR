@@ -1,8 +1,9 @@
 // Enso Soundscapes (Unity port) — what marks the place where planets get their turn: a
-// faint sun in the middle of the rings, Planet X beyond the last ring, and a line of
-// orange energy that crackles from one to the other, and wraps Planet X in a shroud. All three are level with the rings
-// and move up and down with them. Near your head the sun and the energy make way for a
-// plain white line (see HeadBubble.cs).
+// faint sun in the middle of the rings, Planet X beyond the last ring, and beams of
+// orange energy that crackle from one to the other, and wrap Planet X in a halo. All of it is
+// level with the rings, and moves up and down with them. How the beams move is in EnergyBeams.cs,
+// and what they do at the end of a track is in OmegaShow.cs. Near your head the sun and the
+// energy make way for a plain white line (see HeadBubble.cs).
 //
 // Planet X is Saturn's moon Dione, with glowing fissures along its real chasms.
 using System.Collections.Generic;
@@ -14,19 +15,17 @@ namespace Enso.UnityApp
     public sealed class SunAndPlanetX
     {
         // Distances in meters.
-        const float SunRadius = 0.45f;
-        const float PlanetRadius = 0.45f;
-        const float ShroudRadius = PlanetRadius * 4f / 3f;
-        const float PlanetPlace = OrbitModel.OuterRadius + 1.45f; // its middle. The old white line ended 0.4 m past the last ring
-        const float LineStart = SunRadius, LineEnd = PlanetPlace - ShroudRadius;
+        const float SunRadius = 0.495f;
+        const float PlanetRadius = 0.225f;
+        const float HaloRadius = PlanetRadius * 4f / 3f;
+        const float PlanetPlace = OrbitModel.OuterRadius + 1.1f; // its middle: clear of the belts on the last ring
+        const float LineStart = SunRadius, LineEnd = PlanetPlace - HaloRadius;
         const float TurnSpeed = 1f;          // degrees per second, so once round in 6 minutes
         const float FirstView = 81f;         // the longitude on Dione that faces the sun at the start: where most chasms meet
-        const int Bolts = 4;
-        const float Corner = 0.04f;          // between the corners of a bolt
-        const float Spread = 0.42f, SpreadFrom = 0.9f; // the thinner bolts part ways before they reach the shroud
 
         readonly Transform rings, planet;
-        readonly Material sunMat, planetMat, shroudMat, energyMat;
+        readonly Material sunMat, planetMat, haloMat;
+        readonly EnergyBeams beams;
         readonly Vector3 along = OrbitModel.PointAt(OrbitModel.StartAngle, 1f);
         readonly List<Object> owned = new List<Object>();
         float turned;
@@ -57,41 +56,57 @@ namespace Enso.UnityApp
                 planet.localPosition = along * PlanetPlace;
             }
 
-            shroudMat = Load("EnsoGasBall");
-            if (shroudMat != null)
+            haloMat = Load("EnsoGasBall");
+            if (haloMat != null)
             {
-                shroudMat.SetFloat("_Radius", ShroudRadius);
-                shroudMat.SetFloat("_Cells", 4.5f);
-                shroudMat.SetFloat("_Pace", 1.1f);
-                shroudMat.SetFloat("_Flow", 0.35f);
-                shroudMat.SetFloat("_Gas", 0.012f);
-                shroudMat.SetFloat("_Mottle", 0.17f);
-                shroudMat.SetFloat("_Arrive", 0.18f);
-                shroudMat.SetColor("_Color", new Color(1f, 0.42f, 0.06f));
-                var shroud = Shape(rings, "Shroud", ball, shroudMat, 4);
-                shroud.localScale = Vector3.one * (ShroudRadius * 1.02f);
-                shroud.localPosition = along * PlanetPlace;
+                haloMat.SetFloat("_Radius", HaloRadius);
+                haloMat.SetFloat("_Cells", 3f);
+                haloMat.SetFloat("_Pace", 1.1f);
+                haloMat.SetFloat("_Flow", 0.35f);
+                haloMat.SetFloat("_Gas", 0.012f);
+                haloMat.SetFloat("_Mottle", 0.17f);
+                haloMat.SetFloat("_Arrive", 0.05f);
+                haloMat.SetColor("_Color", new Color(1f, 0.42f, 0.06f));
+                var halo = Shape(rings, "Halo", ball, haloMat, 4);
+                halo.localScale = Vector3.one * (HaloRadius * 1.02f);
+                halo.localPosition = along * PlanetPlace;
             }
 
-            energyMat = Load("EnsoEnergy");
-            if (energyMat == null) return;
-            energyMat.SetVector("_Along", along);
-            Shape(rings, "Energy", EnergyMesh(), energyMat, 0);
+            var lines = Load("EnsoEnergy");
+            var circles = EnergyBeams.CirclesMesh();
+            owned.Add(circles);
+            beams = new EnergyBeams(lines, circles, along, along * PlanetPlace, HaloRadius);
+            var circleMat = Load("EnsoBeamEnd");
+            if (circleMat != null)
+            {
+                Shape(rings, "Beam Ends", circles, circleMat, 4);
+                circles.bounds = new Bounds(along * PlanetPlace, Vector3.one * (HaloRadius * 2.2f)); // they stay on the halo
+            }
+            if (lines == null) return;
+            var beamMesh = EnergyBeams.LinesMesh();
+            owned.Add(beamMesh);
+            // The shader puts the beams in place, so Unity has to be told where that is.
+            var room = new Bounds(Vector3.zero, Vector3.one * (SunRadius * 2f + 0.5f));
+            room.Encapsulate(new Bounds(along * PlanetPlace, Vector3.one * (HaloRadius * 2f + 0.5f)));
+            beamMesh.bounds = room;
+            lines.SetVector("_Along", along);
+            lines.SetVector("_Sizes", new Vector4(SunRadius, HaloRadius, PlanetPlace, 0));
+            Shape(rings, "Energy", beamMesh, lines, 0);
             var white = Load("EnsoEnergy");
             white.SetFloat("_White", 1f);
             white.SetColor("_Color", new Color(1, 1, 1, 0.35f));
             Shape(rings, "White Line", WhiteLineMesh(), white, 0);
         }
 
-        /// <summary>Call every frame, once the rings are at their height.</summary>
-        public void Show(float dt)
+        /// <summary>Call every frame, once the rings are at their height. secondsLeft: until the music changes over to the next track, or null when it isn't going to.</summary>
+        public void Show(float dt, float? secondsLeft)
         {
             HeadBubble.Follow();
             float clock = Time.time;
             Vector3 toSun = rings.TransformDirection(-along);
             ShowBall(sunMat, rings.position, SunRadius, clock, toSun);
-            ShowBall(shroudMat, rings.TransformPoint(along * PlanetPlace), ShroudRadius, clock, toSun);
-            if (energyMat != null) energyMat.SetFloat("_Clock", clock);
+            ShowBall(haloMat, rings.TransformPoint(along * PlanetPlace), HaloRadius, clock, toSun);
+            beams.Tick(dt, secondsLeft);
             if (planet == null) return;
             turned = Mathf.Repeat(turned + TurnSpeed * dt, 360f);
             planet.localRotation = Quaternion.Euler(0, OrbitModel.StartAngle + FirstView - turned, 0);
@@ -162,45 +177,6 @@ namespace Enso.UnityApp
             m.normals = verts;
             m.uv = uvs;
             m.RecalculateBounds();
-            return m;
-        }
-
-        /// <summary>The bolts as flat ribbons. The shader gives them their width and makes them stray.</summary>
-        Mesh EnergyMesh()
-        {
-            int steps = Mathf.CeilToInt((LineEnd - LineStart) / Corner);
-            var verts = new Vector3[Bolts * (steps + 1) * 2];
-            var bolts = new List<Vector4>(verts.Length);
-            var tris = new int[Bolts * steps * 6];
-            var side = new Vector3(along.z, 0, -along.x);
-            for (int b = 0, i = 0, k = 0; b < Bolts; b++)
-            {
-                // The first goes straight across. The others land around it.
-                float turn = b * 2f * Mathf.PI / (Bolts - 1) + 0.5f;
-                Vector3 off = b == 0 ? Vector3.zero : (Vector3.up * Mathf.Sin(turn) + side * Mathf.Cos(turn)) * Spread;
-                float reach = PlanetPlace - Mathf.Sqrt(ShroudRadius * ShroudRadius - off.sqrMagnitude); // the shroud there
-                for (int s = 0; s <= steps; s++)
-                {
-                    float t = (float)s / steps, far = Mathf.Lerp(LineStart, reach, t);
-                    float part = Mathf.Clamp01((t - SpreadFrom) / (1f - SpreadFrom));
-                    float free = Mathf.Clamp01(Mathf.Min(t, 1f - t) * 20f); // held at both ends
-                    for (int e = -1; e <= 1; e += 2)
-                    {
-                        verts[i++] = along * far + off * (part * part);
-                        bolts.Add(new Vector4(far, e, b, free));
-                    }
-                    if (s == steps) break;
-                    int v = i - 2;
-                    tris[k++] = v; tris[k++] = v + 1; tris[k++] = v + 3;
-                    tris[k++] = v; tris[k++] = v + 3; tris[k++] = v + 2;
-                }
-            }
-            var m = Finish("Energy", verts, tris);
-            m.SetUVs(0, bolts);
-            m.RecalculateBounds();
-            var room = m.bounds;
-            room.Expand(0.4f); // for straying, which Unity can't know about
-            m.bounds = room;
             return m;
         }
 

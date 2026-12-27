@@ -42,6 +42,7 @@ namespace Enso.UnityApp
         readonly Material mat;
         readonly Vector4[] presses = new Vector4[MaxPresses];
         int pressCount;
+        Vector4 crush; // see CrushedBy
         float width;
         /// <summary>There is enough of it to feel.</summary>
         public bool Solid { get; private set; }
@@ -56,6 +57,7 @@ namespace Enso.UnityApp
             shape.localPosition = at;
             width = halfWidth;
             pressCount = 0;
+            crush = Vector4.zero;
             for (int i = 0; i < MaxPresses; i++) presses[i] = Vector4.zero;
         }
 
@@ -67,6 +69,12 @@ namespace Enso.UnityApp
             float room = radius * Clearance / width + ExtraRoom;
             if (from.sqrMagnitude > (1 + room) * (1 + room)) return;
             presses[pressCount++] = new Vector4(from.x, from.y, from.z, room);
+        }
+
+        /// <summary>The energy beam runs past at this distance in meters, in this direction. The belt crumples against it like a metal bowl.</summary>
+        public void CrushedBy(Vector3 toward, float far)
+        {
+            if (far < width) crush = new Vector4(toward.x, toward.y, toward.z, Mathf.Max(far / width, 0.001f));
         }
 
         /// <summary>fold: 0 = as usual, 1 = drawn back into the planet.</summary>
@@ -85,6 +93,7 @@ namespace Enso.UnityApp
             mat.SetFloat("_Clock", Time.time);
             mat.SetFloat("_Zap", v.BeltZap);
             mat.SetVectorArray("_Press", presses);
+            mat.SetVector("_Crush", crush);
         }
 
         /// <summary>
