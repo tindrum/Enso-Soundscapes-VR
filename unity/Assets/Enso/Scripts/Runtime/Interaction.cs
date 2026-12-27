@@ -108,6 +108,8 @@ namespace Enso.UnityApp
         bool gripping, wasBumper;
         const float BumperSettle = 0.05f; // seconds that the bumper must stay up to count as let go, in case its switch bounces
         float bumperSeen = -1;
+        /// <summary>The layers that rays and hands reach. Everything, except where most of it is out of sight: see Bedroom.</summary>
+        public static int Sees = ~0;
         static readonly RaycastHit[] along = new RaycastHit[32];
         static readonly System.Collections.Generic.List<IPlayThrough> passed = new System.Collections.Generic.List<IPlayThrough>();
         /// <summary>The hardest that the grip was squeezed in this squeeze, or the last one.</summary>
@@ -165,7 +167,7 @@ namespace Enso.UnityApp
         /// </summary>
         void PlayThrough()
         {
-            int n = Physics.RaycastNonAlloc(Origin, Direction, along, 25f, ~0, QueryTriggerInteraction.Collide);
+            int n = Physics.RaycastNonAlloc(Origin, Direction, along, 25f, Sees, QueryTriggerInteraction.Collide);
             Array.Sort(along, 0, n, Nearest.First);
             passed.Clear();
             for (int i = 0; i < n; i++)
@@ -184,7 +186,7 @@ namespace Enso.UnityApp
         void LookBehind(ref RaycastHit hit, float maxDistance)
         {
             if (!(hit.collider.GetComponentInParent<IPointerTarget>() is IBackdrop)) return;
-            int n = Physics.RaycastNonAlloc(Origin, Direction, along, maxDistance, ~0, QueryTriggerInteraction.Collide);
+            int n = Physics.RaycastNonAlloc(Origin, Direction, along, maxDistance, Sees, QueryTriggerInteraction.Collide);
             Array.Sort(along, 0, n, Nearest.First);
             for (int i = 0; i < n; i++)
             {
@@ -198,7 +200,7 @@ namespace Enso.UnityApp
         /// <summary>The touchable thing that the controller is inside, as a hit at no distance.</summary>
         bool TouchedThing(out RaycastHit hit)
         {
-            int n = Physics.OverlapSphereNonAlloc(Origin, 0.02f, touching, ~0, QueryTriggerInteraction.Collide);
+            int n = Physics.OverlapSphereNonAlloc(Origin, 0.02f, touching, Sees, QueryTriggerInteraction.Collide);
             for (int i = 0; i < n; i++)
                 if (touching[i].GetComponentInParent<IPointerTarget>() is ITouchable &&
                     touching[i].Raycast(new Ray(Origin - Direction * 5f, Direction), out hit, 6f))
@@ -247,7 +249,7 @@ namespace Enso.UnityApp
             ISwitchable switchable = null;
             RaycastHit hit;
             HasHit = Only != null ? Only.Raycast(new Ray(Origin, Direction), out hit, maxDistance)
-                : TouchedThing(out hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
+                : TouchedThing(out hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, Sees, QueryTriggerInteraction.Collide);
             if (HasHit)
             {
                 LookBehind(ref hit, maxDistance);

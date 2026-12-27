@@ -27,6 +27,7 @@ controls. Each has one job:
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
 | Sun | Set off a volcano | – | – |
 | Planet X | – | Turn it in place | – |
+| Door handle in the bedroom | – | Turn it down as far as your hand goes; it springs back | – |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Three panels pop out of hatches** on the ground at the edge of the moon base, placed like the hours on a clock:
@@ -53,6 +54,9 @@ Then the dome stays dark and does nothing until the beams are past.
 While the monolith is there, the thumbsticks take you no closer to it than 30 cm. If you stand on its spot when you call it
 up, it is built around you. Then they only move you inside it, and a teleport can't take you out. Point through the wall at the
 green dome, which pulses brightly, and use it to send the monolith away. Steps in your real room are never limited.
+
+In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
+through the doorway without a door, on foot or with the thumbsticks. The other two doors don't open, but their handles turn.
 
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
@@ -232,6 +236,7 @@ free if your hand strays too far above or below its ring.
 | Bringing a panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
+| Turning a door handle | Faint, with a knock where it stops |
 | A sound orb snapping to another | One short knock |
 | Pulling one out of a stack | One strong knock |
 | Rolling an orb to the next slice while it is snapped | A light tick |
