@@ -145,6 +145,19 @@ namespace Enso.UnityApp
             EnsoApp.Instance.SaveLayout();
         }
 
+        /// <summary>Into the hatch without any effect, for when nobody can see it.</summary>
+        public void PutAway()
+        {
+            if (state == State.Hidden) return;
+            panel.Grab.Drop();
+            if (energyMat != null) SetLayer(0);
+            EndEnergy();
+            panel.gameObject.SetActive(false);
+            panel.GoHome();
+            state = State.Hidden;
+            EnsoApp.Instance.SaveLayout();
+        }
+
         void Show(Pointer p)
         {
             if (state != State.Hidden) return;

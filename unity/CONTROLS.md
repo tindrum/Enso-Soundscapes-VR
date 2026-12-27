@@ -50,13 +50,13 @@ respond meanwhile. A short guide to the app scrolls up it, stopping at the end. 
 when you let go, unless it is paused. Each time it comes up, it starts from the top.
 
 The energy beams sweep past the monolith when the app has run for more than 7 hours. Before they get there it leaves by itself: blue squares cover it
-and stay, turn yellow, orange and red, and blink out after about 5 minutes. Use the dome meanwhile to make them go at once.
+and stay, turn yellow, orange and red, and blink out with a crash after about 5 minutes. The blue lines between them stay blue until the end. Use the dome meanwhile to make them go at once.
 Then the dome stays dark and does nothing until the beams are past.
 
 While the monolith is there, the thumbsticks take you no closer to it than 30 cm. If you stand on its spot when you call it
 up, it is built around you. Then they only move you inside it, and a teleport can't take you out. The EagleCat, the panels and the
 other hatches' domes are out of sight until you are free, and the rays reach only the dome on Hatch 6. It is now a dim red, like an exit sign, and pulses slowly.
-Point through the wall at it and press the trigger or the bumper to send the monolith away. Steps in your real room are never limited.
+Point through the wall at it and press the trigger or the bumper to send the monolith away. Once the light show has begun, the panels are inside their hatches, and stay there when you are back on the moon. Steps in your real room are never limited.
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
 through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.

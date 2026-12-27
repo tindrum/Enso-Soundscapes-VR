@@ -147,6 +147,12 @@ namespace Enso.UnityApp
             if (!Grab.Marker.Hiding) hatch.Hide(p); // under the ground, only its circle can be seen
         }
 
+        /// <summary>Puts every panel into its hatch, out of sight, so that you come back to an empty moon.</summary>
+        public static void PutAllAway()
+        {
+            foreach (var panel in All) if (panel.hatch != null) panel.hatch.PutAway();
+        }
+
         public void SetTitleColor(Color color)
         {
             if (color == TitleColor && bar != null) return;
