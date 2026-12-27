@@ -30,6 +30,9 @@ namespace Enso.UnityApp
         public Color Color;
         public float Spread = 0.35f; // half-width of the stereo pair, meters
         public Grabbable Grab { get; private set; }
+        /// <summary>They light up on the edges where it will meet another orb.</summary>
+        public SnapRing FrontRing { get; private set; }
+        public SnapRing BackRing { get; private set; }
 
         EnsoSynth synth;
         Conductor conductor;
@@ -80,6 +83,8 @@ namespace Enso.UnityApp
 
             mats = InstrumentBody.Create(transform);
             foreach (var mat in mats) Ui3D.SetColor(mat, Color);
+            FrontRing = SnapRing.Create(transform, true, Color);
+            BackRing = SnapRing.Create(transform, false, Color);
 
             // What you point at: a small disc for the core, a thin one for the plates just behind it, and a thick one for the wall.
             coreHit = InstrumentBody.Disc(transform, "Core", InstrumentBody.CoreRadius, -InstrumentBody.PlateFront - 0.012f, -InstrumentBody.PlateFront);

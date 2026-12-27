@@ -81,6 +81,15 @@ It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 **Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
 evenly spaced, with a small gap between them. Before you let go, you can still pull it out again.
 
+- **The snap indication rings show what will happen.** They are thin rings on the front and back edges of every orb, and you only see them now:
+
+  | The two edges that will meet | It means |
+  |---|---|
+  | Pulse, in one orb's color and then the other's, and go dark in between | Close, within about 30 cm of its place, but not close enough yet |
+  | Glow in warm gold | They have snapped. Let go and they join |
+  | Flash brightly and fade out | They have joined |
+
+  They stay dark near an orb of the other kind, since those don't fit together.
 - Grip any orb of a stack to move, turn or tilt all of it. Bring it to another stack to join them.
 - **To take one out,** grip it and yank your hand away. You can hold it as long as you like first; only a sudden, quick move counts. Or hold the stack with one hand and yank an orb out with the other. The rest go back to where they were and close the gap.
 - **Only the same kind snaps together:** orbs that show all 12 notes with each other, and orbs that show the key with each other. Clicking the bumper on one orb of a stack switches all of it.

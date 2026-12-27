@@ -2,7 +2,7 @@
 // along the line they face. Bring one close in front of or behind another and it snaps
 // into place; let go, and they are a stack. A stack moves, turns and tilts as one, whichever orb you grip.
 // Only orbs that show the same kind of notes snap together, all 12 or the key, and their notes line up: each is
-// turned a whole number of notes from the next. A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
+// turned a whole number of notes from the next. The two edges that will meet light up first (SnapRing.cs). A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -12,6 +12,7 @@ namespace Enso.UnityApp
     {
         const float Spacing = InstrumentBody.Radius * 0.66f;  // the rims are 0.57 of the radius thick, so this leaves a small gap
         const float SnapNear = 0.09f, SnapKeep = 0.13f;       // meters from its place in the stack: snaps in, and stays in
+        const float Close = 0.3f, StayWith = 0.04f;           // and this far away their edges start to pulse; how much nearer another place must be to take over
         const float SnapSeconds = 0.1f, SettleSpeed = 14f;
         const float PulledClear = 0.2f;                       // after a yank, it must be this far from any place before it can snap again
         const float GoBackSeconds = 0.3f;                     // the others go back if the hand left its resting point this recently
@@ -26,6 +27,9 @@ namespace Enso.UnityApp
         OrbStack near;                                        // the stack it is snapped to while you still hold it
         bool inFront;                                         // on which side of it
         float snap;
+        OrbStack closeTo;                                     // the stack it is nearly close enough to snap to
+        bool closeInFront;
+        float closeFor;                                       // for how many seconds
         bool pulled;                                          // yanked out, and not clear of the others yet
         VoiceOrb level;                                       // turning this one upright again
         float snapSpin, snapTo;                               // how far the lead is turned against the other stack, and where that is going
@@ -159,6 +163,8 @@ namespace Enso.UnityApp
             foreach (var s in all) s.PickLead();
             foreach (var s in all) if (!s.lead.Grab.Grabbed) s.Place(); // first, so that what you hold snaps to where they are now
             foreach (var s in all) if (s.lead.Grab.Grabbed) { s.Snap(); s.Place(); }
+            foreach (var s in all) s.ShowReady();
+            foreach (var s in all) s.ShowClose();
         }
 
         void PickLead()
@@ -187,7 +193,7 @@ namespace Enso.UnityApp
                 float best = pulled ? PulledClear : SnapNear;
                 foreach (var other in all)
                 {
-                    if (other == this || other.near == this || other.Front.InKeyOnly != Front.InKeyOnly || other.lead.Grab.Marker.Hiding) continue;
+                    if (!Fits(other)) continue;
                     for (int side = 0; side < 2; side++)
                     {
                         float far = Vector3.Distance(hand, PlaceBeside(other, side == 0));
@@ -210,6 +216,58 @@ namespace Enso.UnityApp
                     lead.Grab.Holder.Feel(SnapRumble);
                 }
             }
+        }
+
+        bool Fits(OrbStack other) =>
+            other != this && other.near != this && other.Front.InKeyOnly == Front.InKeyOnly && !other.lead.Grab.Marker.Hiding;
+
+        /// <summary>The two edges that meet when this lies in front of or behind another stack: its own, and the other's.</summary>
+        void Edges(OrbStack other, bool front, out SnapRing own, out SnapRing others)
+        {
+            own = front ? orbs[orbs.Count - 1].BackRing : Front.FrontRing;
+            others = front ? other.Front.FrontRing : other.orbs[other.orbs.Count - 1].BackRing;
+        }
+
+        /// <summary>It has snapped to another, and joins it if you let go.</summary>
+        void ShowReady()
+        {
+            if (near == null) return;
+            Edges(near, inFront, out var own, out var others);
+            own.Ready();
+            others.Ready();
+        }
+
+        /// <summary>While you hold it, and it is nearly close enough to snap to another.</summary>
+        void ShowClose()
+        {
+            OrbStack best = null;
+            bool front = false;
+            if (lead.Grab.Grabbed && near == null && !pulled)
+            {
+                float nearest = Close;
+                foreach (var other in all)
+                {
+                    if (!Fits(other)) continue;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        float far = Vector3.Distance(lead.transform.position, PlaceBeside(other, side == 0));
+                        if (other == closeTo && side == 0 == closeInFront) far -= StayWith;
+                        if (far >= nearest) continue;
+                        nearest = far;
+                        best = other;
+                        front = side == 0;
+                    }
+                }
+            }
+            if (best == null || best != closeTo || front != closeInFront) closeFor = 0;
+            closeTo = best;
+            closeInFront = front;
+            if (best == null) return;
+            Edges(best, front, out var own, out var others);
+            if (own.Busy || others.Busy) return; // the other hand's orb lights them
+            closeFor += Time.unscaledDeltaTime;
+            own.Pulse(own.Color, others.Color, closeFor);
+            others.Pulse(own.Color, others.Color, closeFor);
         }
 
         /// <summary>How far the lead, as you hold it, is turned from the other stack's own upright.</summary>
@@ -273,6 +331,9 @@ namespace Enso.UnityApp
             var other = near;
             near = null;
             var joining = orbs.ToArray();
+            Edges(other, inFront, out var own, out var others);
+            own.Join();
+            others.Join();
             Spin(snapTo - lead.Spin);
             level = null;
             lead.transform.SetPositionAndRotation(PlaceBeside(other, inFront), other.shown * Turned(lead.Spin));

@@ -37,7 +37,8 @@ the mouse and keyboard.
   - Point at an orb to see its name and notes.
   - Grip an orb anywhere, its notes too, to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.
-  - Bring one close in front of or behind another that shows the same kind of notes and they snap together into a stack, like checkers. A stack moves
+  - Bring one close in front of or behind another that shows the same kind of notes and they snap together into a stack, like checkers. The two edges
+    that will meet pulse in the orbs' colors when they are close, glow gold when they snap, and flash when you let go and they join. A stack moves
     and plays as one. Yank an orb to take it out, however long you have held it.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
     bring the orb back up. The control panel has one too.
@@ -123,6 +124,7 @@ local **Z axis** in Unity (blue, pointing out of its back).
 3. Go back to Unity, which imports it by itself, and press Play.
 
 The text **Read me** in the same list says which material names to keep and which four sizes are also in the code.
+The two thin cylinders on the front and back edges are the snap indication rings. They are gold in Blender, and dark in the app until two orbs come close.
 The colors, the metal and the lines between the notes are drawn by the app and not in Blender; they are in
 `Resources/Instrument.cginc`. What an orb does is in `VoiceOrb.cs`.
 
@@ -336,6 +338,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
+| `Resources/EnsoSnapRing.shader` | The light of their snap indication rings (in `SnapRing.cginc`), switched by `SnapRing.cs`. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
 | `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |
