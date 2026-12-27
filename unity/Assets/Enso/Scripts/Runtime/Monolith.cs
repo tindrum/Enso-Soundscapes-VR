@@ -245,6 +245,7 @@ namespace Enso.UnityApp
             journey = Journey.Lights;
             dragger = null;
             Pointer.Only = dome.Ball; // the only thing that is left to see
+            Bedroom.Prepare();
             StargateShow.Begin(look, EnterRoom);
         }
 
