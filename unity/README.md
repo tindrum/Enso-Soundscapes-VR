@@ -351,6 +351,17 @@ Look at the last line at the bottom of the control panel. On the Frame it should
   Control and install it again.
 - **hidden:** Enso is installed correctly, and the menu most likely comes from Steam itself. Choose **Resume**.
 
+Steam opens that menu itself, just as Enso starts to draw, and an app can't close it. A small helper
+on the headset can: `SteamFrame/enso-start-fix.py`. In Frame Control, choose **SSH** and paste:
+
+```
+curl -fsSL https://raw.githubusercontent.com/tindrum/Enso-Soundscapes-VR/unity-port/unity/SteamFrame/enso-start-fix.py -o ~/enso-start-fix.py && python3 ~/enso-start-fix.py install
+```
+
+It starts with the headset and stays when you install a new Enso. Use `status` in place of `install`
+to see what it did lately, or `remove` to take it away. `status` also says whether Enso is installed as
+a flat or a VR app, in case the control panel shows no **Flat window** text.
+
 When you quit, `AndroidLaunch.cs` ends Enso's Android process, so Steam goes back to **Play**.
 
 #### Which version is this?
