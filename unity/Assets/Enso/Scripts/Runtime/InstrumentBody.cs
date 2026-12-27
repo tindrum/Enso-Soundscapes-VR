@@ -28,6 +28,18 @@ namespace Enso.UnityApp
         const float SnapRingMiddle = 0.14f;         // an edge in front of this depth is the front one
         const float GlowRadius = 0.17f;             // of the soft glow round a snap ring
         const int GlowSides = 96, GlowSteps = 14;
+        /// <summary>Material names of the controls on the sides, in the order of the part numbers in Control.cginc.</summary>
+        static readonly string[] ControlParts = { "Panel black", "Knob gray", "Color cap", "Slider black", "Label white", "Switch metal", "Switch tip", "Switch blue" };
+        const int SeeThroughControl = 7, ControlGlow = 8; // the first part number that is see-through, and the one of GlowBall
+        /// <summary>The objects in the model that the app moves. The other controls are one shape, which stays where it is.</summary>
+        static readonly string[] Moving = { "Octave knob", "Volume slider", "Switch lever", "Switch cover" };
+        public const string StillControls = "Still controls";
+        const float GlowBallRadius = 0.09f;
+        static readonly Dictionary<string, ControlMesh> controls = new Dictionary<string, ControlMesh>();
+        /// <summary>The boxes that the controls stand on, in the orb's radius.</summary>
+        public static readonly List<Bounds> Panels = new List<Bounds>();
+        /// <summary>What the volume slider runs along, in the orb's radius.</summary>
+        public static Bounds VolumeSlot { get; private set; }
         static Mesh shape;
         static readonly Mesh[] snapRings = new Mesh[2]; // front, back
 
@@ -59,6 +71,64 @@ namespace Enso.UnityApp
             return snapRings[front ? 0 : 1];
         }
 
+        sealed class ControlMesh
+        {
+            public readonly List<Vector3> Verts = new List<Vector3>(), Normals = new List<Vector3>();
+            public readonly List<Vector2> Parts = new List<Vector2>();
+            public readonly List<int> Solid = new List<int>(), Clear = new List<int>();
+            public Vector3 Pivot;
+            public Mesh Mesh;
+        }
+
+        /// <summary>One of the controls that move, by its name in the model, or StillControls. Its size is in the orb's radius, and it is measured from its pivot.</summary>
+        public static Mesh ControlShape(string name)
+        {
+            if (shape == null) shape = Load();
+            if (!controls.TryGetValue(name, out var c))
+            {
+                Debug.LogWarning("[Enso] The sound orb model has no object named \"" + name + "\", so that control can't be seen.");
+                controls[name] = c = new ControlMesh();
+            }
+            if (c.Mesh != null) return c.Mesh;
+            c.Mesh = new Mesh { name = name, subMeshCount = 2 };
+            c.Mesh.SetVertices(c.Verts);
+            c.Mesh.SetNormals(c.Normals);
+            c.Mesh.SetUVs(0, c.Parts);
+            c.Mesh.subMeshCount = 2;
+            c.Mesh.SetTriangles(c.Solid, 0);
+            c.Mesh.SetTriangles(c.Clear, 1);
+            c.Mesh.RecalculateBounds();
+            return c.Mesh;
+        }
+
+        /// <summary>Where that control's origin is, in the orb's radius.</summary>
+        public static Vector3 ControlPivot(string name) => controls.TryGetValue(name, out var c) ? c.Pivot : Vector3.zero;
+
+        /// <summary>A soft ball of light for the tip of the switch.</summary>
+        public static Mesh GlowBall
+        {
+            get
+            {
+                const string name = "Glow";
+                if (controls.ContainsKey(name)) return ControlShape(name);
+                var c = controls[name] = new ControlMesh();
+                const int around = 20, down = 10;
+                for (int i = 0; i <= around; i++)
+                    for (int k = 0; k <= down; k++)
+                    {
+                        float a = i * 2 * Mathf.PI / around, b = k * Mathf.PI / down;
+                        var n = new Vector3(Mathf.Sin(b) * Mathf.Cos(a), Mathf.Cos(b), Mathf.Sin(b) * Mathf.Sin(a));
+                        c.Verts.Add(n * GlowBallRadius);
+                        c.Normals.Add(n);
+                        c.Parts.Add(new Vector2(ControlGlow, 0));
+                        if (i == around || k == down) continue;
+                        int at = i * (down + 1) + k, next = at + down + 1;
+                        c.Clear.AddRange(new[] { at, next, next + 1, at, next + 1, at + 1 });
+                    }
+                return ControlShape(name);
+            }
+        }
+
         /// <summary>The model as one mesh, with its radius as the unit and each part's number in UV.x.</summary>
         static Mesh Load()
         {
@@ -84,6 +154,7 @@ namespace Enso.UnityApp
                 Matrix4x4 turn = place.inverse.transpose;
                 bool mirrored = place.determinant < 0;
                 Vector3[] at = mesh.vertices, way = mesh.normals;
+                bool control = false; // whether it has any of the materials for controls
                 var materials = filter.TryGetComponent(out MeshRenderer look) ? look.sharedMaterials : new Material[0];
                 for (int sub = 0; sub < mesh.subMeshCount; sub++)
                 {
@@ -99,6 +170,27 @@ namespace Enso.UnityApp
                             ringVerts[which].AddRange(new[] { a, b, c });
                             for (int k = 0; k < 3; k++) ringNormals[which].Add(turn.MultiplyVector(way[corners[i + k]]).normalized);
                             ringTris[which].AddRange(mirrored ? new[] { next, next + 2, next + 1 } : new[] { next, next + 1, next + 2 });
+                        }
+                        continue;
+                    }
+                    int kind = Array.FindIndex(ControlParts, p => name.StartsWith(p, StringComparison.Ordinal));
+                    if (kind >= 0)
+                    {
+                        control = true;
+                        string own = Array.IndexOf(Moving, filter.name) >= 0 ? filter.name : StillControls;
+                        if (!controls.TryGetValue(own, out var c)) controls[own] = c = new ControlMesh();
+                        if (own != StillControls) c.Pivot = place.MultiplyPoint3x4(Vector3.zero);
+                        var list = kind >= SeeThroughControl ? c.Clear : c.Solid;
+                        for (int i = 0; i < corners.Length; i += 3)
+                        {
+                            for (int k = 0; k < 3; k++)
+                            {
+                                int corner = corners[mirrored ? i + 2 - k : i + k];
+                                list.Add(c.Verts.Count);
+                                c.Verts.Add(place.MultiplyPoint3x4(at[corner]) - c.Pivot);
+                                c.Normals.Add(turn.MultiplyVector(way[corner]).normalized);
+                                c.Parts.Add(new Vector2(kind, 0));
+                            }
                         }
                         continue;
                     }
@@ -123,6 +215,11 @@ namespace Enso.UnityApp
                         tris.Add(first + corners[mirrored ? i + 1 : i + 2]);
                     }
                 }
+                if (!control || at.Length == 0) continue;
+                var size = new Bounds(place.MultiplyPoint3x4(at[0]), Vector3.zero);
+                foreach (var v in at) size.Encapsulate(place.MultiplyPoint3x4(v));
+                if (filter.name == "Octave panel" || filter.name == "Volume panel") Panels.Add(size);
+                if (filter.name == "Volume slot") VolumeSlot = size;
             }
 
             for (int i = 0; i < 2; i++) snapRings[i] = WithGlow(ringVerts[i], ringNormals[i], ringTris[i]);

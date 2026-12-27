@@ -44,6 +44,7 @@ Shader "Enso/Instrument"
             float4 _Tints[12], _OldTints[12]; // for each plate: its note's color
             float4 _Notes[12]; // for each plate: x = how strongly the music's note sounds, y = 1 when you play it, then fading
 
+            #include "Mirrored.cginc"
             #include "Instrument.cginc"
 
             struct appdata

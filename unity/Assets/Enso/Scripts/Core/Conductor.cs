@@ -150,11 +150,14 @@ namespace Enso
         public const int LowestStart = 24, HighestStart = 84;
 
         /// <summary>The lowest MIDI note you play on a voice; the octave above it goes round the halo.</summary>
-        public int LowestByHand(string voiceId)
+        public int LowestByHand(string voiceId) => LowestByHand(voiceId, Prob.Voice(voiceId).HandShift);
+
+        /// <summary>The same if it were shifted by this many semitones.</summary>
+        public int LowestByHand(string voiceId, int shift)
         {
             var v = Prob.Voice(voiceId);
             // Unshifted, the same register as the scales: their roots sit between MIDI 48 (C3) and 59 (B3).
-            return Math.Max(LowestStart, Math.Min(HighestStart, 48 + 12 * v.OctaveOffset + v.HandShift));
+            return Math.Max(LowestStart, Math.Min(HighestStart, 48 + 12 * v.OctaveOffset + shift));
         }
 
         /// <summary>Choose the lowest note you play on a voice. The music's own notes stay.</summary>
