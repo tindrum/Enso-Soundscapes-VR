@@ -50,7 +50,8 @@ float Flicker(float age, float settle, float3 who)
 }
 
 // When something at this height starts, if the first ones go at 0 and the last ones after spread
-// seconds. Mostly from the bottom up, with this much of it left to chance.
+// seconds. In order of height, with this much of it left to chance. Arriving goes from the bottom
+// up, and leaving from the top down.
 float Turn(float up, float spread, float stray, float3 who)
 {
     return spread * lerp(up, Chance(who + 3.7), stray);
@@ -59,7 +60,7 @@ float Turn(float up, float spread, float stray, float3 who)
 // One stretch of blue line. who is the middle of the stretch, so both faces it borders agree.
 float BlueLine(float3 who, float age, float leaving)
 {
-    float up = who.y / UNITS.y;
+    float up = leaving > 0.5 ? 1 - who.y / UNITS.y : who.y / UNITS.y;
     float lit = Flicker(age - Turn(up, 1.3, 0.3, who), 0.5, who);
     float hum = 0.88 + 0.12 * sin(age * 31 + Chance(who) * 40);
     if (leaving > 0.5) return lit * hum * lerp(1, 0.16, smoothstep(2.1, 2.9, age)); // until it is as dim as the squares
@@ -86,16 +87,16 @@ float4 Barrier(float3 u, float3 n, float3 solid, float age, float leaving)
         core = max(core, lit * saturate(1.5 - d / w));
         glow += lit * (exp(-d * 14) * 0.32 + exp(-d * 4) * 0.05);
     }
-    float up = cell.y / UNITS.y;
+    float up = leaving > 0.5 ? 1 - cell.y / UNITS.y : cell.y / UNITS.y;
     float3 blue = float3(0.03, 0.22, 1);
     float4 c = 0;
     if (leaving > 0.5)
     {
         // The squares cover the monolith completely by 2.7, when Monolith.cs takes it away behind them.
-        float square = smoothstep(0, 0.6, age - 1.2 - Turn(up, 0.85, 0.5, cell));
+        float square = smoothstep(0, 0.6, age - 1.2 - Turn(up, 0.85, 0.3, cell));
         float hum = 0.9 + 0.1 * sin(age * 17 + Chance(cell) * 40);
         c = float4(blue * 0.3 * hum, 1) * square;
-        float gone = Flicker(age - 3.0 - Turn(up, 1.1, 0.8, cell), 0.5, cell + 5);
+        float gone = Flicker(age - 3.0 - Turn(up, 1.1, 0.25, cell), 0.5, cell + 5);
         c *= 1 - gone;
         core *= 1 - gone;
         glow *= 1 - gone;

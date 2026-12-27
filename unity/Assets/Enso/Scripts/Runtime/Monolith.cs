@@ -208,12 +208,13 @@ namespace Enso.UnityApp
                 barrierMat.SetFloat(LeavingId, leaving ? 1 : 0);
             }
 
-            // Its shadow on the moon (see MoonLight.cginc) climbs with it, and thins out as the squares go.
-            float up = arriving ? Mathf.InverseLerp(SolidFrom, SolidAt, age) : state == State.In ? 0 : 1;
-            float dark = leaving ? Mathf.InverseLerp(LeaveSeconds, GoneFrom, age) : up > 0 ? 1 : 0;
+            // Its shadow on the moon (see MoonLight.cginc) is always full size. It fades in as the monolith
+            // fills in, and out as the squares go.
+            float dark = arriving ? Mathf.InverseLerp(SolidFrom, SolidAt, age)
+                : leaving ? Mathf.InverseLerp(LeaveSeconds, GoneFrom, age) : state == State.Out ? 1 : 0;
             Vector3 at = transform.position, right = transform.right;
             Shader.SetGlobalVector(PlaceId, new Vector4(at.x, at.z, Width / 2, Depth / 2));
-            Shader.SetGlobalVector(ShadeId, new Vector4(right.x, right.z, at.y + up * Height, dark));
+            Shader.SetGlobalVector(ShadeId, new Vector4(right.x, right.z, at.y + Height, dark));
 
             bool lit = shown > 0;
             page.transform.localPosition = new Vector3(page.transform.localPosition.x, StartTop + read, page.transform.localPosition.z);
