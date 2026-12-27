@@ -11,7 +11,7 @@ are gone; each track keeps its own sound settings.
 **[CONTROLS.md](CONTROLS.md)** has a chart of all the controls, for the controllers and for
 the mouse and keyboard.
 
-- **Control panel** in front of you: Play/Stop, **Auto-cycle** (moves to the
+- **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to the
   next track every 8 minutes, blending keys), the six **tracks**, and **Key** /
   **Mode** pickers to play any track in your own key. Grip it to move it.
 - **Hiding the control panel**: point at the green dome on Hatch 12, on the ground ahead of you, and press the
