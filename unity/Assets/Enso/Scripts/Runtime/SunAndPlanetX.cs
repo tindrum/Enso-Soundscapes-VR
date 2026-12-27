@@ -2,8 +2,9 @@
 // faint sun in the middle of the rings, Planet X beyond the last ring, and beams of
 // orange energy that crackle from one to the other, and wrap Planet X in a halo. All of it is
 // level with the rings, and moves up and down with them. How the beams move is in EnergyBeams.cs,
-// and what they do at the end of a track is in OmegaShow.cs. Near your head the sun and the
-// energy make way for a plain white line (see HeadBubble.cs).
+// and what they do at the end of a track is in OmegaShow.cs. Near your head none of it shows (see
+// HeadBubble.cs). The trigger sets off volcanoes on the sun (SunVolcano.cs), and the grip turns
+// Planet X (PlanetXGrip.cs).
 //
 // Planet X is Saturn's moon Dione, with glowing fissures along its real chasms.
 using System.Collections.Generic;
@@ -19,7 +20,6 @@ namespace Enso.UnityApp
         const float PlanetRadius = 0.225f;
         const float HaloRadius = PlanetRadius * 4f / 3f;
         const float PlanetPlace = OrbitModel.OuterRadius + 1.1f; // its middle: clear of the belts on the last ring
-        const float LineStart = SunRadius, LineEnd = PlanetPlace - HaloRadius;
         const float TurnSpeed = 1f;          // degrees per second, so once round in 6 minutes
         const float FirstView = 81f;         // the longitude on Dione that faces the sun at the start: where most chasms meet
 
@@ -28,7 +28,7 @@ namespace Enso.UnityApp
         readonly EnergyBeams beams;
         readonly Vector3 along = OrbitModel.PointAt(OrbitModel.StartAngle, 1f);
         readonly List<Object> owned = new List<Object>();
-        float turned;
+        readonly PlanetXGrip grip;
 
         public SunAndPlanetX(Transform rings)
         {
@@ -38,12 +38,14 @@ namespace Enso.UnityApp
             if (sunMat != null)
             {
                 sunMat.SetFloat("_Radius", SunRadius);
-                sunMat.SetFloat("_Cells", 1.6f); // large, and in no hurry
+                sunMat.SetFloat("_Cells", 2f); // large, and in no hurry
                 sunMat.SetFloat("_Pace", 0.12f);
                 // The shader draws the exact ball inside this slightly larger one. Drawn after the planets and
                 // their belts, so that those behind it are seen through it.
                 Shape(rings, "Sun", ball, sunMat, 4).localScale = Vector3.one * (SunRadius * 1.02f);
             }
+
+            SunVolcano.Create(rings, SunRadius);
 
             planetMat = Load("EnsoPlanetX");
             if (planetMat != null)
@@ -54,6 +56,8 @@ namespace Enso.UnityApp
                 planet = Shape(rings, "Planet X", ball, planetMat, 0);
                 planet.localScale = Vector3.one * PlanetRadius;
                 planet.localPosition = along * PlanetPlace;
+                planet.localRotation = Quaternion.Euler(0, OrbitModel.StartAngle + FirstView, 0);
+                grip = PlanetXGrip.Create(rings, planet, HaloRadius);
             }
 
             haloMat = Load("EnsoGasBall");
@@ -92,10 +96,6 @@ namespace Enso.UnityApp
             lines.SetVector("_Along", along);
             lines.SetVector("_Sizes", new Vector4(SunRadius, HaloRadius, PlanetPlace, 0));
             Shape(rings, "Energy", beamMesh, lines, 0);
-            var white = Load("EnsoEnergy");
-            white.SetFloat("_White", 1f);
-            white.SetColor("_Color", new Color(1, 1, 1, 0.35f));
-            Shape(rings, "White Line", WhiteLineMesh(), white, 0);
         }
 
         /// <summary>Call every frame, once the rings are at their height. secondsLeft: until the music changes over to the next track, or null when it isn't going to.</summary>
@@ -108,8 +108,8 @@ namespace Enso.UnityApp
             ShowBall(haloMat, rings.TransformPoint(along * PlanetPlace), HaloRadius, clock, toSun);
             beams.Tick(dt, secondsLeft);
             if (planet == null) return;
-            turned = Mathf.Repeat(turned + TurnSpeed * dt, 360f);
-            planet.localRotation = Quaternion.Euler(0, OrbitModel.StartAngle + FirstView - turned, 0);
+            // Round its own axis, whichever way you have turned that.
+            if (!grip.Held) planet.localRotation = (planet.localRotation * Quaternion.Euler(0, -TurnSpeed * dt, 0)).normalized;
             planetMat.SetFloat("_Clock", clock);
             planetMat.SetVector("_ToSun", toSun);
         }
@@ -176,18 +176,6 @@ namespace Enso.UnityApp
             var m = Finish("Ball", verts, tris);
             m.normals = verts;
             m.uv = uvs;
-            m.RecalculateBounds();
-            return m;
-        }
-
-        /// <summary>A level ribbon. It only ever shows close to you, so it is as thin all along.</summary>
-        Mesh WhiteLineMesh()
-        {
-            var half = new Vector3(along.z, 0, -along.x) * 0.004f;
-            var m = Finish("White Line", new[]
-            {
-                along * LineStart - half, along * LineStart + half, along * LineEnd - half, along * LineEnd + half
-            }, new[] { 0, 2, 3, 0, 3, 1 });
             m.RecalculateBounds();
             return m;
         }
