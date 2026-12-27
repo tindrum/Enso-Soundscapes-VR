@@ -215,18 +215,18 @@ namespace Enso.UnityApp
         public static float Gap(OrbitRing r) => r.Rank == 0 ? InnerStandoff : Standoff + StandoffPart * GrownRadius(r);
 
         /// <summary>Where a planet is that got its turn this many degrees ago. handled: see OrbView.</summary>
-        public static Vector3 PlaceOf(OrbitRing r, float past, float handled = 0f) => PointAt(LineAngle(r) + Slowed(r, past) * (1f - handled) + past * handled, r.Radius);
+        public static Vector3 PlaceOf(OrbitRing r, float past, float handled = 0f) => PointAt(LineAngle(r) + past + SlowedBy(r, past) * (1f - handled), r.Radius);
 
         /// <summary>
-        /// Degrees past the line, for the eye: planets come to rest at the line, and what is left of them sets off again from
+        /// How many degrees farther on a planet looks than it is, or back if less than 0: planets come to rest at the line, and what is left of them sets off again from
         /// there. Farther away than 9 times the slow stretch it makes no difference.
         /// </summary>
-        static float Slowed(OrbitRing r, float past)
+        static float SlowedBy(OrbitRing r, float past)
         {
             if (past > 180f) past -= 360f;
             float a = Mathf.Min(SlowReach * GrownRadius(r) / r.Radius * Mathf.Rad2Deg, 5f), far = Mathf.Abs(past);
             float lead = a * (1f - Mathf.Exp(-far / a)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f * a, 9f * a, far)));
-            return past > 0f ? past - lead : past + lead;
+            return past > 0f ? -lead : lead;
         }
 
         /// <summary>
