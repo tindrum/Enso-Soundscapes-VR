@@ -2,7 +2,7 @@
 
 A C# port of the generative engine from the web version: the same voice
 cycles, gate probabilities, phrases, chord progressions, keys and modes, and
-the circle-of-fifths auto-cycler, with the six instruments as orbs you can
+an auto-cycler that blends from track to track, with the six instruments as orbs you can
 place around you in VR. Most of the web version's audio-sculpting controls
 are gone; each track keeps its own sound settings.
 
@@ -11,8 +11,8 @@ are gone; each track keeps its own sound settings.
 **[CONTROLS.md](CONTROLS.md)** has a chart of all the controls, for the controllers and for
 the mouse and keyboard.
 
-- **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to the
-  next track every 8 minutes, blending keys), the six **tracks**, and **Key** /
+- **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to a
+  random other track every 8 minutes, blending keys; the app also starts on a random one), the six **tracks**, and **Key** /
   **Mode** pickers to play any track in your own key. Grip it to move it.
 - **Photosensitive safe**, at the bottom of the control panel, calms everything that flashes fast. It is checked at every start. See
   *Flashing lights* below.

@@ -222,8 +222,9 @@ lower half and it erupts on the upper half, and the other way round. It throws o
 **Planet X:** grip it, and turn your hand to turn it the same way, twice as far. That hand's thumbstick turns it too: left and right roll it
 like a wheel, and forward and back tip it over. Let go, and it keeps spinning round its own axis, wherever that points now. It stays that way until you restart the app.
 
-**The bar at the top of the System panel** shows how hard Enso works the headset or PC. Yellow is not too taxed, orange is working hard, and
-red means turn on the air conditioning: hardly any time to spare, or more than a tenth of the headset's frames missing.
+**The bar at the top of the System panel** shows how hard Enso works the headset or PC, by the higher of the two percentages below it.
+Yellow is light, under 25%. Orange is medium, from 25%. Red means turn on the air conditioning: 50% or more, or more than a tenth of the headset's
+frames missing. It takes about 2 seconds to go up and 4 to come back down.
 
 **If your headset doesn't report bumpers,** the **A** or **X** button does the same
 job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.

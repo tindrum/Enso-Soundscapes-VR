@@ -26,7 +26,8 @@ namespace Enso
         /// <summary>Fired when the track changes (by you, or by the auto-cycler at a blend's midpoint).</summary>
         public event Action<string> TrackChanged;
 
-        public Conductor(ISynth synth)
+        /// <summary>firstTrack: the track to start on.</summary>
+        public Conductor(ISynth synth, string firstTrack = "thursday")
         {
             Synth = synth;
             Prob.Synth = synth;
@@ -37,7 +38,7 @@ namespace Enso
             Phrase.Timers = Timers;
             Cycler.Conductor = this;
             synth.DiatonicFifth = midi => Phrase.GetDiatonicFifthMidi(midi);
-            ApplyPreset("thursday", false);
+            ApplyPreset(firstTrack, false);
         }
 
         public PresetDef ActivePreset => EnsoData.Presets[ActivePresetId];
