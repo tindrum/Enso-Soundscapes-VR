@@ -47,6 +47,8 @@ namespace Enso.UnityApp
             Line("Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0", 0.024f, Ui3D.MutedText, 0.035f);
             Line("Moon: Apollo 15 landing site model by NASA", 0.024f, Ui3D.MutedText, 0.014f);
             Line("Controllers: Valve OpenXR Utilities, BSD 3-Clause, and Unity glTFast", 0.024f, Ui3D.MutedText, 0.014f);
+            Line("Space pictures: NASA, ESA, CSA, STScI, and ESA/Hubble & NASA, CC BY 4.0", 0.02f, Ui3D.MutedText, 0.014f);
+            Line("Voices and orchestra: MuseScore_General and Fluid R3 GM soundfonts, MIT license", 0.02f, Ui3D.MutedText, 0.012f);
         }
     }
 }

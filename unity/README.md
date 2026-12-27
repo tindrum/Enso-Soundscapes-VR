@@ -132,7 +132,76 @@ the mouse and keyboard.
   turn yellow, orange and red over 2 more, and blink out. It can't come back until the beams are past, which takes about
   3 and a half hours. The beams start at the same place on every run, so this first happens after more than 7 hours. To watch it without waiting, press Play, bring the monolith out, right-click the title of the
   Monolith component in the Inspector and choose *Leave As If The Beams Were Coming*.
+  You can't walk or teleport closer than 30 cm to it. If it is built around you, you are held inside in the dark. The EagleCat,
+  the panels and the other hatches' domes are hidden, and the dome on Hatch 6 turns a dim, slowly pulsing red: the way out. After 30 seconds in there a journey begins, once in every run. To start it at once in the Editor, choose
+  *Start The Journey Now* on the same component while the monolith is out.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
+
+## The Stargate light show
+
+Stay inside the monolith for 30 seconds, and the world fades away into a light show of three and a half minutes, after the end
+of *2001: A Space Odyssey*. The code is `StargateShow.cs`, with all the times and speeds at the top. The rest are files that you
+can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
+
+| File | What it is |
+| --- | --- |
+| `Nebulae/`, `Wonders/` | NASA pictures. Every picture in these folders is in the show: add, replace or delete as you like. Square ones on black work best |
+| `palette.png` | The colors. Five rows of eight: bars, blocks, outlines, wisps, flags. Paint over them |
+| `wisps.png`, `white-threads.png` | The shapes in the wisps and in the white light. Both repeat, so the edges must match |
+| `Walls`, `Flags`, `Stars`, `Nebula`, `White`, `Dark` | Materials with distances, sizes, glow and brightness. Changes you make while the app plays in the Editor show at once, and are kept |
+| `stargate-music.ogg` | The music. `Tools/stargate_music.py` made it. Your own file with the same name works too |
+| `SOURCES.txt` | Where every picture and sound comes from, and who to credit |
+
+While there are walls or flags, hold the trigger to drop circles on them, four a second. They ride along, grow, ripple and change the
+colors under them. `DropWidth`, `DropGrowth` and the lines beside them in `StargateShow.cs` set how. **Gap** on the Walls material is the distance between the three walls.
+
+To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
+slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
+
+## The bedroom beyond the monolith
+
+The journey from inside the monolith ends in a bedroom. To see it at once, press Play and choose **Enso → Go To Bedroom**.
+`Bedroom.cs` runs it. Its **Layout** table says where each piece stands, in meters, and **Furniture** what you can't walk through.
+
+Every piece is a file of its own, so you can change or replace one without touching the rest:
+
+| What | Blender file, in `Models/Bedroom` | Model for Unity, in `Resources/EnsoBedroom/Models` |
+|---|---|---|
+| Walls, floor, coffered ceiling, doorway | `room.blend` | `room.fbx` |
+| Trim around the way out | `door-casing.blend` | `door-casing.fbx` |
+| Closet doors with their handles, and the trim around the pair | `closet-door-left.blend`, `closet-door-right.blend`, `closet-casing.blend` | the same names |
+| The closet behind them, a cube of 2 m | `closet.blend` | `closet.fbx` |
+| What hangs in it: a Sputnik, half size | `sputnik.blend` | `sputnik.fbx` |
+| Bed, with bedding and pillows | `bed.blend` | `bed.fbx` |
+| Ottoman, sofa, desk | `ottoman.blend`, `sofa.blend`, `desk.blend` | the same names |
+| Ink jar, quill and paper | `ink-and-quill.blend` | `ink-and-quill.fbx` |
+| Paintings with their frames | `painting-pastoral.blend`, `painting-portrait.blend`, `painting-gallery.blend` | the same names |
+
+- **Colors, gloss and relief:** the materials are in `Resources/EnsoBedroom/Materials`. Click one, such as *Turquoise fabric*, and change it in the
+  Inspector. Everything of that material changes.
+- **Pictures:** in `Resources/EnsoBedroom/Textures`. Save a new one over the old one, under the same name. Those ending in `-normal` are
+  normal maps. `-shadow` is the soft shadow under a piece.
+- **Shapes:** open the `.blend`, change it, and export with **File → Export → FBX** over the `.fbx`, with **Apply Scalings: FBX Units Scale**, forward **-Z**, up
+  **Y**, and under Geometry **Vertex Colors: Linear**. A piece faces -Y in Blender, stands on height 0 and has its back at Y = 0.
+- **Materials go by name.** A material in Blender called *Wood* gets `Wood.mat`. If you use a new name, make a material with that name in the Materials
+  folder, with the shader **Enso → Bedroom**. In the closet doors, the part that turns must be called *Handle*, with its origin on the spindle.
+- **Something else in the closet:** export it as a new model, and put its name in the **Layout** table where `sputnik` is.
+- **The hidden painting:** save its picture as `painting-hidden.png` in the Textures folder, and it hangs behind the painting named in `HidesBehind` in `Bedroom.cs`,
+  as large as that one can cover. Without the picture there is only wall.
+- **How the paintings swing:** the numbers are at the top of `PictureSwing.cs`. More *Scrape* stops them sooner and lets them rest at a steeper slant.
+- **The leather on the desk** is one picture, `desk-leather.png`, gold border included.
+- **Light:** there are no lamps. Where less light reaches, under the bed or in a corner, is stored in each model's vertex colors, called *Light*. A new
+  model without them is lit evenly, which looks fine. To make them in Blender, use Cycles, **Bake Type: Ambient Occlusion**, target **Active Color Attribute**.
+
+| File | Where it comes from |
+|---|---|
+| Models and all other textures | Made for this app. The floor, star and tin ceiling are redrawn after `images/gardenpath.jpg`, `star_floor.png` and `tin_ceiling.png`; the photos themselves are not in the app. The desk is modeled after a photo from Daniel, which is not in the app either |
+| `blue-danube.ogg` | *The Blue Danube* by Johann Strauss II, an old mono recording of 2:58, performers not named. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Strauss,_An_der_sch%C3%B6nen_blauen_Donau.ogg), from Musopen and the European Archive, CC0 |
+| `painting-portrait.png` | *Girl with a Pearl Earring* by Johannes Vermeer, about 1665. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg), public domain |
+| `painting-pastoral.png` | *The Hay Wain* by John Constable, 1821. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_(1821).jpg), public domain |
+| `painting-gallery.png` | *A picture gallery with two men examining a seal and a red chalk drawing, and a monkey present* by David Teniers the Younger, 17th century. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:David_Teniers_II_-_A_picture_gallery_with_two_men_examining_a_seal_and_a_red_chalk_drawing,_and_a_monkey_present.jpg), public domain |
+| `painting-scrape.ogg` | Made for this app |
+| `door-handle-down.ogg`, `door-handle-up.ogg` | Cut from `sounds/vladlen230-doorhandle_01-339239.mp3` by vladlen230, Pixabay (Pixabay Content License) |
 
 ## Editing the guide on the monolith
 
@@ -431,8 +500,9 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamClasp`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, `sound-orb.blend`, the sound orb, and `Bedroom`, the pieces of the bedroom. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamClasp`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `Bedroom`, `DoorHandle`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Resources/EnsoBedroom.shader` | Everything in the bedroom (in `Bedroom.cginc`). `EnsoBedroomMask.shader` keeps the moon out of it. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
 | `Resources/EnsoControl.shader` | The dial, slider and switch on their sides (in `Control.cginc`), worked by `OrbControls.cs`. `OrbSettings.cs` says whose volume and octave an orb uses. `ControlTurn.cs` slides them round the rim. |

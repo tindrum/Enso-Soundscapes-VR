@@ -1,0 +1,47 @@
+Where the light show's pictures and sounds come from. StargateShow.cs plays them.
+
+PICTURES
+From NASA's library, https://images.nasa.gov/details/ followed by the id. NASA's pictures may be used freely, with
+credit, as long as nothing suggests that NASA endorses the app. They were only cropped to a square and made smaller,
+by Tools/stargate_pictures.py.
+
+Nebulae/orion                PIA01322                        NASA/JPL-Caltech/STScI
+Nebulae/crab                 GSFC_20171208_Archive_e002159   NASA, ESA, J. Hester and A. Loll (Arizona State University)
+Nebulae/cassiopeia-a         PIA03519                        NASA/JPL-Caltech/STScI/CXC/SAO
+Nebulae/tarantula            PIA14415                        X-ray: NASA/CXC/PSU/L. Townsley et al.; optical: NASA/STScI; infrared: NASA/JPL/PSU/L. Townsley et al.
+Nebulae/tarantula-infrared   PIA13118                        NASA/JPL-Caltech/UCLA
+Nebulae/mystic-mountain      PIA15985                        NASA/ESA/STScI
+Nebulae/cosmic-cliffs        carina_nebula                   NASA, ESA, CSA, STScI
+Nebulae/carina-pillars       PIA03515                        NASA/JPL-Caltech/University of Colorado
+Nebulae/horsehead            GSFC_20171208_Archive_e001518   NASA, ESA, and the Hubble Heritage Team (STScI/AURA)
+Nebulae/veil                 GSFC_20171208_Archive_e000607   NASA, ESA, and F. Summers, G. Bacon, Z. Levay, and L. Frattare (Viz 3D Team, STScI)
+Wonders/pinwheel-galaxy      PIA15630                        NASA/JPL-Caltech/ESA/STScI/CXC
+Wonders/barred-galaxy        GSFC_20171208_Archive_e002154   NASA, ESA, and the Hubble Heritage Team (STScI/AURA). Acknowledgment: P. Knezek (WIYN)
+Wonders/sombrero-galaxy      PIA15226                        NASA/STScI/AURA
+Wonders/whirlpool-galaxy     PIA04230                        NASA and the Hubble Heritage Team (STScI/AURA)
+Wonders/supernova-bubble     GSFC_20171208_Archive_e001934   NASA, ESA, and the Hubble Heritage Team (STScI/AURA). Acknowledgment: J. Hughes (Rutgers University)
+Wonders/southern-ring        southern_ring_nebula            NASA, ESA, CSA, STScI
+
+white-threads.png is made from the inside of one more:
+Nitrogen-rich nebula         GSFC_20171208_Archive_e000699   ESA/Hubble & NASA. Acknowledgement: Matej Novak
+ESA/Hubble's pictures are shared under Creative Commons Attribution 4.0 (CC BY 4.0,
+https://creativecommons.org/licenses/by/4.0/), so this one has to be credited in the app. The About panel does that.
+
+wisps.png and palette.png were made for Enso.
+
+MUSIC
+stargate-music.ogg is an original piece, written and mixed by Tools/stargate_music.py. The singers and instruments in it are
+recordings from two sound collections, both under the MIT license below:
+MuseScore_General   Copyright (c) 2018-2021 S. Christian Collins, with parts by Michael Cowgill, Ethan Winer and Michael Schorsch,
+                    and strings from Versilian Studios Chamber Orchestra 2 Community Edition (CC0)
+Fluid (R3) GM       Copyright (c) 2000-2002, 2008 Frank Wen
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

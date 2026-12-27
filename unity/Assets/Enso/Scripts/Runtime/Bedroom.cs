@@ -1,0 +1,442 @@
+// Enso Soundscapes (Unity port) — the bedroom beyond the monolith: a room as for Louis XIV, plain pale blue walls, and light
+// from nowhere. You find yourself in it when the light show ends. A waltz plays. The only way out is a doorway without a
+// door, and through it you see the moon and the planets, from the place where the monolith stood.
+//
+// The room is where the ground, the hills and the outer planets are too. EnsoBedroomMask.shader keeps those out of it, so
+// nothing on the moon has to be hidden, and the view through the doorway is the real one.
+//
+// Every piece is a model of its own in Resources/EnsoBedroom/Models, made in Blender from Models/Bedroom, and gets its
+// materials by name from Resources/EnsoBedroom/Materials. Layout, below, says where each one stands.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Enso.UnityApp
+{
+    public sealed class Bedroom : MonoBehaviour
+    {
+        // The room, in meters. Its length is the golden ratio times its width, and it is 18 feet high.
+        const float Width = 9.6f, Length = 15.534f, Height = 5.486f;
+        const float DoorWall = 0.18f;               // from the middle of the monolith to the wall with the doorway
+        const float FarWall = DoorWall + Length;
+        const float DoorWidth = 0.95f, DoorHeight = 2.1f;
+        const float StartsAt = FarWall - 3.75f;     // where you find yourself: 1 m before the ottoman
+        const float Middle = DoorWall + Length / 2; // the star in the floor, with the sofa on one side and the closet on the other
+        const float DeskAt = 2.3f;
+
+        /// <summary>Where a piece stands: x to the right and z into the room as you come in, y up, and which way it is turned.</summary>
+        readonly struct Place
+        {
+            public readonly string Model;
+            public readonly Vector3 At;
+            public readonly float Turned;
+            public Place(string model, float x, float y, float z, float turned) { Model = model; At = new Vector3(x, y, z); Turned = turned; }
+        }
+
+        static readonly Place[] Layout =
+        {
+            new Place("room", 0, 0, 0, 0),
+            new Place("door-casing", 0, 0, DoorWall, 0),
+            new Place("bed", 0, 0, FarWall, 180),
+            new Place("painting-pastoral", 0, 2.28f, FarWall, 180),
+            new Place("ottoman", 0, 0, FarWall - 2.18f, 180),
+            new Place("sofa", -Width / 2, 0, Middle, 90),
+            new Place("painting-gallery", -Width / 2, 1.76f, Middle, 90),
+            new Place("desk", Width / 2, 0, DeskAt, -90),
+            new Place("ink-and-quill", Width / 2 - 0.41f, 0.7705f, DeskAt + 0.17f, -90),
+            new Place("painting-portrait", Width / 2, 1.85f, DeskAt, -90),
+            // The closet: two doors that don't open, 2 mm apart, and what you see between them.
+            new Place("closet-casing", Width / 2, 0, Middle, -90),
+            new Place("closet-door-left", Width / 2, 0, Middle + 0.476f, -90),
+            new Place("closet-door-right", Width / 2, 0, Middle - 0.476f, -90),
+            new Place("closet", Width / 2, 0, Middle, -90),
+            new Place("sputnik", Width / 2 + 0.62f, 0, Middle, -90),
+        };
+
+        // The hidden painting: save its picture as painting-hidden.png in the Textures folder, and it is there. It gets as large as
+        // the painting that it hides behind lets it, without showing. Until then there is only wall.
+        const string HidesBehind = "painting-gallery";
+        const float HiddenInside = 0.05f;           // meters, on every side
+        const float HiddenOffWall = 0.003f;
+
+        /// <summary>What you can't walk through and the ray stops at: the middle and the size of a box, in the room.</summary>
+        static readonly (Vector3 at, Vector3 size)[] Furniture =
+        {
+            (new Vector3(0, 0.45f, FarWall - 1.10f), new Vector3(2.08f, 0.9f, 2.20f)),   // bed
+            (new Vector3(0, 0.25f, FarWall - 2.46f), new Vector3(1.48f, 0.5f, 0.57f)),   // ottoman
+            (new Vector3(-Width / 2 + 0.43f, 0.45f, Middle), new Vector3(0.86f, 0.9f, 2.10f)), // sofa
+            (new Vector3(Width / 2 - 0.32f, 0.39f, DeskAt), new Vector3(0.64f, 0.78f, 1.24f)), // desk
+        };
+
+        const float FromWall = 0.25f, FromFurniture = 0.2f; // meters that your head keeps away when the thumbstick moves you
+        const float NoseRoom = 0.1f;                // and when you walk up to a wall yourself
+        const float Threshold = -0.12f;             // past this, you are through the doorway
+        const float WellClear = 0.65f, BesideIt = 1.05f; // meters from the middle of the monolith, in front of it and beside it
+
+        const float WhiteFor = 0.6f, WhiteFades = 5f; // seconds
+        const float WaltzAfter = 3.5f, WaltzFades = 5f, WaltzLoudness = 0.4f;
+        const float MoonHeardFrom = 2.4f, MoonOnlyAt = 0.7f; // meters from the doorway: between these, the waltz gives way to Enso
+
+        // After everything on the moon. The room's own queues are in its shaders: 3320 and 3340.
+        const int ClearQueue = 3300, DoorwayQueue = 3390, HandsQueue = 3500, RaysQueue = 3600;
+        const int RoomLayer = 8;
+        const string Folder = "EnsoBedroom/";
+
+        static Bedroom current;
+        static readonly int WhiteId = Shader.PropertyToID("_EnsoRoomWhite"), FarId = Shader.PropertyToID("_Far");
+
+        Action playerLeft;
+        WalkPlan plan;
+        GameObject room;
+        Mesh madeMesh;
+        AudioSource waltz;
+        Material doorwayWhite;
+        readonly List<Material> made = new List<Material>();
+        readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
+        readonly Dictionary<Material, int> usualQueue = new Dictionary<Material, int>();
+        Locomotion walking;
+        Func<Vector3, Vector3, Vector3> usualLimit;
+        Func<float, float, float> usualGround;
+        float usualReach, age;
+        bool inside, underway;
+
+        // ---------------- coming in and going out ----------------
+
+        /// <summary>
+        /// Loads the room in the background, so that Begin doesn't make the picture stutter. It keeps until Begin is called.
+        /// </summary>
+        public static void Prepare() => Get();
+
+        static Bedroom Get()
+        {
+            if (current == null)
+            {
+                current = new GameObject("Bedroom").AddComponent<Bedroom>();
+                current.StartCoroutine(current.LoadSlowly());
+            }
+            return current;
+        }
+
+        /// <summary>
+        /// Puts you in the bedroom, all white at first. Its doorway stands where the monolith does, and leads out on the side
+        /// with the text. playerLeft is called once, when you are well clear of that place. The room is gone by then.
+        /// </summary>
+        public static void Begin(Transform monolith, Action playerLeft)
+        {
+            var b = Get();
+            if (b.underway) return;
+            b.Enter(monolith, playerLeft);
+        }
+
+        void Enter(Transform monolith, Action left)
+        {
+            StopAllCoroutines();
+            if (room == null) Build();
+            underway = inside = true;
+            playerLeft = left;
+            age = 0;
+            transform.SetPositionAndRotation(new Vector3(monolith.position.x, 0, monolith.position.z),
+                Quaternion.Euler(0, monolith.eulerAngles.y, 0));
+
+            var rig = EnsoRig.Instance;
+            rig.PassThrough.Set(false); // the way out leads to the moon
+            foreach (var hand in new[] { rig.Left, rig.Right, rig.MousePointer }) (hand.Held as Grabbable)?.Drop();
+            walking = rig.Locomotion;
+            usualLimit = walking.Limit;
+            usualGround = walking.GroundAt;
+            usualReach = walking.Reach;
+            walking.Reach = 30; // the far corners are about 20 m from the middle of the moon base
+            walking.GroundAt = (x, z) => 0;
+            walking.Limit = Allowed;
+            walking.MoveTo(transform.TransformPoint(0, 0, StartsAt), transform.forward);
+
+            Pointer.Sees = 1 << RoomLayer;
+            BringForward(rig.GetComponentsInChildren<Renderer>(true));
+            BringForward(walking.Lines);
+            Shader.SetGlobalFloat(WhiteId, 1);
+            room.SetActive(true);
+        }
+
+        /// <summary>You are through the doorway. What is behind you goes, and only the moon is left.</summary>
+        void Vanish()
+        {
+            inside = false;
+            Destroy(room);
+            Pointer.Sees = ~0;
+            foreach (var m in usualQueue) if (m.Key != null) m.Key.renderQueue = m.Value;
+            usualQueue.Clear();
+            Shader.SetGlobalFloat(WhiteId, 0);
+            EnsoAudio.Ambience = 1;
+        }
+
+        void Leave()
+        {
+            walking.Limit = usualLimit;
+            walking.GroundAt = usualGround;
+            walking.Reach = usualReach;
+            underway = false;
+            current = null;
+            Destroy(gameObject);
+            playerLeft?.Invoke();
+        }
+
+        void OnDestroy()
+        {
+            foreach (var m in made) Destroy(m);
+            if (madeMesh != null) Destroy(madeMesh);
+            if (current == this) current = null;
+            if (inside) { Pointer.Sees = ~0; Shader.SetGlobalFloat(WhiteId, 0); } // the app is closing
+        }
+
+        /// <summary>Hands and rays are drawn after the room, or its walls would cover them.</summary>
+        void BringForward(IEnumerable<Renderer> renderers)
+        {
+            foreach (var r in renderers)
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null || usualQueue.ContainsKey(m)) continue;
+                    usualQueue[m] = m.renderQueue;
+                    m.renderQueue = m.renderQueue > 2500 ? RaysQueue : HandsQueue;
+                }
+        }
+
+        void Update()
+        {
+            if (!underway) return;
+            age += Time.deltaTime;
+            Vector3 head = transform.InverseTransformPoint(EnsoRig.HeadPosition);
+            if (inside)
+            {
+                float white = 1 - Mathf.SmoothStep(0, 1, (age - WhiteFor) / WhiteFades);
+                Shader.SetGlobalFloat(WhiteId, white);
+                if (doorwayWhite != null) Ui3D.SetColor(doorwayWhite, new Color(1, 1, 1, white));
+
+                float toDoorway = new Vector2(head.x, head.z - DoorWall).magnitude;
+                float moon = head.z < DoorWall ? 1 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(MoonHeardFrom, MoonOnlyAt, toDoorway));
+                EnsoAudio.Ambience = moon;
+                if (waltz.clip != null && !waltz.isPlaying && age - Time.deltaTime < WaltzAfter && age >= WaltzAfter) waltz.Play();
+                waltz.volume = WaltzLoudness * (1 - moon) * Mathf.Clamp01((age - WaltzAfter) / WaltzFades);
+
+                if (head.z < Threshold) Vanish();
+                else KeepIn(head);
+            }
+            if (!inside && (head.z <= -WellClear || Mathf.Abs(head.x) >= BesideIt || head.z >= WellClear)) Leave();
+        }
+
+        // ---------------- walking ----------------
+
+        static WalkPlan MakePlan()
+        {
+            var solid = new WalkPlan.Area[Furniture.Length];
+            for (int i = 0; i < solid.Length; i++)
+            {
+                var (at, size) = Furniture[i];
+                solid[i] = new WalkPlan.Area(at.x - size.x / 2, at.x + size.x / 2, at.z - size.z / 2, at.z + size.z / 2).Grown(FromFurniture);
+            }
+            float side = DoorWidth / 2 - 0.18f;
+            return new WalkPlan(new WalkPlan.Area(-Width / 2 + FromWall, Width / 2 - FromWall, DoorWall + FromWall, FarWall - FromWall),
+                new WalkPlan.Area(-side, side, -WellClear - 0.25f, DoorWall + FromWall + 0.1f), solid);
+        }
+
+        /// <summary>For Locomotion: where a step or a teleport to this place takes you.</summary>
+        Vector3 Allowed(Vector3 from, Vector3 to)
+        {
+            Vector3 at = transform.InverseTransformPoint(to);
+            if (inside) plan.Nearest(ref at.x, ref at.z);
+            else at.z = Mathf.Min(at.z, -WellClear); // the monolith is about to stand here again
+            Vector3 spot = transform.TransformPoint(at);
+            return new Vector3(spot.x, to.y, spot.z);
+        }
+
+        /// <summary>When you walk into a wall on your own feet, the room moves along with you, so that you never see behind it.</summary>
+        void KeepIn(Vector3 head)
+        {
+            float x = head.x, z = head.z;
+            if (!EnsoRig.Instance.XrActive) plan.Nearest(ref x, ref z); // the keyboard doesn't ask Locomotion
+            else if (z < DoorWall + NoseRoom && Mathf.Abs(x) < DoorWidth / 2) x = Mathf.Clamp(x, -DoorWidth / 2 + NoseRoom, DoorWidth / 2 - NoseRoom);
+            else
+            {
+                x = Mathf.Clamp(x, -Width / 2 + NoseRoom, Width / 2 - NoseRoom);
+                z = Mathf.Clamp(z, DoorWall + NoseRoom, FarWall - NoseRoom);
+            }
+            if (x == head.x && z == head.z) return;
+            EnsoRig.Instance.transform.position += transform.TransformVector(x - head.x, 0, z - head.z);
+        }
+
+        // ---------------- building ----------------
+
+        IEnumerator LoadSlowly()
+        {
+            foreach (var piece in Layout)
+                yield return Resources.LoadAsync<GameObject>(Folder + "Models/" + piece.Model);
+            foreach (string name in MaterialNames())
+                yield return Resources.LoadAsync<Material>(Folder + "Materials/" + name);
+            yield return Resources.LoadAsync<AudioClip>(Folder + "Sounds/blue-danube");
+            if (room == null) Build();
+        }
+
+        static IEnumerable<string> MaterialNames()
+        {
+            var names = new HashSet<string>();
+            foreach (var piece in Layout)
+            {
+                var model = Resources.Load<GameObject>(Folder + "Models/" + piece.Model);
+                if (model == null) continue;
+                foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+                    foreach (var m in r.sharedMaterials) if (m != null) names.Add(m.name);
+            }
+            return names;
+        }
+
+        void Build()
+        {
+            plan = MakePlan();
+            room = new GameObject("Room");
+            room.SetActive(false);
+            room.transform.SetParent(transform, false);
+            var down = Resources.Load<AudioClip>(Folder + "Sounds/door-handle-down");
+            var up = Resources.Load<AudioClip>(Folder + "Sounds/door-handle-up");
+            var scrape = Resources.Load<AudioClip>(Folder + "Sounds/painting-scrape");
+            foreach (var place in Layout)
+            {
+                var piece = Piece(place);
+                if (piece == null) continue;
+                if (place.Model == "room" || place.Model == "closet") Mask(piece);
+                var lever = place.Model.StartsWith("closet-door") ? Find(piece, "Handle") : null;
+                if (lever != null) DoorHandle.Create(piece, lever, down, up);
+                if (place.Model == HidesBehind) Hide(piece);
+                if (place.Model.StartsWith("painting-")) WallPainting.Create(piece, scrape);
+            }
+            Colliders();
+
+            // Until the white has faded, the doorway is white too.
+            var quad = Ui3D.Quad(room.transform, "White doorway", new Vector2(DoorWidth + 0.2f, DoorHeight + 0.2f), Color.white,
+                new Vector3(0, DoorHeight / 2, -0.24f), false);
+            quad.transform.localRotation = Quaternion.Euler(0, 180, 0);
+            doorwayWhite = Ui3D.Transparent(Color.white);
+            doorwayWhite.renderQueue = DoorwayQueue;
+            made.Add(doorwayWhite);
+            quad.GetComponent<MeshRenderer>().sharedMaterial = doorwayWhite;
+
+            waltz = room.AddComponent<AudioSource>();
+            waltz.clip = Resources.Load<AudioClip>(Folder + "Sounds/blue-danube");
+            if (waltz.clip == null) Debug.LogWarning("[Enso] blue-danube is missing from Resources/EnsoBedroom/Sounds, so the bedroom is silent.");
+            waltz.playOnAwake = false;
+            waltz.spatialBlend = 0;
+            waltz.volume = 0;
+
+            foreach (var t in room.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = RoomLayer;
+        }
+
+        /// <summary>One model at its place, in the app's materials.</summary>
+        Transform Piece(Place place)
+        {
+            var model = Resources.Load<GameObject>(Folder + "Models/" + place.Model);
+            if (model == null) { Debug.LogWarning("[Enso] " + place.Model + " is missing from Resources/EnsoBedroom/Models."); return null; }
+            var piece = new GameObject(place.Model).transform;
+            piece.SetParent(room.transform, false);
+            piece.localPosition = place.At;
+            piece.localRotation = Quaternion.Euler(0, place.Turned, 0);
+            // The model keeps the turn and scale that it was imported with.
+            Instantiate(model, piece, false);
+            foreach (var r in piece.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) mats[i] = Named(mats[i] != null ? mats[i].name : "");
+                r.sharedMaterials = mats;
+            }
+            return piece;
+        }
+
+        /// <summary>Puts the hidden painting on the wall behind this one, if its picture is there.</summary>
+        void Hide(Transform behind)
+        {
+            var picture = Resources.Load<Texture2D>(Folder + "Textures/painting-hidden");
+            if (picture == null) return;
+            Bounds cover = WallPainting.SizeOf(behind);
+            float wide = cover.size.x - 2 * HiddenInside, high = cover.size.y - 2 * HiddenInside;
+            float shape = picture.width / (float)picture.height;
+            var size = new Vector2(Mathf.Min(wide, high * shape), Mathf.Min(high, wide / shape)) / 2;
+            var mesh = new Mesh { name = "Hidden painting" };
+            // Seen from the room, its left is at +X.
+            mesh.vertices = new[] { new Vector3(size.x, -size.y), new Vector3(-size.x, -size.y), new Vector3(-size.x, size.y), new Vector3(size.x, size.y) };
+            mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+            mesh.normals = new[] { Vector3.forward, Vector3.forward, Vector3.forward, Vector3.forward };
+            mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+            madeMesh = mesh;
+            var go = new GameObject("Hidden painting");
+            go.transform.SetParent(room.transform, false);
+            go.transform.localRotation = behind.localRotation;
+            go.transform.localPosition = behind.localPosition + behind.localRotation * new Vector3(cover.center.x, cover.center.y, HiddenOffWall);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var material = new Material(Named("Portrait painting")) { name = "Hidden painting", mainTexture = picture };
+            made.Add(material);
+            go.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        Material Named(string name)
+        {
+            if (materials.TryGetValue(name, out var found)) return found;
+            var m = Resources.Load<Material>(Folder + "Materials/" + name);
+            if (m == null)
+            {
+                Debug.LogWarning("[Enso] There is no material called \"" + name + "\" in Resources/EnsoBedroom/Materials, so what uses it is plain white.");
+                m = Resources.Load<Material>(Folder + "Materials/Chalk");
+            }
+            return materials[name] = m;
+        }
+
+        static Transform Find(Transform piece, string name)
+        {
+            foreach (var t in piece.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+            Debug.LogWarning("[Enso] The model " + piece.name + " has no part called " + name + ".");
+            return null;
+        }
+
+        /// <summary>Draws the walls, floor and ceiling of the room or the closet twice more, to keep the moon out. See EnsoBedroomMask.shader.</summary>
+        void Mask(Transform shell)
+        {
+            var shader = Resources.Load<Shader>("EnsoBedroomMask");
+            if (shader == null) { Debug.LogWarning("[Enso] EnsoBedroomMask shader not found, so the moon shows inside the bedroom."); return; }
+            var close = new Material(shader) { name = "Keep the moon out" };
+            var far = new Material(shader) { name = "Make room for the room", renderQueue = ClearQueue };
+            far.SetFloat(FarId, 1);
+            made.Add(close);
+            made.Add(far);
+            foreach (var filter in shell.GetComponentsInChildren<MeshFilter>(true))
+                foreach (var material in new[] { close, far })
+                {
+                    var go = new GameObject(material.name);
+                    go.transform.SetParent(filter.transform, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                    var all = new Material[filter.sharedMesh.subMeshCount];
+                    for (int i = 0; i < all.Length; i++) all[i] = material;
+                    go.AddComponent<MeshRenderer>().sharedMaterials = all;
+                }
+        }
+
+        void Colliders()
+        {
+            const float thick = 0.3f;
+            float side = (Width - DoorWidth) / 2;
+            void Solid(Vector3 at, Vector3 size)
+            {
+                var box = room.AddComponent<BoxCollider>();
+                box.center = at;
+                box.size = size;
+            }
+            foreach (var (at, size) in Furniture) Solid(at, size);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Solid(new Vector3(s * (Width + thick) / 2, Height / 2, Middle), new Vector3(thick, Height, Length));
+                Solid(new Vector3(s * (DoorWidth + side) / 2, Height / 2, DoorWall - thick / 2), new Vector3(side, Height, thick));
+            }
+            Solid(new Vector3(0, Height / 2, FarWall + thick / 2), new Vector3(Width, Height, thick));
+            Solid(new Vector3(0, (Height + DoorHeight) / 2, DoorWall - thick / 2), new Vector3(DoorWidth, Height - DoorHeight, thick));
+            Solid(new Vector3(0, -thick / 2, Middle), new Vector3(Width, thick, Length));
+            Solid(new Vector3(0, Height + thick / 2, Middle), new Vector3(Width, thick, Length));
+        }
+    }
+}

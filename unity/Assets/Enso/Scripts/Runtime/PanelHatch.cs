@@ -29,6 +29,9 @@ namespace Enso.UnityApp
 
         enum State { Out, Hiding, Hidden, Returning }
 
+        /// <summary>While this is set, no panel can be seen or used. Those that are out come back when it ends.</summary>
+        public static bool AllAway;
+
         State state = State.Out;
         PopOutPanel panel;
         int columns, rows;
@@ -159,7 +162,14 @@ namespace Enso.UnityApp
 
         void LateUpdate()
         {
-            if (state == State.Out) return;
+            if (energyShape != null) energyShape.forceRenderingOff = AllAway;
+            if (state == State.Out)
+            {
+                if (panel.gameObject.activeSelf != AllAway) return;
+                if (AllAway) panel.Grab.Drop();
+                panel.gameObject.SetActive(!AllAway);
+                return;
+            }
             if (state == State.Hiding)
             {
                 age += Time.deltaTime;

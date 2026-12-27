@@ -20,6 +20,13 @@ namespace Enso.UnityApp
     {
         public const float MaxDistance = 30f;
 
+        /// <summary>
+        /// How much of Enso's own music comes through, 0 to 1. Only for places away from the moon, which fade it out and
+        /// back in. Your master volume is MasterBus.Level, and that works on the other places' music too.
+        /// </summary>
+        public static float Ambience { get => ambience; set => ambience = Mathf.Clamp01(value); }
+        static volatile float ambience = 1;
+
         /// <summary>Gain vs. distance (meters) for the orb sources: full level within 0.5 m.</summary>
         public static float Rolloff(float d) => d <= 0.5f ? 1f : 1f / (1f + 0.4f * (d - 0.5f));
 
@@ -98,6 +105,7 @@ namespace Enso.UnityApp
         EnsoSynth synth;
         int left, right;
         float[] l = new float[2048], r = new float[2048];
+        float heard = 1; // the ambience at the end of the last round
 
         /// <summary>The same channel twice plays it in both ears.</summary>
         public void Play(EnsoSynth s, int leftChannel, int rightChannel)
@@ -116,9 +124,14 @@ namespace Enso.UnityApp
             synth.ReadAt(now, left, l, frames);
             if (right != left) synth.ReadAt(now, right, r, frames);
             var second = right != left ? r : l;
+            float gain = heard, step = (EnsoAudio.Ambience - heard) / frames; // glides there, so that it doesn't click
             for (int i = 0; i < frames; i++)
+            {
+                gain += step;
                 for (int c = 0; c < channels; c++)
-                    data[i * channels + c] *= channels == 1 ? 0.5f * (l[i] + second[i]) : (c & 1) == 0 ? l[i] : second[i];
+                    data[i * channels + c] *= gain * (channels == 1 ? 0.5f * (l[i] + second[i]) : (c & 1) == 0 ? l[i] : second[i]);
+            }
+            heard = gain;
         }
     }
 
@@ -153,6 +166,7 @@ namespace Enso.UnityApp
             level = Mathf.Clamp01(PlayerPrefs.GetFloat(LevelKey, StartLevel));
             Muted = false;
             saveAt = float.MaxValue;
+            EnsoAudio.Ambience = 1;
             limiter = new MasterLimiter(AudioSettings.outputSampleRate) { UserGain = Gain };
         }
 

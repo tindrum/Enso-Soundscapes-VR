@@ -6,6 +6,11 @@
 // It comes and goes in a barrier of blue light, one unit of its 1 x 4 x 9 to a square.
 // When the energy beams from the sun to Planet X come around, it leaves by itself, slowly: the squares
 // stay on it and turn from blue to yellow, orange and red first. The hatch goes dark until they are past.
+//
+// You can't walk or teleport up against it. If it is built around you, you are held inside, where it is dark and only
+// bright things show through. Stay there for a minute and a journey begins, once in every run: the light show
+// (StargateShow.cs), then the bedroom (Bedroom.cs), and out through its doorway to where the monolith stands,
+// which stays blank until it is put away and brought back.
 // The words are in Resources/EnsoGuide/monolith-guide.txt.
 using UnityEngine;
 
@@ -33,6 +38,12 @@ namespace Enso.UnityApp
         const float BeamClearance = 1f;                         // meters between the beams and its nearest corner: as far as orbs explode
         const float Spare = 10f;                                // seconds left over, in case it was still arriving
 
+        // Around it and inside it.
+        const float KeepAway = 0.3f;                            // meters from its sides that you can walk or teleport to
+        const float SideRoom = 0.13f, FaceRoom = 0.12f;         // the same from inside: to its narrow sides, and to its front and back
+        const float DarkFrom = 2.5f, DarkAt = 4.2f;             // seconds: when it gets dark inside, as the squares clear
+        const float JourneyAfter = 30f;                         // seconds inside
+
         // ---- the text, in meters, with heights from the foot of the monolith ----
         const float LetterSize = 0.07f, Margin = 0.1f;
         const float WindowBottom = 0.66f, WindowTop = 3.16f, FadeOver = 0.2f;
@@ -46,9 +57,17 @@ namespace Enso.UnityApp
 
         enum State { In, Arriving, Out, Leaving }
         State state = State.In;
-        MeshRenderer slab, barrier;
+        enum Journey { None, Lights, Room }
+        Journey journey = Journey.None;
+        bool travelled;     // there is one journey in every run
+        bool blank;         // no text, since the journey
+        bool held;          // it was built around you, so you can't get out
+        bool confined;      // only the way out is left to use
+        float insideFor;    // seconds
+        SlabLimits limits;
+        MeshRenderer slab, barrier, inside;
         BoxCollider box;
-        Material slabMat, barrierMat;
+        Material slabMat, barrierMat, insideMat;
         Mesh cube;
         GuideLetters page, playing, pausedLine, below;
         HatchDome dome;
@@ -60,7 +79,8 @@ namespace Enso.UnityApp
         float dragHeight;
 
         static readonly int PlaceId = Shader.PropertyToID("_Monolith"), ShadeId = Shader.PropertyToID("_MonolithShade"),
-            AgeId = Shader.PropertyToID("_Age"), HeatId = Shader.PropertyToID("_Heat"), ClockId = Shader.PropertyToID("_Clock"), LeavingId = Shader.PropertyToID("_Leaving");
+            AgeId = Shader.PropertyToID("_Age"), HeatId = Shader.PropertyToID("_Heat"), ClockId = Shader.PropertyToID("_Clock"),
+            InsideId = Shader.PropertyToID("_Inside"), DarkId = Shader.PropertyToID("_Dark"), LeavingId = Shader.PropertyToID("_Leaving");
 
         public static Monolith Create(Transform parent)
         {
@@ -94,6 +114,11 @@ namespace Enso.UnityApp
             slab = Box("Slab", slabMat);
             barrierMat = Load("EnsoMonolithBarrier", "the monolith comes and goes without its barrier");
             if (barrierMat != null) barrier = Box("Barrier", barrierMat);
+
+            insideMat = Load("EnsoMonolithInside", "it isn't dark inside the monolith");
+            if (insideMat != null) inside = Box("Inside", insideMat);
+            limits = new SlabLimits(at.x, at.z, transform.right.x, transform.right.z, Width / 2, Depth / 2);
+            EnsoRig.Instance.Locomotion.Limit = Limit;
 
             box = gameObject.AddComponent<BoxCollider>();
             box.isTrigger = true;
@@ -156,6 +181,8 @@ namespace Enso.UnityApp
             Destroy(cube);
             Destroy(slabMat);
             if (barrierMat != null) Destroy(barrierMat);
+            if (insideMat != null) Destroy(insideMat);
+            Confine(false);
             Shader.SetGlobalVector(ShadeId, Vector4.zero);
         }
 
@@ -168,9 +195,15 @@ namespace Enso.UnityApp
                 state = State.Arriving;
                 read = 0;
                 wait = WaitFirst;
-                paused = false;
+                paused = blank = false;
+                held = HeadInside;
             }
-            else if (state == State.Out) state = State.Leaving;
+            else if (state == State.Out)
+            {
+                if (journey == Journey.Lights) StargateShow.Cancel(); // the green light is the way out of the show too
+                journey = Journey.None;
+                state = State.Leaving;
+            }
             else if (Waiting) { HurryUp(); return; }
             else return;
             cover = 0;
@@ -178,6 +211,81 @@ namespace Enso.UnityApp
             dragger = null;
             knockUntil = Time.time + KnockSeconds;
         }
+
+        // ---------------- around it and inside it ----------------
+
+        static Vector3 Head => EnsoRig.HeadPosition;
+        bool HeadInside => limits.Distance(Head.x, Head.z) == 0 && Head.y < transform.position.y + Height;
+
+        /// <summary>Where the thumbsticks may take you while it is there.</summary>
+        Vector3 Limit(Vector3 from, Vector3 to)
+        {
+            if (state == State.In || journey == Journey.Room) return to;
+            var (x, z) = held ? limits.KeepIn(to.x, to.z, SideRoom, FaceRoom) : limits.KeepOut(from.x, from.z, to.x, to.z, KeepAway);
+            return new Vector3(x, to.y, z);
+        }
+
+        /// <summary>You are held in there, and it is closed: the squares cover everything whenever this begins or ends.</summary>
+        bool Confined => held && (state == State.Out || state == State.Arriving && age >= SolidAt || state == State.Leaving && Stage <= CoverFrom);
+
+        /// <summary>Leaves you nothing to use but the way out: hides the decorations, the panels and the other hatches' lights.</summary>
+        void Confine(bool on)
+        {
+            if (confined == on) return;
+            confined = on;
+            Pointer.Only = on ? dome.Ball : null;
+            HatchDome.Alone = on ? dome : null;
+            PanelHatch.AllAway = on;
+            MoonGround.DecorationsShown = !on;
+        }
+
+        void StayInside()
+        {
+            if (state == State.In || journey == Journey.None && limits.Distance(Head.x, Head.z) > KeepAway) held = false; // or you stepped out in your real room
+            if (!held || state != State.Out || journey != Journey.None) { insideFor = 0; return; }
+            if (HeadInside) insideFor += Time.deltaTime;
+            if (insideFor >= JourneyAfter && !travelled) StartJourney();
+        }
+
+        /// <summary>In the Editor, right-click the component's title while the monolith is out to go without waiting.</summary>
+        [ContextMenu("Start The Journey Now")]
+        void StartJourney()
+        {
+            if (state != State.Out || journey != Journey.None) return;
+            var you = EnsoRig.Instance;
+            Vector3 look = Locomotion.OnFloor(Vector2.up, you.Head);
+            if (!HeadInside) you.Locomotion.MoveTo(transform.position, look);
+            held = true;
+            journey = Journey.Lights;
+            dragger = null;
+            Confine(true);
+            Bedroom.Prepare();
+            StargateShow.Begin(look, EnterRoom);
+        }
+
+        /// <summary>The show is over, and still covers everything in white.</summary>
+        void EnterRoom()
+        {
+            if (journey != Journey.Lights) return;
+            journey = Journey.Room;
+            travelled = true;
+            held = false;
+            Confine(false);
+            Draw();
+            Bedroom.Begin(transform, LeaveRoom);
+        }
+
+        /// <summary>You are out on the moon again, and it stands where the room was.</summary>
+        void LeaveRoom()
+        {
+            if (journey != Journey.Room) return;
+            journey = Journey.None;
+            blank = true;
+            shown = 0;
+            Draw();
+        }
+
+        // ---------------- making way for the beams ----------------
 
         /// <summary>Its cover is on, and waits for the beams to come closer.</summary>
         bool Waiting => state == State.Leaving && age >= CoverFrom && age < CoverFrom + cover;
@@ -204,6 +312,7 @@ namespace Enso.UnityApp
         /// <summary>Leaves in time for the beams. True from then until they are clear of its place.</summary>
         bool MakeWay()
         {
+            if (journey != Journey.None) return false; // they pass unseen meanwhile
             double left = zone.SecondsUntil(OrbitArray.BeamAngle, OrbitArray.BeamSpeed);
             if (left > CoverFrom + CoverSeconds + (LeaveSeconds - CoverFrom) + Spare) return false;
             LeaveSlowly();
@@ -226,6 +335,7 @@ namespace Enso.UnityApp
         void Update()
         {
             bool beams = MakeWay();
+            StayInside();
             bool resting = state == State.In || state == State.Out;
             if (!resting)
             {
@@ -234,15 +344,17 @@ namespace Enso.UnityApp
                 if (state == State.Arriving && before < SolidAt && age >= SolidAt) knockUntil = Time.time + KnockSeconds;
                 if (Stage >= (state == State.Arriving ? ArriveSeconds : LeaveSeconds)) state = state == State.Arriving ? State.Out : State.In;
             }
-            shown = Mathf.MoveTowards(shown, state == State.Out ? 1 : 0, Time.deltaTime / (state == State.Out ? TextIn : TextOut));
-            if (state == State.Out && !paused && dragger == null)
+            shown = Mathf.MoveTowards(shown, state == State.Out && !blank ? 1 : 0, Time.deltaTime / (state == State.Out ? TextIn : TextOut));
+            if (state == State.Out && !blank && !paused && dragger == null)
             {
                 if (wait > 0) wait -= Time.deltaTime;
                 else read = Mathf.Min(read + ScrollSpeed * Time.deltaTime, longest);
             }
+            Confine(Confined);
             dome.Dark = beams && state == State.In;
             dome.Pulsing = state == State.In && !beams;
-            dome.Usable = dome.Pulsing || state == State.Out || Waiting;
+            dome.Usable = dome.Pulsing || state == State.Out && journey != Journey.Room || Waiting;
+            dome.Beacon = dome.Usable && state != State.In && (held || HeadInside);
             if (!resting || state == State.Out) Draw();
 
             float strength = Time.time < knockUntil ? Knock : resting || Waiting ? 0 : Rumble();
@@ -264,8 +376,15 @@ namespace Enso.UnityApp
             float age = Stage;
             bool arriving = state == State.Arriving, leaving = state == State.Leaving;
             // Whenever this appears or disappears, the barrier hides it or looks just like it.
-            slab.enabled = state == State.Out || arriving && age >= SolidAt || leaving && age < SolidAt;
-            box.enabled = state == State.Out;
+            bool gone = journey == Journey.Room, within = !gone && state != State.In && HeadInside;
+            slab.enabled = state == State.Out && !gone || arriving && age >= SolidAt || leaving && age < SolidAt;
+            box.enabled = state == State.Out && !gone && !held && !within; // it would be in the way of your own rays
+            if (inside != null)
+            {
+                float black = arriving ? Mathf.InverseLerp(DarkFrom, DarkAt, age) : leaving ? Mathf.InverseLerp(SolidAt, SolidFrom, age) : 1;
+                inside.enabled = within && black > 0;
+                insideMat.SetFloat(DarkId, black);
+            }
             if (barrier != null)
             {
                 barrier.enabled = arriving || leaving;
@@ -273,17 +392,18 @@ namespace Enso.UnityApp
                 barrierMat.SetFloat(LeavingId, leaving ? 1 : 0);
                 barrierMat.SetFloat(HeatId, Heat);
                 barrierMat.SetFloat(ClockId, Time.time);
+                barrierMat.SetFloat(InsideId, within ? 1 : 0);
             }
 
             // Its shadow on the moon (see MoonLight.cginc) is always full size. It fades in as the monolith
             // fills in, and out as the squares go.
             float dark = arriving ? Mathf.InverseLerp(SolidFrom, SolidAt, age)
-                : leaving ? Mathf.InverseLerp(LeaveSeconds, GoneFrom, age) : state == State.Out ? 1 : 0;
+                : leaving ? Mathf.InverseLerp(LeaveSeconds, GoneFrom, age) : state == State.Out && !gone ? 1 : 0;
             Vector3 at = transform.position, right = transform.right;
             Shader.SetGlobalVector(PlaceId, new Vector4(at.x, at.z, Width / 2, Depth / 2));
             Shader.SetGlobalVector(ShadeId, new Vector4(right.x, right.z, at.y + Height, dark));
 
-            bool lit = shown > 0;
+            bool lit = shown > 0 && !gone && !within;
             page.transform.localPosition = new Vector3(page.transform.localPosition.x, StartTop + read, page.transform.localPosition.z);
             page.gameObject.SetActive(lit);
             below.gameObject.SetActive(lit);
@@ -297,7 +417,7 @@ namespace Enso.UnityApp
         /// <summary>The bumper.</summary>
         public void Switch(Pointer p)
         {
-            if (state != State.Out) return;
+            if (state != State.Out || blank) return;
             paused = !paused;
             wait = 0;
             p.Rumble = 0.6f;
@@ -307,7 +427,7 @@ namespace Enso.UnityApp
 
         public void Press(Pointer p, RaycastHit hit)
         {
-            if (state != State.Out || dragger != null || !OnFace(p, out dragHeight)) return;
+            if (state != State.Out || blank || dragger != null || !OnFace(p, out dragHeight)) return;
             dragger = p;
             wait = 0;
         }

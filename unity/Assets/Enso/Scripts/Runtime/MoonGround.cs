@@ -79,6 +79,18 @@ namespace Enso.UnityApp
             set { if (ground != null) ground.gameObject.SetActive(value); }
         }
 
+        static readonly System.Collections.Generic.List<Renderer> decorations = new System.Collections.Generic.List<Renderer>();
+
+        /// <summary>False hides only the decorations and their shadows.</summary>
+        public static bool DecorationsShown
+        {
+            set
+            {
+                foreach (var model in decorations) if (model != null) model.forceRenderingOff = !value;
+                DecorationShadows.Hidden = !value;
+            }
+        }
+
         /// <summary>Call once when the app starts. Uses the scene's Moon object, or makes one if the scene has none.</summary>
         public static void Create()
         {
@@ -105,6 +117,8 @@ namespace Enso.UnityApp
             // Decorations are only to look at. A collider on one would stop the controllers' beams.
             foreach (var hit in ground.GetComponentsInChildren<Collider>(true)) hit.enabled = false;
             DecorationShadows.Find(new[] { ground.gameObject });
+            ground.GetComponentsInChildren(true, decorations);
+            DecorationsShown = true;
         }
 
         static void Build(Transform home)
