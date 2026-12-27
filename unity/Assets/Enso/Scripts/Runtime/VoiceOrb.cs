@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — one instrument, as a round metal orb in the room.
 // Its sound plays from two sources placed either side of it (left and right
 // channels), so moving the orb moves the instrument. Pull the trigger on the plates, from the front or the back,
-// around its core to play a note, or hold it and drag to play each one you cross. The trigger
+// around its core to play a note, or hold it and drag to play every other one you cross. The trigger
 // also plays any sound orbs behind it. The
 // plates are a clock face of one octave: all twelve notes
 // in order of pitch, rising counterclockwise with C at 12, or only the notes in the current
@@ -161,6 +161,7 @@ namespace Enso.UnityApp
                 notesScale = scale;
                 notes = Theory.ClockNotes(scale);
                 strokes.Clear(); // the regions have moved
+                strums.Clear();
                 freshNotes = true;
             }
             if (Rolling) return; // the line follows your hand
@@ -320,6 +321,9 @@ namespace Enso.UnityApp
             turning = other.turning;
             Way = other.Way;
         }
+
+        /// <summary>From now on it wants to face this way. It stays so only if it is tilted.</summary>
+        public void TurnTo(Quaternion way) => Way = way;
 
         /// <summary>Puts it back where it was in the last run.</summary>
         public void Restore(Vector3 at, Quaternion way, bool tilted, float spin, float controlsAt)
@@ -684,7 +688,8 @@ namespace Enso.UnityApp
         public void Drag(Pointer p) { }
         public void Release(Pointer p) => strokes.Remove(p);
 
-        // Dragging plays each region you cross, even those passed between two frames. A fast sweep is
+        // Dragging plays the regions you cross, even those passed between two frames, but none right next to the one
+        // before it on this orb (Strum.cs). A fast sweep is
         // spread out a little so that it can be heard as separate notes. If you get too far ahead of the
         // sound, it skips some, but always plays the one you end on.
         const float NoteGap = 0.045f;  // seconds between notes at the fastest
@@ -692,8 +697,9 @@ namespace Enso.UnityApp
         const float PastSeam = 0.1f;   // of a region: how far past a seam counts, so a shaky hand doesn't trill
         const int PathSteps = 24;
 
-        struct Stroke { public Vector2 At; public int Region, Frame; } // Region: the last one played
+        struct Stroke { public Vector2 At; public int Region, Frame; } // Region: the last one crossed
         readonly Dictionary<Pointer, Stroke> strokes = new Dictionary<Pointer, Stroke>();
+        readonly Dictionary<Pointer, Strum> strums = new Dictionary<Pointer, Strum>();
         readonly List<int> waiting = new List<int>();
         float nextNote;
 
@@ -718,10 +724,13 @@ namespace Enso.UnityApp
                 strokes.Remove(p); // on the core or the wall: silent until you are back on the plates
                 return;
             }
+            if (!strums.TryGetValue(p, out Strum strum)) strums[p] = strum = new Strum();
+            strum.On(p.Pulls, Time.unscaledTime);
             if (!strokes.TryGetValue(p, out Stroke s) || s.Frame < Time.frameCount - 1)
             {
                 s = new Stroke { Region = region };
-                if (Time.unscaledTime >= nextNote && waiting.Count == 0) PlayNow(notes[region]); else PlayNext(notes[region]);
+                if (!strum.Plays(region, notes.Length)) { }
+                else if (Time.unscaledTime >= nextNote && waiting.Count == 0) PlayNow(notes[region]); else PlayNext(notes[region]);
             }
             else for (int i = 1; i <= PathSteps; i++)
             {
@@ -729,7 +738,7 @@ namespace Enso.UnityApp
                 int next = Theory.ClockRegion(at.x, at.y, notes.Length, s.Region, PastSeam);
                 if (next == s.Region) continue;
                 s.Region = next;
-                PlayNext(notes[next]);
+                if (strum.Plays(next, notes.Length)) PlayNext(notes[next]);
             }
             s.At = to;
             s.Frame = Time.frameCount;

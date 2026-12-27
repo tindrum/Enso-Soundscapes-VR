@@ -81,7 +81,7 @@ namespace Enso.UnityApp
             Cam.clearFlags = CameraClearFlags.SolidColor;
             Cam.backgroundColor = new Color(0.035f, 0.04f, 0.05f);
 
-            left = new Pointer("Left", origin);
+            left = new Pointer("Left", origin) { IsLeft = true };
             right = new Pointer("Right", origin);
             mouse = new Pointer("Mouse", origin) { ShowRay = false };
             offHand = new Pointer("Off Hand", origin) { ShowRay = false };

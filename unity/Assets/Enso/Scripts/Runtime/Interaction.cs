@@ -94,6 +94,8 @@ namespace Enso.UnityApp
         public float Touch;           // rumble from what the empty hand is touching: 0..1
         public float Event { get; private set; } // rumble from something happening elsewhere, whatever the hand is doing: 0..1
         public bool Pressed;          // the trigger
+        public int Pulls { get; private set; } // how often it has gone down
+        public bool IsLeft;           // the left hand's controller
         public float Grip;            // how far the grip is squeezed, 0..1
         public bool Bumper;
         public IGrippable Held { get; private set; }
@@ -217,6 +219,7 @@ namespace Enso.UnityApp
         {
             Rumble = 0;
             bool down = Pressed && !wasPressed, centered = Stick.magnitude < StickCentered;
+            if (down) Pulls++;
             bool onControl = Active is IStickTarget held && held.UsesStick;
             stickFresh = onControl && (stickFresh || centered);
             StickTaken = onControl || StickTaken && !centered;
@@ -435,8 +438,7 @@ namespace Enso.UnityApp
         public Pointer Holder => holder;
         /// <summary>That hand has just yanked or flicked it away.</summary>
         public bool Yanked => holder != null && pull.Yanked;
-        /// <summary>Where this was when that hand last rested, and how many seconds ago that was.</summary>
-        public Vector3 RestedAt { get; private set; }
+        /// <summary>How many seconds ago that hand last rested.</summary>
         public float SinceRest => pull.SinceRest;
 
         const float StickSpeed = 1.6f, Deadzone = 0.15f, Nearest = 0.3f, Farthest = 8f;
@@ -460,7 +462,6 @@ namespace Enso.UnityApp
             offset = transform.position - hit.point;
             Vector3 at = p.Origin + p.Direction * Forearm;
             pull.Start(at.x, at.y, at.z);
-            RestedAt = transform.position;
             Gripped?.Invoke();
         }
 
@@ -482,7 +483,6 @@ namespace Enso.UnityApp
             // Something picked up from outside these limits stays where it is until you push or pull it.
             if (push != 0) dist = Mathf.Clamp(dist + push, Nearest, Farthest);
             transform.position = p.Origin + p.Direction * dist + offset;
-            if (pull.SinceRest <= 0) RestedAt = transform.position;
             if (!TurnsItself) EnsoRig.FaceViewer(transform);
         }
 

@@ -22,7 +22,7 @@ controls. Each has one job:
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
 | The planes of light in the Stargate show | Hold to drop circles on them, four a second (two with **Photosensitive safe** checked), that ripple and change their colors | – | – |
-| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
+| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every other note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
@@ -134,6 +134,11 @@ It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 **Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
 evenly spaced, with a small gap between them. Before you let go, you can still pull it out again.
 
+- **Right on top of another,** it snaps in front or behind, whichever side it came from.
+- **It turns to match.** Within about 30 cm of its place, the orb you hold starts turning to lie parallel to the other, and by 10 cm it is. Move away and it turns back.
+- **With an orb in each hand,** the right one turns to match and snaps to the left one, never the other way round.
+- **Orbs are solid.** You can't push one inside another. It stops there or slides along, and is back in your hand once there is room. A yank out of a stack still goes straight through.
+
 - **The snap indication rings show what will happen.** They are thin rings on the front and back edges of every orb, and you only see them now:
 
   | The two edges that will meet | It means |
@@ -158,7 +163,7 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
   | Two stacks, one in each hand | The front one does as the back one |
 
   From then on they turn with the stack, and an orb you take out keeps them where they are. **Reset layout** slides them back to where they started.
-- **Back to back, orbs don't snap.** Turn one round and you can place it as close to another as you like.
+- **Orbs that face opposite ways don't snap** and aren't flipped round. Turn one round and you can rest it against another, back to back or face to face. It turns parallel and stays so when you let go.
 - The notes are see-through, like colored gel in light, so you can see the orbs behind.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
 
@@ -290,7 +295,9 @@ A full turn takes about 45 cm of dragging at an orb 2 m away. The words above th
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't
 change the notes the music plays.
 
-**Dragging** with the trigger held plays each note you cross. You can start outside the orbs: pull the trigger while you point at nothing, or at
+**Dragging** with the trigger held plays the notes you cross, but skips any note right next to the one it just played on the same orb, so you hear every other one, and only those light up.
+In the key there are seven notes, so a second time round plays the ones that the first left out. Each orb counts by itself, so notes on different orbs never silence each other. A new pull always plays, and so does coming
+back after about 0.3 seconds off the notes. You can start outside the orbs: pull the trigger while you point at nothing, or at
 something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a dial, a switch, a tempo orb, a hatch dome or the monolith belongs
 to that, and plays no notes until you let go and pull again. So does one that cancels a teleport or closes a menu. A fast sweep is spread out to about
 22 notes a second. If you get further ahead than that, some notes are skipped, but the one you end on always
