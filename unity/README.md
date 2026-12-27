@@ -253,15 +253,17 @@ normal map in the usual OpenGL (Y+) style, or edit it with a tool that understan
 Open the scene `Assets/Enso/Scenes/Enso.unity` (**Enso → Open Enso Scene**). The ground, the base, the suns and the light
 show in the Scene view without pressing Play.
 
-1. In the **Hierarchy**, open **Moon**. Inside it is an empty object called **Decorations**.
-2. Drag a model from the Project window onto the ground in the Scene view, then drag it onto **Decorations** in the
-   Hierarchy, so that it hides along with the moon when you switch to your real room.
-3. Move, turn and scale it with the usual tools (**W**, **E**, **R**). To slide it along the ground, hold **Ctrl+Shift** and
+1. Drag a model from the Project window onto the ground in the Scene view. It can stay where it lands in the
+   **Hierarchy**, or go inside **Moon → Decorations** to keep things tidy. Either way it hides along with the moon when
+   you switch to your real room.
+2. Move, turn and scale it with the usual tools (**W**, **E**, **R**). To slide it along the ground, hold **Ctrl+Shift** and
    drag the square in the middle of the Move tool.
-4. Save the scene (**Ctrl+S**) and commit `Enso.unity` along with the models you added.
+3. Save the scene (**Ctrl+S**) and commit `Enso.unity` along with the models you added.
 
 - **Light:** materials with Unity's **Standard** shader are lit by the same three lights as the ground.
-- **Shadows:** decorations don't cast shadows on the ground yet.
+- **Shadows:** decorations cast shadows on the ground and the base from the low yellow sun, so a shadow is nearly six times
+  as long as the model is tall, and goes all the way round it in an hour. To leave a model out, set **Cast Shadows** to **Off** in its Mesh Renderer.
+  They share one picture, so shadows get coarser the farther apart the models stand. Moving or animated models aren't followed closely.
 - **Only to look at:** beams, warping and your hands go through them.
 - **The land isn't in the Hierarchy**, because it is built from its files each time and never saved in the scene. The Moon
   object always stays at 0, 0, 0. The ground where you can go is within 13 cm of height 0.
@@ -385,7 +387,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
 | `Resources/EnsoControl.shader` | The dial, slider and switch on their sides (in `Control.cginc`), worked by `OrbControls.cs`. `OrbSettings.cs` says whose volume and octave an orb uses. |
