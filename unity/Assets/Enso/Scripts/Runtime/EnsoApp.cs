@@ -127,7 +127,7 @@ namespace Enso.UnityApp
         public void ResetLayout()
         {
             OrbStack.TakeApart();
-            foreach (var o in orbs) o.FaceYou();
+            foreach (var o in orbs) { o.FaceYou(); o.Controls.SlideTo(0); }
             PlayerPrefs.DeleteKey(LayoutKey);
             EnsoRig.Instance.Locomotion.ReturnToMiddle();
             DefaultLayout();
@@ -136,15 +136,16 @@ namespace Enso.UnityApp
             OrbitArray.FitHeight();
         }
 
-        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; public float spin; }
-        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); }
+        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; public float spin, controls; }
+        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); public bool linedUp; }
 
         public void SaveLayout()
         {
             var data = new LayoutData();
-            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.Stack.Lead.Way, tilted = o.Stack.Lead.Tilted, spin = o.Spin });
+            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.Stack.Lead.Way, tilted = o.Stack.Lead.Tilted, spin = o.Spin, controls = o.Controls.Goal });
             foreach (var panel in PopOutPanel.All) data.items.Add(new Placement { id = PanelPrefix + panel.Id, pos = panel.transform.position, rot = panel.transform.rotation });
             data.stacks = OrbStack.Save();
+            data.linedUp = true;
             PlayerPrefs.SetString(LayoutKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
@@ -160,7 +161,7 @@ namespace Enso.UnityApp
             {
                 var panel = PopOutPanel.All.Find(q => PanelPrefix + q.Id == p.id);
                 if (panel != null) panel.transform.SetPositionAndRotation(p.pos, p.rot);
-                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted, p.spin);
+                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted, p.spin, p.controls);
             }
             if (data.stacks == null) return;
             foreach (string line in data.stacks)
@@ -172,6 +173,7 @@ namespace Enso.UnityApp
                     if (orb == null) continue;
                     if (stack == null) stack = orb.Stack; else stack.Add(orb);
                 }
+                if (!data.linedUp) stack?.LevelControls(); // saved before they did that
             }
         }
 

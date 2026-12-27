@@ -176,9 +176,10 @@ namespace Enso.UnityApp
         float LeverAngle => orb.Settings.Local ? -LeverTip : LeverTip;
         float CoverAngle => orb.Settings.CoverOpen ? CoverOpen : 0;
 
-        /// <summary>Called by the orb every frame. octave and volume: its own, 0 to 1, moving smoothly.</summary>
-        public void Show(float octave, float volume)
+        /// <summary>Called by the orb every frame. octave and volume: its own, 0 to 1, moving smoothly. turn: how far they have all slid round the rim.</summary>
+        public void Show(float octave, float volume, float turn)
         {
+            transform.localRotation = Quaternion.AngleAxis(-turn, Vector3.forward);
             dial.transform.localRotation = Quaternion.AngleAxis(-(octave * 2f - 1f) * DialEnd, Vector3.right);
             slider.transform.localPosition = new Vector3(slider.Home.x, middle + (volume * 2f - 1f) * reach, slider.Home.z);
             float dt = Time.unscaledDeltaTime;
@@ -219,7 +220,7 @@ namespace Enso.UnityApp
                 Look.SetPropertyBlock(on ? lit : null);
             }
 
-            public void HoverAt(RaycastHit hit) => Orb.PointedAt();
+            public void HoverAt(Pointer p, RaycastHit hit) => Orb.PointedAt();
             public void Press(Pointer p, RaycastHit hit) => Pressed?.Invoke(p, hit);
             public void Drag(Pointer p)
             {
