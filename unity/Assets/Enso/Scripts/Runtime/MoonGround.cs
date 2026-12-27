@@ -82,12 +82,29 @@ namespace Enso.UnityApp
         /// <summary>Call once when the app starts. Uses the scene's Moon object, or makes one if the scene has none.</summary>
         public static void Create()
         {
+            FindGround();
+            Build(ground.transform);
+        }
+
+        static void FindGround()
+        {
             RemovePreview();
             ground = FindAnyObjectByType<MoonGround>();
             if (ground == null) ground = new GameObject("Moon").AddComponent<MoonGround>();
+        }
+
+        /// <summary>
+        /// Call before the app builds anything of its own, with the objects at the top of the scene's hierarchy.
+        /// Every model among them is a decoration: it casts a shadow, and hides along with the moon.
+        /// </summary>
+        public static void AddDecorations(GameObject[] roots)
+        {
+            FindGround();
+            foreach (var root in roots)
+                if (root != ground.gameObject && root.GetComponentInChildren<Renderer>(true) != null) root.transform.SetParent(ground.transform, true);
             // Decorations are only to look at. A collider on one would stop the controllers' beams.
             foreach (var hit in ground.GetComponentsInChildren<Collider>(true)) hit.enabled = false;
-            Build(ground.transform);
+            DecorationShadows.Find(new[] { ground.gameObject });
         }
 
         static void Build(Transform home)
@@ -131,7 +148,9 @@ namespace Enso.UnityApp
                 transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
                 transform.localScale = Vector3.one;
             }
-            if (moonBase != null && ground == this) Shine();
+            if (moonBase == null || ground != this) return;
+            if (!Application.isPlaying) DecorationShadows.Find(gameObject.scene.GetRootGameObjects()); // you may have moved one
+            Shine();
         }
 
         static void Shine()
@@ -139,6 +158,7 @@ namespace Enso.UnityApp
             float hand = MinuteHand(DateTime.Now); // every frame, so the shadows never jump
             moonBase.Light(hand, SunHeight);
             OrbShadows.Draw(hand, OrbLightHeight);
+            DecorationShadows.Draw(hand, SunHeight);
             SetLight("_MoonSun", sunLight, hand, SunHeight, SunColor, SunPower);
             SetLight("_MoonMagenta", magentaLight, hand + MagentaBearing, MagentaHeight, MagentaColor, MagentaPower);
             SetLight("_MoonCyan", cyanLight, hand + CyanBearing, CyanHeight, CyanColor, CyanPower);
@@ -178,13 +198,20 @@ namespace Enso.UnityApp
             foreach (var part in preview.GetComponentsInChildren<Transform>()) part.gameObject.hideFlags = HideFlags.HideAndDontSave;
             UnityEditor.SceneVisibilityManager.instance.DisablePicking(preview, true); // so that clicks select the decorations
             Shader.SetGlobalVector("_MonolithShade", Vector4.zero); // it may have been out when you last pressed Stop
+            // The scene may still be opening here, so the decorations' shadows wait for the first LateUpdate.
+            DecorationShadows.Find(new GameObject[0]);
             if (moonBase != null) Shine();
+            UnityEditor.EditorApplication.delayCall += UnityEditor.EditorApplication.QueuePlayerLoopUpdate;
 #endif
         }
 
         static void RemovePreview()
         {
-            if (preview != null) DestroyImmediate(preview);
+            if (preview != null)
+            {
+                DestroyImmediate(preview);
+                DecorationShadows.Release();
+            }
             preview = null;
             foreach (var thing in made) if (thing != null) DestroyImmediate(thing);
             made.Clear();

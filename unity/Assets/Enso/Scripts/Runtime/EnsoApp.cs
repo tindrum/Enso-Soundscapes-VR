@@ -31,7 +31,9 @@ namespace Enso.UnityApp
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
         {
-            if (FindAnyObjectByType<EnsoApp>() == null) new GameObject("Enso").AddComponent<EnsoApp>();
+            if (FindAnyObjectByType<EnsoApp>() != null) return;
+            MoonGround.AddDecorations(UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects());
+            new GameObject("Enso").AddComponent<EnsoApp>();
         }
 
         void Awake()
