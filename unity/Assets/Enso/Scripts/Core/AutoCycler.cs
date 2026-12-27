@@ -43,6 +43,20 @@ namespace Enso
             }
         }
 
+        /// <summary>
+        /// Seconds until the music changes over to the next track, which is halfway through a blend. Below 0 for the
+        /// rest of the blend. Null while it stays on this track.
+        /// </summary>
+        public float? SecondsToSwitch
+        {
+            get
+            {
+                if (!Enabled) return null;
+                if (Blending) return midpointSwitched ? -1f : Math.Max(0.01f, BlendDurationSec * 0.5f - BlendElapsedSec);
+                return SecondsUntilNextTrack + Js.Clamp((float)Math.Round(Math.Max(30, TransitionMinutes * 60) * 0.10f), 12, 45) * 0.5f;
+            }
+        }
+
         public string NextPresetId(string currentId)
         {
             var order = new List<string>();

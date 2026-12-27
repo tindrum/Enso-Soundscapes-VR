@@ -45,17 +45,24 @@ the mouse and keyboard.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the start line (to the right of the control panel) once per
-  loop. It grows and brightens on the way there, then shatters along the seams of its surface.
-  If the instrument plays, the pieces fly out, twirl and burn away inside a wide colored ripple. If it
+  loop. It grows and brightens on the way there, then shatters along the seams of its surface as soon as that touches the line.
+  If the instrument plays, there is a white flash and a blast wave, and the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
-  - The rings start about 40 cm above your eyes, measured by the headset from the floor a second or two after
+  - The rings start about 45 cm above your eyes, measured by the headset from the floor a second or two after
     launch. That is within reach of a raised hand, and planets still pass over your head. If the headset can't
     tell, they start at 1.95 m. **Orbit height** on the control panel moves them all, from 0.1 to 5 m. A height
     you set there is kept for next time, until **Reset layout** measures you again.
-  - The start line is orange energy that crackles from a faint **sun** in the middle of the rings to **Planet X**, just beyond the
+  - The start line is 6 beams of orange energy that crackle from a faint **sun** in the middle of the rings to **Planet X**, just beyond the
     last one. Both move up and down with the rings. Planet X is Saturn's moon Dione, from the public-domain map by NASA / JPL / Space Science
     Institute and the USGS. It turns once in 6 minutes, in a mottled shroud of the energy that arrives. Its glowing fissures follow Dione's real chasms; `Tools/planet_x.py` draws them.
+  - The beams spread at both ends and dance over the surface, like the sparks in a plasma globe. A belt that runs into them
+    crumples like a metal bowl, and burns with an aurora in red, orange, yellow and magenta.
+  - **The end of a track:** in the last minute before the music changes over by itself, up to 24 beams grow from the sun and get more and more
+    restless. For the last 20 seconds their ends swirl inside the shape of a capital omega. Then the extra ones fade out from the sun. If the tracks
+    don't change by themselves, there is no show, and if you stop that halfway, the extra beams fade out too.
+    To play with it, start at the top of `OmegaShow.cs`. `SphereShapes.cs` has the functions it calls, for your own scripts: outlines (`Shapes`),
+    circles that swirl inside one (`Swarm`), and pressing a flat shape onto a sphere (`SpherePress`). To try those, add the **Shape On Sphere** component to a sphere in the Editor.
   - The sun and the energy never show close to your head. Inside a bubble around it, the line is plain white. **Head bubble** on the
     control panel sets the bubble's radius, in head sizes of 10 cm. Sizes and places are at the top of `SunAndPlanetX.cs`.
 - **Holding the tempo**: squeeze the grip on a planet to stop it, from any distance or by
@@ -340,7 +347,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
 | `Resources/EnsoSnapRing.shader` | The light of their snap indication rings (in `SnapRing.cginc`), switched by `SnapRing.cs`. |

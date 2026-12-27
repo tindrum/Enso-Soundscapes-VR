@@ -114,7 +114,7 @@ and stays at that angle when you let go, even if you walk around it.
 - **Press that thumbstick in**, still gripping the orb, to turn it back to face you, upright. From then on it follows you again. **Reset layout** does that for all of them.
 
 The bumper also works on a tempo orb or the control panel while you grip it. A belt that is switched off still shows
-by itself while its tempo orb passes one on another of the outer three rings.
+by itself while its tempo orb passes one on another of the outer three rings, and on every ring while it runs into the energy beams at the start line.
 
 **The menu on a tempo orb** opens around the orb when you press the bumper on it. It stays where it opened, facing you,
 while the orb moves on. All belts fold away until it closes.
@@ -141,7 +141,7 @@ room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silen
 return to the same volume. Enso never starts muted.
 
 **Orbit height** on the control panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
-Until you move it, they start at a height that fits you, about 40 cm above your eyes.
+Until you move it, they start at a height that fits you, about 45 cm above your eyes.
 **Reset layout** measures you again and puts them back there.
 
 **Head bubble** on the control panel keeps the sun and its crackling energy away from your head. The number is how many times larger

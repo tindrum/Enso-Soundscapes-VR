@@ -65,7 +65,7 @@ namespace Enso.UnityApp
             bool on = exists && (Held || Ring.Views[Index].Alpha > 0.3f);
             if (ball.enabled != on) ball.enabled = on;
             if (!exists) return;
-            transform.localPosition = OrbitModel.PointAt(OrbitModel.StartAngle + Ring.PastDegrees(Index), Ring.Radius);
+            transform.localPosition = OrbitModel.PlaceOf(Ring, Ring.PastDegrees(Index));
             // Easier to point at than it looks: never less than about 3 degrees wide.
             float far = Vector3.Distance(transform.position, EnsoRig.HeadPosition);
             ball.radius = Mathf.Max(OrbitModel.PlanetSize(Ring) * 0.7f, Ring.Views[Index].Size * 0.5f, far * 0.025f);
@@ -137,7 +137,7 @@ namespace Enso.UnityApp
         {
             if (stick.magnitude < StickDeadzone) return false;
             Vector3 push = center.InverseTransformDirection(Locomotion.OnFloor(stick, EnsoRig.Instance.Head));
-            float along = OrbitModel.Along(push, OrbitModel.StartAngle + Ring.PastDegrees(Index));
+            float along = OrbitModel.Along(push, OrbitModel.LineAngle(Ring) + Ring.PastDegrees(Index));
             float speed = 1f + 0.5f * Ring.Radius; // meters per second at full push: faster on the big rings
             Orbit.Drive(Index, along * speed * Time.unscaledDeltaTime / Ring.Radius * Mathf.Rad2Deg / Ring.StepDegrees);
             return true;

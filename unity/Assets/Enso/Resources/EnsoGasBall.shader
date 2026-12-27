@@ -118,7 +118,7 @@ Shader "Enso/Gas Ball"
                 clear *= 1 - saturate((_Mottle * veins * veins + arrive * (0.3 + veins)) * OutsideBubble(world));
 
                 clear *= 1 - saturate(Skin(eye, dir, middle, sun.x) + Skin(eye, dir, middle, sun.y));
-                float3 color = lerp(_Color.rgb, float3(1, 0.8, 0.4), saturate(veins * 0.35 + arrive));
+                float3 color = lerp(ToScreen(_Color.rgb), float3(1, 0.8, 0.4), saturate(veins * 0.35 + arrive));
                 return float4(FromScreen(color), (1 - clear) * _Color.a);
             }
             ENDCG

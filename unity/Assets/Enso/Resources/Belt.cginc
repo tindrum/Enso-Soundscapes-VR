@@ -19,8 +19,23 @@ float Squeeze(float3 toward, float4 press)
     return 1 - deep * exp(-0.4 * (1 - dot(toward, press.xyz) / far) / max(wide, 0.001));
 }
 
+// The energy beam, pressing in from one side like a hammer on a metal bowl. crush: the direction to it, and how far
+// away it runs, with the belt's half-width as 1. 0 = it isn't near. The belt gives way for most of what would
+// stick out past the beam, in flat, creased dents. crushed: how hard it is pressed here.
+float3 BeltCrush(float3 p, float along, float belt, float4 crush, out float crushed)
+{
+    crushed = 0;
+    if (crush.w <= 0) return p;
+    float over = dot(p, crush.xyz) - (crush.w - 0.10);
+    if (over <= 0) return p;
+    float crease = Rand(floor(along * 9), floor(belt * 0.5), 5) - 0.5;
+    float give = over * (0.72 + 0.35 * crease) * exp(-2.5 * p.y * p.y);
+    crushed = saturate(give * 3);
+    return p - crush.xyz * give + float3(0, 1, 0) * crease * 0.14 * crushed;
+}
+
 // Where a point of the belt is now. along: 0 to 1 from end to end of its field line. dent: how hard it is pressed there.
-float3 BeltPlace(float3 p, float along, float belt, float spin, float4 press[4], float zap, float tick, out float dent)
+float3 BeltPlace(float3 p, float along, float belt, float spin, float4 press[4], float4 crush, float zap, float tick, out float dent, out float crushed)
 {
     float s = sin(spin), c = cos(spin);
     p = float3(p.x * c + p.z * s, p.y, p.z * c - p.x * s);
@@ -31,7 +46,8 @@ float3 BeltPlace(float3 p, float along, float belt, float spin, float4 press[4],
     // Lightning: every corner of a line jumps to a new place several times a second.
     float corner = floor(along * 28 + 0.5);
     float3 jump = float3(Rand(corner, belt, tick), Rand(corner, belt + 40, tick), Rand(corner, belt + 80, tick)) * 2 - 1;
-    return p * keep + jump * 0.075 * max(zap, saturate(dent * 1.5) * 0.4) * sin(along * 3.14159);
+    p = BeltCrush(p * keep, along, belt, crush, crushed);
+    return p + jump * 0.075 * max(max(zap, crushed * 0.35), saturate(dent * 1.5) * 0.4) * sin(along * 3.14159);
 }
 
 // Color and see-throughness of a point. show: how much of the belt is left. reach: how far out from the planet it has grown.
