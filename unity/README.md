@@ -30,10 +30,13 @@ the mouse and keyboard.
     A white line marks where the octave starts.
   - Hold the trigger and drag round the halo to play every note you cross. You can also start outside the orb, on nothing, and sweep in. It plays the sound orbs behind that one too.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
-  - The trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
+  - On the notes, the trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
     for the volume, all the way down to mute. The core shows both like an airplane's artificial horizon: more ground is louder, more sky
     is quieter, and it banks left for deeper and right for higher. **Orb control: Advanced** on the control panel lets one slanted drag change both. Click the bumper to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
+  - Each orb also has an octave dial on its left side and a volume slider on its right, for the trigger. In a stack, orbs use the first one's octave and
+    volume, unless you open the blue cover under the dial and flip the switch to LOCAL. The dial and slider keep the orb's own settings meanwhile,
+    and a blue light on the switch shows when it uses them.
   - Point at an orb to see its name and notes.
   - Grip an orb anywhere, its notes too, to move it. It faces you, until you turn it with the other hand's thumbstick. Press that
     stick in to turn it back to you.
@@ -129,6 +132,9 @@ local **Z axis** in Unity (blue, pointing out of its back).
 3. Go back to Unity, which imports it by itself, and press Play.
 
 The text **Read me** in the same list says which material names to keep and which four sizes are also in the code.
+**The controls on the sides** are in the collections *Octave dial*, *Follow switch* and *Volume slider*. The app finds five of their objects by name, so keep those names:
+**Octave knob**, **Volume slider**, **Volume slot**, **Switch lever** and **Switch cover**. Each moving one turns or slides from its origin (the orange dot), so you can
+reshape it freely around that. The slider runs from one end of the slot to the other. Keep the names **Octave panel** and **Volume panel** too: they are what the ray finds between the controls.
 The two thin cylinders on the front and back edges are the snap indication rings. They are gold in Blender, and dark in the app until two orbs come close.
 The colors, the metal and the lines between the notes are drawn by the app and not in Blender; they are in
 `Resources/Instrument.cginc`. What an orb does is in `VoiceOrb.cs`.
@@ -343,6 +349,7 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
+| `Resources/EnsoControl.shader` | The dial, slider and switch on their sides (in `Control.cginc`), worked by `OrbControls.cs`. `OrbSettings.cs` says whose volume and octave an orb uses. |
 | `Resources/EnsoSnapRing.shader` | The light of their snap indication rings (in `SnapRing.cginc`), switched by `SnapRing.cs`. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |

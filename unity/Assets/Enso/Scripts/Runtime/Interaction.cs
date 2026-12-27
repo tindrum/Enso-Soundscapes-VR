@@ -58,11 +58,23 @@ namespace Enso.UnityApp
     /// </summary>
     public interface IPlayThrough : IPointerTarget { void PlayAt(Pointer p, RaycastHit hit, bool first); }
 
+    /// <summary>
+    /// Something that this hand's thumbstick can also move while the trigger holds it. Then the stick does nothing else,
+    /// until you let it spring back to the middle after letting go.
+    /// </summary>
+    public interface IStickTarget : IPointerTarget { bool UsesStick { get; } }
+
     /// <summary>One ray: a controller, or the mouse in the desktop preview.</summary>
     public sealed class Pointer
     {
         public Vector3 Origin, Direction = Vector3.forward;
         public Vector2 Stick;         // thumbstick, -1..1 (right and forward = +1)
+        /// <summary>The thumbstick, for the control that the trigger holds. Zero until it has been in the middle, so a push that began earlier doesn't move it.</summary>
+        public Vector2 ControlStick => stickFresh ? Stick : Vector2.zero;
+        /// <summary>It belongs to a control that the trigger holds, or did when it was pushed.</summary>
+        public bool StickTaken { get; private set; }
+        bool stickFresh;
+        const float StickCentered = 0.15f;
         public bool StickClick;       // the thumbstick is pressed in
         public Pointer Other;         // the other hand
         public bool Tracked;          // the controller's position is known
@@ -95,7 +107,7 @@ namespace Enso.UnityApp
 
         /// <summary>What the other hand grips, if this thumbstick tilts it. Then it doesn't move you.</summary>
         public Grabbable Tilting =>
-            Held == null && Other != null && Other.Held is Grabbable g && g.Tilt != null ? g : null;
+            Held == null && !StickTaken && Other != null && Other.Held is Grabbable g && g.Tilt != null ? g : null;
 
         LineRenderer line;
         Transform cursor;
@@ -174,7 +186,10 @@ namespace Enso.UnityApp
         public void Update(float maxDistance = 25f)
         {
             Rumble = 0;
-            bool down = Pressed && !wasPressed;
+            bool down = Pressed && !wasPressed, centered = Stick.magnitude < StickCentered;
+            bool onControl = Active is IStickTarget held && held.UsesStick;
+            stickFresh = onControl && (stickFresh || centered);
+            StickTaken = onControl || StickTaken && !centered;
             if (Active != null)
             {
                 if (Pressed)
@@ -223,7 +238,7 @@ namespace Enso.UnityApp
             }
             if (bumper && !wasBumper)
             {
-                if (Held is Component held) switchable = held.GetComponent<ISwitchable>();
+                if (Held is Component thing) switchable = thing.GetComponent<ISwitchable>();
                 Switching = switchable as ISwitchHold;
                 switchable?.Switch(this);
             }
@@ -376,10 +391,11 @@ namespace Enso.UnityApp
             Vector3 at = p.Origin + p.Direction * Forearm;
             pull.Move(Time.unscaledDeltaTime, at.x, at.y, at.z);
             float push = p.WheelDelta;
-            float away = p.Stick.y;
+            Vector2 pushed = p.StickTaken ? Vector2.zero : p.Stick;
+            float away = pushed.y;
             if (Roll != null)
             {
-                stick.Move(p.Stick.x, p.Stick.y, Deadzone, VoiceOrb.SlantedDrags);
+                stick.Move(pushed.x, pushed.y, Deadzone, VoiceOrb.SlantedDrags);
                 if (Mathf.Abs(stick.Right) > Deadzone) Roll(stick.Right);
                 away = stick.Up;
             }
