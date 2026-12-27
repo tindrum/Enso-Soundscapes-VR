@@ -10,6 +10,8 @@
 // While a controller's trigger is pulled, or its bumper or grip holds something, its stick
 // belongs to that (see Grabbable), so it never moves you; let the stick spring back to the
 // middle before it moves you again. The same goes while it tilts what the other hand grips.
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Enso.UnityApp
@@ -34,6 +36,19 @@ namespace Enso.UnityApp
         bool smooth, leftStickMoves, allowRepeat, aboutFace;
         int snapAngle;
         bool moved, centered, centeredWithControllers;
+
+        /// <summary>
+        /// Keeps you away from things, or inside them. It is asked where the thumbsticks may take you: it gets where your head
+        /// is and where a step or a teleport would put it, and gives back where you may go. Whoever sets another one for a while puts
+        /// this one back afterward. Your own steps in the real room are never limited.
+        /// </summary>
+        public Func<Vector3, Vector3, Vector3> Limit;
+
+        /// <summary>The height of the ground at this x and z, for the teleport circle. Null for the moon's.</summary>
+        public Func<float, float, float> GroundAt;
+
+        /// <summary>The arc and circle of a teleport.</summary>
+        public IEnumerable<Renderer> Lines => new Renderer[] { arc, circle };
 
         /// <summary>The way you get around: false for Teleport, true for Smooth.</summary>
         public bool Smooth
@@ -181,6 +196,16 @@ namespace Enso.UnityApp
             StandAt(Vector3.zero);
         }
 
+        /// <summary>Puts your head above this spot, looking along this level direction. Limit has no say in it.</summary>
+        public void MoveTo(Vector3 spot, Vector3 look)
+        {
+            Vector3 now = OnFloor(Vector2.up, head);
+            Turn(Vector3.SignedAngle(now, new Vector3(look.x, 0, look.z), Vector3.up));
+            StopAiming();
+            StandAt(spot);
+            moved = true;
+        }
+
         /// <summary>
         /// Start in the middle of the room, wherever in your play space you are standing. Call every
         /// frame. It centers you once when the headset is first tracked, and once more when a controller
@@ -202,7 +227,7 @@ namespace Enso.UnityApp
         void Walk(Vector2 stick, float push, float dt)
         {
             float speed = WalkSpeed * Mathf.InverseLerp(GlideFrom, 1f, push);
-            StandAt(head.position + OnFloor(stick, head) / push * (speed * dt));
+            StandAt(Allowed(head.position + OnFloor(stick, head) / push * (speed * dt)));
             moved = true;
         }
 
@@ -224,11 +249,11 @@ namespace Enso.UnityApp
             // ground's height depends on where it lands, so work that out on level ground first.
             float time = FallTime(from.y, v.y);
             target = InsideRoom(from + v * time);
-            time = FallTime(from.y - MoonGround.HeightAt(target.x, target.z), v.y);
-            target = InsideRoom(from + v * time);
+            time = FallTime(from.y - Height(target.x, target.z), v.y);
+            target = Allowed(InsideRoom(from + v * time));
             // Lay the circle flat on the highest thing under it, so that roofs don't hide parts of it.
-            var landing = new Vector3(target.x, MoonGround.HeightAt(target.x, target.z), target.z);
-            foreach (var edge in circleEdge) landing.y = Mathf.Max(landing.y, MoonGround.HeightAt(target.x + edge.x, target.z + edge.z));
+            var landing = new Vector3(target.x, Height(target.x, target.z), target.z);
+            foreach (var edge in circleEdge) landing.y = Mathf.Max(landing.y, Height(target.x + edge.x, target.z + edge.z));
             landing.y += CircleHeight;
             for (int i = 0; i < CirclePoints; i++) circle.SetPosition(i, landing + circleEdge[i]);
             for (int i = 0; i < ArcPoints; i++)
@@ -251,6 +276,10 @@ namespace Enso.UnityApp
             move.y = 0;
             origin.position += move;
         }
+
+        float Height(float x, float z) => GroundAt == null ? MoonGround.HeightAt(x, z) : GroundAt(x, z);
+
+        Vector3 Allowed(Vector3 spot) => Limit == null ? spot : Limit(head.position, spot);
 
         static Vector3 InsideRoom(Vector3 spot)
         {

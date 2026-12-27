@@ -50,6 +50,10 @@ The energy beams sweep past the monolith when the app has run for more than 7 ho
 and stay, turn yellow, orange and red, and blink out after about 5 minutes. Use the dome meanwhile to make them go at once.
 Then the dome stays dark and does nothing until the beams are past.
 
+While the monolith is there, the thumbsticks take you no closer to it than 30 cm. If you stand on its spot when you call it
+up, it is built around you. Then they only move you inside it, and a teleport can't take you out. Point through the wall at the
+green dome, which pulses brightly, and use it to send the monolith away. Steps in your real room are never limited.
+
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
 
