@@ -278,7 +278,7 @@ namespace Enso.UnityApp
                     Hovered?.Hover(true);
                 }
                 if (target is IHoverPoint spot) spot.HoverAt(this, hit);
-                // Pulling it also cancels a teleport or closes a menu. Then it does only that.
+                // Pulling it also cancels a warp or closes a menu. Then it does only that.
                 if (down) sweeping = target == null && !Aiming && !OrbitMenu.AnyOpen;
                 if (!Pressed) sweeping = false;
                 if (down && target != null || sweeping && target is IPlayThrough)
