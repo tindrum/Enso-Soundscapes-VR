@@ -19,7 +19,7 @@ namespace Enso.UnityApp
 {
     public static class AndroidLaunch
     {
-        /// <summary>For the bottom of the control panel. Empty when not running on a Steam Frame.</summary>
+        /// <summary>For the bottom of the System panel. Empty when not running on a Steam Frame.</summary>
         public static string FlatWindow { get; private set; } = "";
 
         /// <summary>Set once VR has been running, so that a slow start isn't taken for the end of VR.</summary>

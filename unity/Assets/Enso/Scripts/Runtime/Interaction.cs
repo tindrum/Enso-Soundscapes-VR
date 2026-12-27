@@ -2,12 +2,13 @@
 // the mouse): buttons, sliders, and grabbable objects. Same rules as the WebXR
 // version, except that each control has one job. The trigger works buttons and
 // sliders and plays notes, and never moves anything. The grip only moves things.
-// The bumper works a sound orb's settings, brings up a tempo orb's menu and hides the control panel. On the
+// The bumper works a sound orb's settings, brings up a tempo orb's menu and hides a pop-out panel. On the
 // monolith it pauses the text instead. While
 // gripping, push the thumbstick forward to send the thing farther away and pull
 // back to bring it closer. Left and right roll a sound orb. The other hand's thumbstick turns a sound orb that you grip.
 using System;
 using UnityEngine;
+using UnityEngine.Events;
 
 namespace Enso.UnityApp
 {
@@ -23,7 +24,7 @@ namespace Enso.UnityApp
     public interface ITouchable : IPointerTarget { }
 
     /// <summary>A target that looks different depending on where you point at it. HoverAt comes every frame.</summary>
-    public interface IHoverPoint : IPointerTarget { void HoverAt(RaycastHit hit); }
+    public interface IHoverPoint : IPointerTarget { void HoverAt(Pointer p, RaycastHit hit); }
 
     /// <summary>
     /// Something the grip can hold. Every hold starts with Grip and ends with GripRelease, and
@@ -59,6 +60,12 @@ namespace Enso.UnityApp
     public interface IPlayThrough : IPointerTarget { void PlayAt(Pointer p, RaycastHit hit, bool first); }
 
     /// <summary>
+    /// A large thing that other things hang in front of and behind, such as the sun. The ray only stops at it when there is
+    /// nothing to point at farther along, and notes play through it.
+    /// </summary>
+    public interface IBackdrop { }
+
+    /// <summary>
     /// Something that this hand's thumbstick can also move while the trigger holds it. Then the stick does nothing else,
     /// until you let it spring back to the middle after letting go.
     /// </summary>
@@ -68,6 +75,7 @@ namespace Enso.UnityApp
     public sealed class Pointer
     {
         public Vector3 Origin, Direction = Vector3.forward;
+        public Quaternion Rotation = Quaternion.identity; // of the hand. The mouse has the ray's
         public Vector2 Stick;         // thumbstick, -1..1 (right and forward = +1)
         /// <summary>The thumbstick, for the control that the trigger holds. Zero until it has been in the middle, so a push that began earlier doesn't move it.</summary>
         public Vector2 ControlStick => stickFresh ? Stick : Vector2.zero;
@@ -79,7 +87,8 @@ namespace Enso.UnityApp
         public Pointer Other;         // the other hand
         public bool Tracked;          // the controller's position is known
         public bool StickFree;        // the stick has been let go since you last held something, so it may move you
-        public bool Aiming;           // showing a warp arc instead of the ray
+        public readonly StickGesture Gesture = new StickGesture(); // what a push of the stick means for moving you
+        public bool Aiming;           // showing a teleport arc instead of the ray
         public float WheelDelta;      // mouse wheel in the desktop preview
         public float Rumble;          // set by the thing being held, every frame it should be felt: 0..1
         public float Touch;           // rumble from what the empty hand is touching: 0..1
@@ -160,10 +169,26 @@ namespace Enso.UnityApp
             {
                 RaycastHit hit = along[i];
                 var thing = hit.collider.GetComponentInParent<IPointerTarget>();
+                if (thing is IBackdrop) continue;
                 if (!(thing is IPlayThrough orb)) return;
                 if (passed.Contains(orb)) continue; // another part of the same one
                 orb.PlayAt(this, hit, passed.Count == 0);
                 passed.Add(orb);
+            }
+        }
+
+        /// <summary>When the ray stops at a backdrop, moves the hit on to the first thing behind it that can be used, if there is one.</summary>
+        void LookBehind(ref RaycastHit hit, float maxDistance)
+        {
+            if (!(hit.collider.GetComponentInParent<IPointerTarget>() is IBackdrop)) return;
+            int n = Physics.RaycastNonAlloc(Origin, Direction, along, maxDistance, ~0, QueryTriggerInteraction.Collide);
+            Array.Sort(along, 0, n, Nearest.First);
+            for (int i = 0; i < n; i++)
+            {
+                var thing = along[i].collider.GetComponentInParent<IPointerTarget>();
+                if (thing is IBackdrop || thing == null && along[i].collider.GetComponentInParent<IGrippable>() == null) continue;
+                hit = along[i];
+                return;
             }
         }
 
@@ -220,6 +245,7 @@ namespace Enso.UnityApp
             HasHit = TouchedThing(out RaycastHit hit) || Physics.Raycast(Origin, Direction, out hit, maxDistance, ~0, QueryTriggerInteraction.Collide);
             if (HasHit)
             {
+                LookBehind(ref hit, maxDistance);
                 HitPoint = hit.point;
                 target = hit.collider.GetComponentInParent<IPointerTarget>();
                 grippable = hit.collider.GetComponentInParent<IGrippable>();
@@ -251,7 +277,7 @@ namespace Enso.UnityApp
                     Hovered = target;
                     Hovered?.Hover(true);
                 }
-                if (target is IHoverPoint spot) spot.HoverAt(hit);
+                if (target is IHoverPoint spot) spot.HoverAt(this, hit);
                 // Pulling it also cancels a warp or closes a menu. Then it does only that.
                 if (down) sweeping = target == null && !Aiming && !OrbitMenu.AnyOpen;
                 if (!Pressed) sweeping = false;
@@ -277,17 +303,49 @@ namespace Enso.UnityApp
         }
     }
 
+    /// <summary>A button on a panel. On Click in the Inspector shows the method it calls.</summary>
     public sealed class Button3D : MonoBehaviour, IPointerTarget
     {
+        public UnityEvent OnClick = new UnityEvent();
         public TextMesh Label;
         public Func<string> LabelFn;
-        public Action OnPress;
         public Func<bool> IsActive;
         public GameObject[] Marks;    // only there while it is active: the tick of a checkbox
         bool hover;
         Material mat;
         Color shown = new Color(-1, -1, -1);
         string shownText;
+
+        // In the Editor the method is stored in OnClick by name, as if you had picked it in the Inspector, so that it shows there.
+        public Button3D Calls(UnityAction method)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(OnClick, method);
+#else
+            OnClick.AddListener(method);
+#endif
+            return this;
+        }
+
+        public Button3D Calls(UnityAction<int> method, int value)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddIntPersistentListener(OnClick, method, value);
+#else
+            OnClick.AddListener(() => method(value));
+#endif
+            return this;
+        }
+
+        public Button3D Calls(UnityAction<string> method, string value)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddStringPersistentListener(OnClick, method, value);
+#else
+            OnClick.AddListener(() => method(value));
+#endif
+            return this;
+        }
 
         void Awake() { mat = GetComponent<MeshRenderer>().material; }
 
@@ -306,18 +364,30 @@ namespace Enso.UnityApp
         }
 
         public void Hover(bool on) => hover = on;
-        public void Press(Pointer p, RaycastHit hit) => OnPress?.Invoke();
+        public void Press(Pointer p, RaycastHit hit) => OnClick.Invoke();
         public void Drag(Pointer p) { }
         public void Release(Pointer p) { }
     }
 
+    /// <summary>A slider on a panel. On Slide in the Inspector shows the method it calls, with where you put the knob, 0 to 1.</summary>
     public sealed class Slider3D : MonoBehaviour, IPointerTarget
     {
+        [Serializable] public sealed class SlideEvent : UnityEvent<float> { }
+        public SlideEvent OnSlide = new SlideEvent();
         public float Width;
         public Func<float> Get;      // 0..1
-        public Action<float> Set;    // 0..1
         public Transform Knob, Fill, Track;
         bool hover;
+
+        public Slider3D Calls(UnityAction<float> method)
+        {
+#if UNITY_EDITOR
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(OnSlide, method);
+#else
+            OnSlide.AddListener(method);
+#endif
+            return this;
+        }
 
         void Update()
         {
@@ -334,7 +404,7 @@ namespace Enso.UnityApp
             if (!plane.Raycast(new Ray(p.Origin, p.Direction), out float d)) return;
             Vector3 local = transform.parent.InverseTransformPoint(p.Origin + p.Direction * d);
             float x = local.x - transform.localPosition.x;
-            Set?.Invoke(Mathf.Clamp01(x / Width + 0.5f));
+            OnSlide.Invoke(Mathf.Clamp01(x / Width + 0.5f));
         }
 
         public void Hover(bool on) => hover = on;
@@ -343,7 +413,7 @@ namespace Enso.UnityApp
         public void Release(Pointer p) { }
     }
 
-    /// <summary>Lets a grip pick up and move an object: the control panel, or an orb.</summary>
+    /// <summary>Lets a grip pick up and move an object: a panel, or an orb.</summary>
     public sealed class Grabbable : MonoBehaviour, IGrippable
     {
         public Action OnMoved;
@@ -351,6 +421,7 @@ namespace Enso.UnityApp
         public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
         public Action<float> Roll;            // set if this hand's thumbstick rolls it: how far the stick is pushed right, -1..1
         public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
+        public Action Gripped;                // a hold has just begun
         public Action Dropped;                // the hold has just ended; comes before OnMoved
         public bool Grabbed => holder != null;
         /// <summary>The hand that holds it, or null.</summary>
@@ -383,6 +454,7 @@ namespace Enso.UnityApp
             Vector3 at = p.Origin + p.Direction * Forearm;
             pull.Start(at.x, at.y, at.z);
             RestedAt = transform.position;
+            Gripped?.Invoke();
         }
 
         public void GripMove(Pointer p)

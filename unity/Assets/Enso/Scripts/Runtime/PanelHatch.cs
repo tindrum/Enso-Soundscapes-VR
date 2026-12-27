@@ -1,10 +1,11 @@
-// Enso Soundscapes (Unity port) — puts the control panel away and brings it back.
-// The bumper on the panel, or the trigger or the bumper on the dome of Hatch 12, breaks it
+// Enso Soundscapes (Unity port) — puts a pop-out panel away in its hatch and brings it back.
+// The bumper on the panel, or the trigger or the bumper on the hatch's green dome, breaks it
 // into energy that pours down into the hatch, and the dome starts to pulse. The dome also
 // brings the panel back to its usual place above the hatch, wherever it was before.
-// The app always starts with the panel out.
+// Every PopOutPanel has one of these.
 //
-// The effect needs a picture of the panel, taken once each time by a camera of its own.
+// The effect needs a picture of the panel, taken once each time by a camera of its own, from
+// the side that you see: the front, or the back if you stand behind it.
 // Meanwhile the real panel is on a layer that only that camera sees.
 using System.Collections.Generic;
 using UnityEngine;
@@ -21,14 +22,17 @@ namespace Enso.UnityApp
         // Rumble strength, 0 to 1. The hand that did it feels all of it, the other hand a part.
         const float Knock = 0.8f, KnockSeconds = 0.12f, Crackle = 0.5f, FaintPull = 0.12f, FullPull = 0.55f, Shimmer = 0.35f;
         const float CrackleSeconds = 0.9f, OtherHand = 0.5f;
-        const int Columns = 56, Rows = 62, Bolts = 4, BoltSteps = 24;
+        const float BlockWidth = 0.015f, BlockHeight = 0.0185f;   // meters, about
+        const int Bolts = 4, BoltSteps = 24;
         const int PictureLayer = 30;
         const int PictureWidth = 1024;
 
         enum State { Out, Hiding, Hidden, Returning }
 
         State state = State.Out;
-        ControlPanel panel;
+        PopOutPanel panel;
+        int columns, rows;
+        bool behind;             // you see its back
         HatchDome dome;
         Material energyMat;
         Transform energy;
@@ -41,17 +45,21 @@ namespace Enso.UnityApp
         Pointer hand;            // that hid the panel or brought it back
         bool pictured;
 
-        public static PanelHatch Create(Transform parent, ControlPanel panel)
+        public static PanelHatch Create(Transform parent, PopOutPanel panel)
         {
-            var go = new GameObject("Panel Hatch");
+            var go = new GameObject("Hatch " + panel.HatchHour);
             go.transform.SetParent(parent, false);
-            go.transform.position = MoonGround.Hatch;
+            go.transform.position = MoonGround.HatchAt(panel.HatchHour);
             var h = go.AddComponent<PanelHatch>();
             h.panel = panel;
-            panel.OnHide = h.Hide;
-            h.dome = HatchDome.Create(parent, "Hatch 12 Dome", MoonGround.Hatch, h.Toggle);
+            h.dome = HatchDome.Create(go.transform, "Dome", go.transform.position, h.Toggle);
             h.dome.Usable = true;
             h.Build();
+            if (!panel.StartsOut)
+            {
+                h.state = State.Hidden;
+                panel.gameObject.SetActive(false);
+            }
             return h;
         }
 
@@ -60,31 +68,33 @@ namespace Enso.UnityApp
             var shader = Resources.Load<Shader>("EnsoPanelEnergy");
             if (shader == null)
             {
-                Debug.LogWarning("[Enso] EnsoPanelEnergy shader not found, so the control panel hides without an effect.");
+                Debug.LogWarning("[Enso] EnsoPanelEnergy shader not found, so the panels hide without an effect.");
                 return;
             }
             energyMat = new Material(shader);
-            energyMat.SetVector("_Panel", new Vector4(ControlPanel.W, ControlPanel.H, 0, 0));
-            energyMat.SetVector("_Block", new Vector4(ControlPanel.W / Columns / 2, ControlPanel.H / Rows / 2, 0, 0));
+            columns = Mathf.Clamp(Mathf.RoundToInt(panel.Width / BlockWidth), 4, 120);
+            rows = Mathf.Clamp(Mathf.RoundToInt(panel.Height / BlockHeight), 4, 120);
+            energyMat.SetVector("_Panel", new Vector4(panel.Width, panel.Height, 0, 0));
+            energyMat.SetVector("_Block", new Vector4(panel.Width / columns / 2, panel.Height / rows / 2, 0, 0));
             energyMat.SetColor("_Plain", Ui3D.PanelColor);
             energyMat.SetVector("_Hatch", transform.position);
             energyMesh = BuildEnergy();
             var go = new GameObject("Panel Energy");
             energy = go.transform;
-            energy.SetParent(transform.parent, false);
+            energy.SetParent(transform, false);
             go.AddComponent<MeshFilter>().sharedMesh = energyMesh;
             energyShape = go.AddComponent<MeshRenderer>();
             energyShape.sharedMaterial = energyMat;
             energyShape.enabled = false;
 
             var camGo = new GameObject("Panel Picture Camera");
-            camGo.transform.SetParent(transform.parent, false);
+            camGo.transform.SetParent(transform, false);
             pictureCamera = camGo.AddComponent<Camera>();
             pictureCamera.enabled = false; // only when asked
             pictureCamera.stereoTargetEye = StereoTargetEyeMask.None;
             pictureCamera.orthographic = true;
-            pictureCamera.orthographicSize = ControlPanel.H / 2;
-            pictureCamera.aspect = ControlPanel.W / ControlPanel.H;
+            pictureCamera.orthographicSize = panel.Height / 2;
+            pictureCamera.aspect = panel.Width / panel.Height;
             pictureCamera.nearClipPlane = 0.4f;
             pictureCamera.farClipPlane = 0.6f;
             pictureCamera.clearFlags = CameraClearFlags.SolidColor;
@@ -108,7 +118,7 @@ namespace Enso.UnityApp
             if (state == State.Out) Hide(p); else Show(p);
         }
 
-        void Hide(Pointer p)
+        public void Hide(Pointer p)
         {
             if (state != State.Out) return;
             hand = p;
@@ -128,7 +138,8 @@ namespace Enso.UnityApp
             }
             else age = ArrivesAt;
             panel.gameObject.SetActive(false);
-            panel.GoHome?.Invoke(); // now, so that it is also there if you quit while it is hidden
+            panel.GoHome(); // now, so that it is also there if you quit while it is hidden
+            EnsoApp.Instance.SaveLayout();
         }
 
         void Show(Pointer p)
@@ -137,7 +148,7 @@ namespace Enso.UnityApp
             hand = p;
             age = 0;
             state = State.Returning;
-            panel.GoHome?.Invoke(); // again, to face you where you are now
+            panel.GoHome(); // again, to face you where you are now
             panel.gameObject.SetActive(true);
             pictured = energyMat == null;
             if (pictured) return;
@@ -175,7 +186,7 @@ namespace Enso.UnityApp
                 else age += Time.deltaTime;
                 if (energyMat != null)
                 {
-                    energy.SetPositionAndRotation(panel.transform.position, panel.transform.rotation); // you may already be moving it
+                    PlaceEnergy(); // you may already be moving it
                     energyMat.SetFloat("_Age", age);
                 }
                 if (energyMat == null || age >= RezSeconds)
@@ -220,15 +231,25 @@ namespace Enso.UnityApp
             foreach (var t in panel.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
         }
 
+        /// <summary>Puts the blocks where the side that you see is.</summary>
+        void PlaceEnergy()
+        {
+            var t = panel.transform;
+            if (behind) energy.SetPositionAndRotation(t.position + t.forward * panel.Depth, t.rotation * Quaternion.Euler(0, 180, 0));
+            else energy.SetPositionAndRotation(t.position, t.rotation);
+        }
+
         void TakePicture()
         {
             if (picture == null)
             {
-                int height = Mathf.RoundToInt(PictureWidth * ControlPanel.H / ControlPanel.W);
+                int height = Mathf.RoundToInt(PictureWidth * panel.Height / panel.Width);
                 picture = new RenderTexture(PictureWidth, height, 16, RenderTextureFormat.ARGB32) { name = "Panel Picture", antiAliasing = 4 };
             }
             var t = panel.transform;
-            pictureCamera.transform.SetPositionAndRotation(t.position - t.forward * 0.5f, t.rotation);
+            behind = Vector3.Dot(EnsoRig.HeadPosition - t.position, t.forward) > panel.Depth;
+            PlaceEnergy();
+            pictureCamera.transform.SetPositionAndRotation(energy.position - energy.forward * 0.5f, energy.rotation);
             pictureCamera.targetTexture = picture;
             pictureCamera.Render();
             pictureCamera.targetTexture = null;
@@ -245,12 +266,12 @@ namespace Enso.UnityApp
 
         void ShowEnergy(bool returning)
         {
-            energy.SetPositionAndRotation(panel.transform.position, panel.transform.rotation);
+            PlaceEnergy();
             energyMat.SetFloat("_Rez", returning ? 1 : 0);
             energyMat.SetFloat("_Age", 0);
             energyMat.SetVector("_Head", EnsoRig.HeadPosition);
             // Room for everything between the panel and the hatch, so that Unity doesn't skip drawing it.
-            var room = new Bounds(Vector3.zero, new Vector3(ControlPanel.W + 0.4f, ControlPanel.H + 0.4f, 0.4f));
+            var room = new Bounds(Vector3.zero, new Vector3(panel.Width + 0.4f, panel.Height + 0.4f, 0.4f));
             if (!returning)
             {
                 room.Encapsulate(energy.InverseTransformPoint(transform.position));
@@ -270,7 +291,7 @@ namespace Enso.UnityApp
         // ---------------- shapes ----------------
 
         /// <summary>The panel as a grid of blocks, and a few bolts. What each number means is in EnsoPanelEnergy.shader.</summary>
-        static Mesh BuildEnergy()
+        Mesh BuildEnergy()
         {
             var verts = new List<Vector3>();
             var corners = new List<Vector4>();
@@ -288,21 +309,21 @@ namespace Enso.UnityApp
 
             var rnd = new System.Random(12);
             float Random() => (float)rnd.NextDouble();
-            for (int y = 0; y < Rows; y++)
-                for (int x = 0; x < Columns; x++)
+            for (int y = 0; y < rows; y++)
+                for (int x = 0; x < columns; x++)
                 {
                     // Neighbors go at about the same time, in patches, with some stragglers.
                     float patch = Mathf.Clamp01(Mathf.PerlinNoise(x * 0.13f + 7.3f, y * 0.13f + 3.1f));
                     float order = Mathf.Clamp01((patch - 0.15f) * 1.1f + 0.25f * Random());
-                    var at = new Vector3(((x + 0.5f) / Columns - 0.5f) * ControlPanel.W, ((y + 0.5f) / Rows - 0.5f) * ControlPanel.H, order);
+                    var at = new Vector3(((x + 0.5f) / columns - 0.5f) * panel.Width, ((y + 0.5f) / rows - 0.5f) * panel.Height, order);
                     Quad(at, -1, 1, Random(), 0);
                 }
             for (int b = 0; b < Bolts; b++)
             {
-                var from = new Vector3(((b + 0.5f) / Bolts - 0.5f) * ControlPanel.W * 0.8f, (Random() * 0.5f - 0.5f) * ControlPanel.H, b);
+                var from = new Vector3(((b + 0.5f) / Bolts - 0.5f) * panel.Width * 0.8f, (Random() * 0.5f - 0.5f) * panel.Height, b);
                 for (int i = 0; i < BoltSteps; i++) Quad(from, i * 2f / BoltSteps - 1, (i + 1) * 2f / BoltSteps - 1, 0, 1);
             }
-            var mesh = new Mesh { name = "Panel Energy" };
+            var mesh = new Mesh { name = "Panel Energy", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.SetVertices(verts);
             mesh.SetUVs(0, corners);
             mesh.SetTriangles(tris, 0);

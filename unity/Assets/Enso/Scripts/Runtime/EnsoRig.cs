@@ -5,7 +5,7 @@
 // G (or the middle button) for the grip and F for the bumper, mouse wheel
 // while gripping to push/pull, WASD to walk, and in place of
 // the thumbstick, Space (forward), Q and E (left and right) and X (back). I, J, K and L
-// stand in for the other hand's thumbstick, and O for pressing it in.
+// stand in for the other hand's thumbstick (while gripping, or in Smooth), and O for pressing it in.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
@@ -200,7 +200,8 @@ namespace Enso.UnityApp
             p.ShowRay = true;
             p.Tracked = true;
             p.Origin = origin.TransformPoint(pos);
-            p.Direction = origin.rotation * (rot * Vector3.forward);
+            p.Rotation = origin.rotation * rot;
+            p.Direction = p.Rotation * Vector3.forward;
             bool trig = false;
             if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool tb)) trig = tb;
             if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
@@ -234,9 +235,9 @@ namespace Enso.UnityApp
                 Locomotion.CenterAtStart(headTracked, left.Tracked || right.Tracked);
                 mouse.SetVisible(false);
                 mouse.Tracked = false;
-                Locomotion.Tick(mouse, 0);
-                Locomotion.Tick(left, Time.unscaledDeltaTime);
-                Locomotion.Tick(right, Time.unscaledDeltaTime);
+                Locomotion.Tick(mouse, 0, true);
+                Locomotion.Tick(left, Time.unscaledDeltaTime, Locomotion.LeftStickMoves);
+                Locomotion.Tick(right, Time.unscaledDeltaTime, !Locomotion.LeftStickMoves);
                 UpdateController(left, XRNode.LeftHand);
                 UpdateController(right, XRNode.RightHand);
                 Tilt(left);
@@ -247,8 +248,8 @@ namespace Enso.UnityApp
                 left.SetVisible(false); left.ShowRay = false;
                 right.SetVisible(false); right.ShowRay = false;
                 left.Tracked = right.Tracked = false;
-                Locomotion.Tick(left, 0);
-                Locomotion.Tick(right, 0);
+                Locomotion.Tick(left, 0, true);
+                Locomotion.Tick(right, 0, true);
                 UpdateDesktop();
             }
             leftModel.Tick(left);
@@ -278,10 +279,14 @@ namespace Enso.UnityApp
                 Cam.transform.localPosition += flat * 1.5f * Time.deltaTime;
             }
 
-            Locomotion.Tick(mouse, Time.unscaledDeltaTime);
+            Locomotion.Tick(mouse, Time.unscaledDeltaTime, true);
+            // The other hand has no ray to aim a teleport with.
+            offHand.Tracked = Locomotion.Smooth;
+            Locomotion.Tick(offHand, Time.unscaledDeltaTime, false);
             var ray = Cam.ScreenPointToRay(mp);
             mouse.Origin = ray.origin;
             mouse.Direction = ray.direction;
+            mouse.Rotation = Quaternion.LookRotation(ray.direction);
             mouse.Tracked = true;
             mouse.Pressed = DesktopInput.LeftHeld;
             mouse.Grip = DesktopInput.Key('G') || DesktopInput.MiddleHeld ? 1f : 0f;

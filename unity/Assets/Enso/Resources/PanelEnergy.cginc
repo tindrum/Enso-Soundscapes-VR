@@ -1,7 +1,7 @@
-// Enso Soundscapes (Unity port) — how the control panel turns into energy and back.
+// Enso Soundscapes (Unity port) — how a pop-out panel turns into energy and back.
 // EnsoPanelEnergy.shader draws the panel as a grid of little blocks, and these say
 // where each block is and how it looks. Going: the blocks light up, shrink to sparks,
-// and pour down into Hatch 12. Coming back: they grow in place, with a shimmer.
+// and pour down into its hatch. Coming back: they grow in place, with a shimmer.
 // PanelHatch.cs knows how long each takes; keep HideSeconds and RezSeconds there in step.
 //
 // From far away the sparks take longer (flight, in seconds), climb higher, spread wider

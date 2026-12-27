@@ -14,10 +14,12 @@ the mouse and keyboard.
 - **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to the
   next track every 8 minutes, blending keys), the six **tracks**, and **Key** /
   **Mode** pickers to play any track in your own key. Grip it to move it.
-- **Hiding the control panel**: point at the green dome on Hatch 12, on the ground ahead of you, and press the
+- **About** and **System** panels, at Hatch 3 to your right and Hatch 9 to your left. System shows the frame rate and CPU load,
+  and holds the settings you rarely change. See *The pop-out panels* below.
+- **Hiding a panel**: point at the green dome on its hatch, on the ground, and press the
   trigger or the bumper. The panel breaks into energy that pours into the hatch, and the dome starts to pulse. Do the
   same again to bring the panel back to its usual place above the hatch, even if you had moved it far away. The
-  bumper on the panel itself hides it too. It always starts out in the open.
+  bumper on the panel itself hides it too. Only the control panel starts out in the open.
 - **Six instrument orbs** in a ring 2 m around you. Each one's sound comes from
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
@@ -28,11 +30,11 @@ the mouse and keyboard.
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
     Every note has its own color, from red for C to light violet for B, darker in low octaves and whiter in high ones.
     A white line marks where the octave starts.
-  - Hold the trigger and drag round the halo to play every note you cross. You can also start outside the orb, on nothing, and sweep in. It plays the sound orbs behind that one too.
+  - Hold the trigger and drag round the halo to play every note you cross. You can also start outside the orb, on nothing, and sweep in. It plays the sound orbs behind that one too. It works from the back of an orb as well.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - On the notes, the trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
     for the volume, all the way down to mute. The core shows both like an airplane's artificial horizon: more ground is louder, more sky
-    is quieter, and it banks left for deeper and right for higher. **Orb control: Advanced** on the control panel lets one slanted drag change both. Click the bumper to switch between all 12 notes and the key.
+    is quieter, and it banks left for deeper and right for higher. **Orb control: Advanced** on the System panel lets one slanted drag change both. Click the bumper to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
   - Each orb also has an octave dial on its left side and a volume slider on its right, for the trigger. In a stack, orbs use the first one's octave and
     volume, unless you open the blue cover under the dial and flip the switch to LOCAL. The dial and slider keep the orb's own settings meanwhile,
@@ -44,18 +46,19 @@ the mouse and keyboard.
     that will meet pulse, each in its orb's color, when they are close, glow gold when they snap, and flash when you let go and they join. A stack moves
     and plays as one. Yank an orb to take it out, however long you have held it.
   - If one ends up under the moon's surface, a circle in its color marks the spot. Grip the circle to
-    bring the orb back up. The control panel has one too.
+    bring the orb back up. The panels have one too.
 - **Orbits around you**, just overhead: each instrument has a ring in its color,
   fastest loop in the middle, slowest on the outside. Planets share a ring so that
   one reaches the start line (to the right of the control panel) once per
-  loop. It grows and brightens on the way there, then shatters along the seams of its surface as soon as that touches the line.
+  loop. It grows and brightens on the way there. Just before the line it slows down, more and more, while filaments of the energy
+  close round its front. Then it shatters along the seams of its surface. That changes only the picture: the notes keep their time.
   If the instrument plays, there is a white flash and a blast wave, and the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
-  - The rings start about 45 cm above your eyes, measured by the headset from the floor a second or two after
-    launch. That is within reach of a raised hand, and planets still pass over your head. If the headset can't
-    tell, they start at 1.95 m. **Orbit height** on the control panel moves them all, from 0.1 to 5 m. A height
-    you set there is kept for next time, until **Reset layout** measures you again.
+  - The rings start 2.5 m above the ground on every run. **Orbit height** on the System panel moves them all, from
+    0.1 to 5 m. A height you set there isn't saved, and **Reset layout** goes back to 2.5 m.
+  - The sun, the beams, Planet X and the rings turn together, clockwise seen from above, at half the speed of a clock's hour hand: once in 24 hours.
+    The line starts 45 degrees to the right on every run. To see it turn, raise `BeamSpeed` in `OrbitArray.cs`.
   - The start line is 6 beams of orange energy that crackle from a faint **sun** in the middle of the rings to **Planet X**, just beyond the
     last one. Both move up and down with the rings. Planet X is Saturn's moon Dione, from the public-domain map by NASA / JPL / Space Science
     Institute and the USGS. It turns once in 6 minutes, in a mottled shroud of the energy that arrives. Its glowing fissures follow Dione's real chasms; `Tools/planet_x.py` draws them.
@@ -66,8 +69,12 @@ the mouse and keyboard.
     don't change by themselves, there is no show, and if you stop that halfway, the extra beams fade out too.
     To play with it, start at the top of `OmegaShow.cs`. `SphereShapes.cs` has the functions it calls, for your own scripts: outlines (`Shapes`),
     circles that swirl inside one (`Swarm`), and pressing a flat shape onto a sphere (`SpherePress`). To try those, add the **Shape On Sphere** component to a sphere in the Editor.
-  - The sun and the energy never show close to your head. Inside a bubble around it, the line is plain white. **Head bubble** on the
-    control panel sets the bubble's radius, in head sizes of 10 cm. Sizes and places are at the top of `SunAndPlanetX.cs`.
+  - **Volcanoes:** pull the trigger on the sun, and one erupts at the same longitude but on the other half, north or south, so that it
+    doesn't shoot at you. Its shape is one Gaussian minus another, and a fireball flies out of the crater. The function and its numbers are at the top of `SunVolcano.cs`.
+  - **Turning Planet X:** grip it and turn your hand, or push that hand's thumbstick. It keeps spinning round its own axis, wherever
+    you leave that pointing. Lay the axis flat, and it rolls along like Uranus.
+  - The sun and the energy never show close to your head, inside a bubble around it. **Head bubble** on the
+    System panel sets the bubble's radius, in head sizes of 10 cm. Sizes and places are at the top of `SunAndPlanetX.cs`.
 - **Holding the tempo**: squeeze the grip on a planet to stop it, from any distance or by
   reaching into it. The controller rumbles. Move along the ring to drag it forward or back, or steer it
   with the **thumbstick**: push the way the ring runs, as you see it, and curve the push as the planet goes round.
@@ -88,20 +95,21 @@ the mouse and keyboard.
   - The new spacing stays until you choose **Space evenly** in that menu or **Reset layout**, or
     quit. Space evenly leaves the next planet to reach the start line alone, and glides the others back to even
     spacing behind it.
-- **Moving things**: point at the control panel or an orb's core, squeeze the grip
-  and move. The bottom of the control panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
-  pull back to bring it closer. Layout is saved; **Reset layout** restores it and
+- **Moving things**: point at a panel or an orb's core, squeeze the grip
+  and move. The bottom of the System panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
+  pull back to bring it closer. Layout is saved; **Reset layout** on the System panel restores it and
   puts you back in the middle of the room, facing the way you started. It also brings back the usual number of planets, evenly spaced, and fits the height of the rings to you.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
-  and a circle appears on the floor where that controller points. Let go to warp
-  there, or pull the trigger to cancel. Push the stick left or right to turn 45°,
+  and a circle appears on the floor where that controller points. Let go to teleport
+  there, or pull the trigger to cancel. Push the stick left or right for a snap turn of 45°,
   or pull it back to turn around; let it return to the middle before the next turn. To glide around instead, choose
-  **Push to move** on the control panel; your choice is saved. You can go up to 9 m from the middle. The app always starts
+  **Smooth** on the System panel: the left stick glides you, and the right one turns you, or walks you if you push it forward.
+  [CONTROLS.md](CONTROLS.md) lists the settings for the turns and the sticks. Your choices are saved. You can go up to 9 m from the middle. The app always starts
   with you in the middle, wherever you stand in your play space.
 
 - **Your real room**: choose **Real room** next to *Around you* on the control panel to see
   through the headset's cameras. The room takes the place of the black sky and the moon; the
-  planets, orbs and panel stay. **Moon** switches back, and the app always starts there. It works
+  planets, orbs and panels stay. **Moon** switches back, and the app always starts there. It works
   in the APK, and streamed from a PC with SteamOS 0.5 and SteamVR 2.19 or later. The Frame's own
   cameras are black and white.
 - **The ground** is NASA's model of the Apollo 15 landing site, 120 m across, with heights
@@ -120,6 +128,10 @@ the mouse and keyboard.
 
 - **The monolith** arrives beyond Hatch 6, behind where you start, with a guide to the app scrolling up it. It is
   3.28 m tall like the film's, and 1 : 4 : 9 like the novel's. It comes and goes in a blue barrier, one square to a unit.
+  When the energy beams come within about 5 minutes of it, it leaves by itself: the squares cover it for 2 minutes, then
+  turn yellow, orange and red over 2 more, and blink out. It can't come back until the beams are past, which takes about
+  3 and a half hours. The beams start at the same place on every run, so this first happens after more than 7 hours. To watch it without waiting, press Play, bring the monolith out, right-click the title of the
+  Monolith component in the Inspector and choose *Leave As If The Beams Were Coming*.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. See *Editing the guide on the monolith* below.
 
 ## Editing the guide on the monolith
@@ -159,7 +171,7 @@ use that or a later version.
    from the list at the top of the text area. Press the **▶** button. It writes
    `Assets/Enso/Resources/EnsoMoon/moonbase-alpha.fbx`, and says so.
 4. Switch back to Unity, which imports the new file by itself. Press **Play**, or build. The look, the
-   shadows and the heights the warp circle rests on all come from that file.
+   shadows and the heights the teleport circle rests on all come from that file.
 5. Commit the files you changed: `moonbase-alpha.blend`, `moonbase-alpha.fbx`, and the picture
    `moonbase-color.png` if you painted.
 
@@ -168,8 +180,8 @@ use that or a later version.
 - **If the `.blend` is not inside the project**, for example on the Mac, step 3 saves the `.fbx` beside it.
   Copy both files into the project.
 - **Hatch 12:** the control panel hides in the object named `Hatch 12 Door`, wherever you put it. Keep that name.
-- **Hatch 6** is not in the Blender file. The app makes it as a copy of Hatch 12 at the opposite end. To make your own,
-  add a part named `Hatch 6 Door`, and the app uses that instead.
+- **Hatches 3, 6 and 9** are not in the Blender file. The app makes them as copies of Hatch 12. To make your own,
+  add a part named `Hatch 3 Door`, `Hatch 6 Door` or `Hatch 9 Door`, and the app uses that instead.
 - **Directions and size:** +Y (the green axis) is north, straight ahead. +X is your right. +Z is up, and the
   ground is at 0. 1 m in Blender is 1 m in the headset, and you start at the origin.
 - **Limits:** parts more than 3.3 m from the middle, to the side or ahead, cast no shadow. Whatever is under a
@@ -264,11 +276,33 @@ show in the Scene view without pressing Play.
 - **Shadows:** decorations cast shadows on the ground and the base from the low yellow sun, so a shadow is nearly six times
   as long as the model is tall, and goes all the way round it in an hour. To leave a model out, set **Cast Shadows** to **Off** in its Mesh Renderer.
   They share one picture, so shadows get coarser the farther apart the models stand. Moving or animated models aren't followed closely.
-- **Only to look at:** beams, warping and your hands go through them.
+- **Only to look at:** beams, teleporting and your hands go through them.
 - **The land isn't in the Hierarchy**, because it is built from its files each time and never saved in the scene. The Moon
   object always stays at 0, 0, 0. The ground where you can go is within 13 cm of height 0.
-- **Not shown until you press Play:** the orbs, planets, panel, monolith, and the lettering on Hatch 6.
+- **Not shown until you press Play:** the orbs, planets, monolith, and the lettering on Hatches 3, 6 and 9.
 - **The light in the Editor** shows the time when something last changed in the scene, not a running clock.
+
+## The pop-out panels
+
+The control panel, About and System are objects in the Enso scene, inside **Panels** in the Hierarchy. All three are the same
+class, `PopOutPanel`.
+
+- **See what a button does:** open **Panels → Control Panel → Built from code → ControlPanel** and select a button, such as
+  **Play button**. In the Inspector, **On Click** shows the method it calls, such as `ControlPanel.TogglePlaying`. A slider's
+  **Handle** has **On Slide**. Double-click the panel's **Control Panel (Script)** entry to open that code; the methods are at the top of the file.
+- **Change a panel:** select it, such as **About Panel**. **Title**, **Title Color**, **Height**, **Width**, **Depth** (meters),
+  **Hatch Hour** and **Starts Out** are in the Inspector, and the panel changes as you edit. Then save the scene.
+- **Decorate a panel:** drag a model onto the panel in the Hierarchy, beside **Built from code**. It moves, hides and breaks up with the panel.
+- **What isn't saved:** anything inside **Built from code**. The buttons and their places are made by `ControlPanel.cs`, `AboutPanel.cs` and `SystemPanel.cs`
+  each time, so change them there.
+- **Make a new panel:** duplicate one in the Hierarchy, give it its own **Id** and **Hatch Hour**, and swap its content script for your own. Or from code, while the app runs:
+
+```csharp
+PopOutPanel.Create<MyContent>("Weather", "weather", Color.cyan, height: 0.6f, width: 0.84f, depth: 0.03f, hatchHour: 2);
+```
+
+`MyContent` is a class of yours that extends `PanelContent` and puts things on the panel. Leave out `<MyContent>` for an empty one.
+Hatches 12, 3, 6 and 9 exist. At any other hour the dome sits on the bare ground, 1.43 m out. Two panels can't share a hatch.
 
 ## Setting up the project
 
@@ -292,7 +326,7 @@ and Android SDK & NDK Tools) to that Unity version in the Hub.
    to grip, press **F** for the bumper,
    right-drag to look around, WASD to walk, and use the mouse wheel while
    dragging to push or pull. **Space** stands in for pushing the thumbstick: hold
-   it to aim a warp with the mouse, let go to warp. **Q** and **E** turn left and right, and **X** turns
+   it to aim a teleport with the mouse, let go to go there. **Q** and **E** turn left and right, and **X** turns
    around. Press Play on the panel to start the music.
 
 ### Turn on VR (OpenXR)
@@ -344,7 +378,7 @@ the log says why (search it for `No controller model`).
 
 #### If Steam's menu is in front of Enso at launch
 
-Look at the last line at the bottom of the control panel. On the Frame it should say
+Look at the last line at the bottom of the System panel. On the Frame it should say
 **Flat window: hidden**.
 
 - **SHOWN:** the APK was installed as a flat app. Set **Android display** to **VR app** in Frame
@@ -360,7 +394,7 @@ curl -fsSL https://raw.githubusercontent.com/tindrum/Enso-Soundscapes-VR/unity-p
 
 It starts with the headset and stays when you install a new Enso. Use `status` in place of `install`
 to see what it did lately, or `remove` to take it away. `status` also says whether Enso is installed as
-a flat or a VR app, in case the control panel shows no **Flat window** text.
+a flat or a VR app, in case the System panel shows no **Flat window** text.
 
 When you quit, `AndroidLaunch.cs` ends Enso's Android process, so Steam goes back to **Play**.
 
@@ -398,14 +432,16 @@ is selected. Headphones give the strongest effect.
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
 | `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `ControlPanel`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamClasp`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
-| `Resources/EnsoControl.shader` | The dial, slider and switch on their sides (in `Control.cginc`), worked by `OrbControls.cs`. `OrbSettings.cs` says whose volume and octave an orb uses. |
+| `Resources/EnsoControl.shader` | The dial, slider and switch on their sides (in `Control.cginc`), worked by `OrbControls.cs`. `OrbSettings.cs` says whose volume and octave an orb uses. `ControlTurn.cs` slides them round the rim. |
 | `Resources/EnsoSnapRing.shader` | The light of their snap indication rings (in `SnapRing.cginc`), switched by `SnapRing.cs`. |
 | `Resources/EnsoBelt.shader` | The belts: how they dent and crackle (in `Belt.cginc`). `OrbitBelt.cs` shapes them. |
 | `Resources/EnsoOrbitMenu.shader` | The round menu on a planet, drawn like a simple space station (in `OrbitMenu.cginc`). Its sizes and timing are at the top of `OrbitMenu.cs`. |
 | `Resources/EnsoFunnel.shader` | The black hole in the middle of that menu, and the spheres that fall in (in `Funnel.cginc`). |
+| `Resources/EnsoBeamClasp.shader` | The filaments that close round a planet's front at the line. `BeamClasp.cs` says where they land. |
+| `Resources/EnsoVolcano.shader`, `EnsoFireball.shader` | A volcano on the sun, and what flies out of it. `SunVolcano.cs` times them. |
 | `Resources/EnsoShards.shader` | A shattered planet: how its pieces fly, twirl and burn (in `Shards.cginc`). `PlanetShatter.cs` cuts them. Ring distances, planet widths and how long the pieces last are at the top of `OrbitModel` in `OrbitArray.cs`. |
 | `Scripts/Editor` | `Enso → Configure Project`, the OpenXR features for the controllers, and the import settings for the samples, the moon base and the sound orb. |
 | `Resources/EnsoPiano` | Salamander Grand Piano samples (Ogg), the ones the web version uses. |
@@ -444,5 +480,5 @@ Original [Enso Soundscapes](https://enso.btribble.com/) by Bill Tribble
 Piano V3 by Alexander Holm (CC BY 3.0). Controller models: Valve OpenXR Utilities
 (BSD 3-Clause) and Unity glTFast.
 
-The app shows these credits on the **About** page of the control panel. If you add
-something made by someone else, credit it there too, in `AboutPage.cs`.
+The app shows these credits on the **About** panel. If you add
+something made by someone else, credit it there too, in `AboutPanel.cs`.

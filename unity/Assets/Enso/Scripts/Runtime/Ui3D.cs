@@ -10,7 +10,7 @@ namespace Enso.UnityApp
 {
     public static class Ui3D
     {
-        static Material unlitTemplate, transparentTemplate, textMaterial;
+        static Material unlitTemplate, transparentTemplate, textMaterial, panelTextMaterial;
         static Font font;
 
         public static readonly Color PanelColor = new Color(0.094f, 0.102f, 0.118f);
@@ -22,6 +22,9 @@ namespace Enso.UnityApp
         public static readonly Color TextColor = new Color(0.89f, 0.89f, 0.89f);
         public static readonly Color MutedText = new Color(0.66f, 0.67f, 0.69f);
 
+        // How far things stand out from the front of a panel: buttons and lines, what lies on those, and lettering.
+        public const float PartOut = -0.004f, OnPartOut = -0.006f, TextOut = -0.008f;
+
         public static Font Font
         {
             get
@@ -32,18 +35,21 @@ namespace Enso.UnityApp
         }
 
         /// <summary>Material for all 3D text (see EnsoText.shader), or the font's own if that shader is missing.</summary>
-        static Material TextMaterial
+        static Material TextMaterial => textMaterial != null ? textMaterial : textMaterial = MakeTextMaterial(CompareFunction.Always);
+
+        /// <summary>The same for lettering on a solid thing, which hides it from behind.</summary>
+        static Material PanelTextMaterial => panelTextMaterial != null ? panelTextMaterial : panelTextMaterial = MakeTextMaterial(CompareFunction.LessEqual);
+
+        static Material MakeTextMaterial(CompareFunction shownWhen)
         {
-            get
-            {
-                if (textMaterial != null) return textMaterial;
-                var shader = Resources.Load<Shader>("EnsoText");
-                if (shader == null) return Font.material;
-                textMaterial = new Material(shader) { mainTexture = Font.material.mainTexture };
-                // Unity may replace the picture of the letters when new ones are needed.
-                Font.textureRebuilt += f => { if (f == font && textMaterial != null) textMaterial.mainTexture = f.material.mainTexture; };
-                return textMaterial;
-            }
+            var shader = Resources.Load<Shader>("EnsoText");
+            if (shader == null) return Font.material;
+            var material = new Material(shader) { mainTexture = Font.material.mainTexture };
+            if (!Application.isPlaying) material.hideFlags = HideFlags.HideAndDontSave;
+            material.SetFloat("_ZTest", (float)shownWhen);
+            // Unity may replace the picture of the letters when new ones are needed.
+            Font.textureRebuilt += f => { if (f == font && material != null) material.mainTexture = f.material.mainTexture; };
+            return material;
         }
 
         static Shader FindFirst(params string[] names)
@@ -92,11 +98,29 @@ namespace Enso.UnityApp
             if (m.HasProperty("_Color")) m.SetColor("_Color", c);
         }
 
+        /// <summary>Takes something away, also while the app isn't running.</summary>
+        public static void Remove(UnityEngine.Object thing)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(thing); else UnityEngine.Object.DestroyImmediate(thing);
+        }
+
+        /// <summary>A solid box that the ray can hit.</summary>
+        public static GameObject Box(Transform parent, string name, Vector3 size, Color color, Vector3 localPos)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube); // comes with a collider that fits
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = size;
+            go.GetComponent<MeshRenderer>().sharedMaterial = Unlit(color);
+            return go;
+        }
+
         public static GameObject Quad(Transform parent, string name, Vector2 size, Color color, Vector3 localPos, bool collider)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
             go.name = name;
-            UnityEngine.Object.Destroy(go.GetComponent<Collider>());
+            Remove(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localScale = new Vector3(size.x, size.y, 1);
@@ -127,36 +151,49 @@ namespace Enso.UnityApp
             return tm;
         }
 
-        public static Button3D Button(Transform parent, Vector2 size, Vector3 localPos, Func<string> label, Action onPress, Func<bool> isActive = null, float textHeight = 0.028f)
+        // ---------------- parts of a panel ----------------
+        // Say what a button does with Calls, giving a method of a component, not a lambda:
+        //     Ui3D.Button(...).Calls(StepKey, -1);
+        // Then the button's On Click in the Inspector shows that method.
+
+        /// <summary>Lettering on a panel, which can't be seen through it.</summary>
+        public static TextMesh PanelText(Transform parent, string text, float height, Color color, Vector2 at, TextAnchor anchor = TextAnchor.MiddleCenter)
         {
-            var go = Quad(parent, "Button", size, ButtonColor, localPos + new Vector3(0, 0, -0.004f), true);
+            var tm = Text(parent, text, height, color, new Vector3(at.x, at.y, TextOut), anchor);
+            OnPanel(tm);
+            if (text != "") tm.name = "Text " + text;
+            return tm;
+        }
+
+        public static void OnPanel(TextMesh text) => text.GetComponent<MeshRenderer>().sharedMaterial = PanelTextMaterial;
+
+        public static Button3D Button(Transform parent, Vector2 size, Vector2 at, string label, float textHeight = 0.026f, Func<bool> isActive = null)
+        {
+            var go = Quad(parent, label + " button", size, ButtonColor, new Vector3(at.x, at.y, PartOut), true);
             var b = go.AddComponent<Button3D>();
             // Text is a child of the button's parent so the quad's scale doesn't squash it.
-            b.Label = Text(parent, label(), textHeight, TextColor, localPos + new Vector3(0, 0, -0.008f));
-            b.LabelFn = label;
-            b.OnPress = onPress;
+            if (label != "") b.Label = PanelText(parent, label, textHeight, TextColor, at);
             b.IsActive = isActive;
             return b;
         }
 
         /// <summary>A box with a tick while it is on. You can point at the label as well, which takes up labelWidth to its right.</summary>
-        public static Button3D Checkbox(Transform parent, float size, Vector3 localPos, string label, float labelWidth, float textHeight, Func<bool> isOn, Action<bool> set)
+        public static Button3D Checkbox(Transform parent, float size, Vector2 at, string label, float labelWidth, float textHeight, Func<bool> isOn)
         {
             const float gap = 0.012f;
-            var box = Quad(parent, "Checkbox", new Vector2(size, size), ButtonColor, localPos + new Vector3(0, 0, -0.004f), true);
+            var box = Quad(parent, label + " checkbox", new Vector2(size, size), ButtonColor, new Vector3(at.x, at.y, PartOut), true);
             float wide = 1 + (gap + labelWidth) / size; // in boxes
             var reach = box.GetComponent<BoxCollider>();
             reach.size = new Vector3(wide, 1.3f, 0.02f);
             reach.center = new Vector3((wide - 1) / 2, 0, 0);
             var b = box.AddComponent<Button3D>();
-            b.Label = Text(parent, label, textHeight, TextColor, localPos + new Vector3(size / 2 + gap, 0, -0.008f), TextAnchor.MiddleLeft);
-            b.OnPress = () => set(!isOn());
+            b.Label = PanelText(parent, label, textHeight, TextColor, at + new Vector2(size / 2 + gap, 0), TextAnchor.MiddleLeft);
             b.IsActive = isOn;
             // The two strokes of the tick, with the box 1 wide.
             GameObject Stroke(Vector2 from, Vector2 to)
             {
                 Vector2 way = to - from;
-                var s = Quad(box.transform, "Tick", new Vector2(way.magnitude + 0.1f, 0.12f), Color.white, (Vector3)((from + to) / 2) + new Vector3(0, 0, -0.002f), false);
+                var s = Quad(box.transform, "Tick", new Vector2(way.magnitude + 0.1f, 0.12f), Color.white, (Vector3)((from + to) / 2) + new Vector3(0, 0, OnPartOut - PartOut), false);
                 s.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(way.y, way.x) * Mathf.Rad2Deg);
                 s.SetActive(false);
                 return s;
@@ -166,43 +203,46 @@ namespace Enso.UnityApp
             return b;
         }
 
-        public static Slider3D Slider(Transform parent, float width, Vector3 localPos, Func<float> get, Action<float> set)
+        /// <summary>get: where the knob is, 0 to 1.</summary>
+        public static Slider3D Slider(Transform parent, string name, float width, Vector2 at, Func<float> get)
         {
-            var root = new GameObject("Slider").transform;
+            var root = new GameObject(name + " slider").transform;
             root.SetParent(parent, false);
-            root.localPosition = localPos;
-            var track = Quad(root, "Track", new Vector2(width, 0.012f), new Color(0.23f, 0.24f, 0.27f), new Vector3(0, 0, -0.004f), false);
-            var fill = Quad(root, "Fill", new Vector2(width, 0.012f), new Color(0.31f, 0.42f, 0.58f), new Vector3(0, 0, -0.006f), false);
-            var knob = Quad(root, "Knob", new Vector2(0.03f, 0.03f), Accent, new Vector3(0, 0, -0.008f), false);
-            var hit = Quad(root, "Hit", new Vector2(width + 0.04f, 0.05f), PanelColor, new Vector3(0, 0, -0.002f), true);
+            root.localPosition = at;
+            var track = Quad(root, "Track", new Vector2(width, 0.012f), new Color(0.23f, 0.24f, 0.27f), new Vector3(0, 0, PartOut), false);
+            var fill = Quad(root, "Fill", new Vector2(width, 0.012f), new Color(0.31f, 0.42f, 0.58f), new Vector3(0, 0, OnPartOut), false);
+            var knob = Quad(root, "Knob", new Vector2(0.03f, 0.03f), Accent, new Vector3(0, 0, TextOut), false);
+            var hit = Quad(root, "Handle", new Vector2(width + 0.04f, 0.05f), PanelColor, new Vector3(0, 0, -0.002f), true);
             hit.GetComponent<MeshRenderer>().enabled = false;
             var s = hit.AddComponent<Slider3D>();
-            s.Width = width; s.Get = get; s.Set = set;
+            s.Width = width; s.Get = get;
             s.Knob = knob.transform; s.Fill = fill.transform; s.Track = track.transform;
             return s;
         }
 
         static Mesh arrowMesh;
 
-        /// <summary>A button with an arrow that points up or down. Returns the arrow's material, to gray it out.</summary>
-        public static Material ArrowButton(Transform parent, Vector2 size, Vector3 localPos, bool up, Action onPress)
+        /// <summary>A button with an arrow that points up or down. Gives the arrow's material too, to gray it out.</summary>
+        public static Button3D ArrowButton(Transform parent, string name, Vector2 size, Vector2 at, bool up, out Material arrow)
         {
-            Button(parent, size, localPos, () => "", onPress);
+            var button = Button(parent, size, at, "");
+            button.name = name + (up ? " up" : " down");
             if (arrowMesh == null)
             {
                 // Drawn, because not every headset's font has arrows.
                 arrowMesh = new Mesh { name = "Arrow", vertices = new[] { new Vector3(-0.5f, -0.4f), new Vector3(0, 0.4f), new Vector3(0.5f, -0.4f) }, triangles = new[] { 0, 1, 2 } };
                 arrowMesh.RecalculateBounds();
+                if (!Application.isPlaying) arrowMesh.hideFlags = HideFlags.HideAndDontSave;
             }
             var go = new GameObject(up ? "Up" : "Down");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos + new Vector3(0, 0, -0.008f);
+            go.transform.localPosition = new Vector3(at.x, at.y, TextOut);
             go.transform.localRotation = Quaternion.Euler(0, 0, up ? 0 : 180);
             go.transform.localScale = Vector3.one * (size.y * 0.5f);
             go.AddComponent<MeshFilter>().sharedMesh = arrowMesh;
-            var mat = Unlit(TextColor);
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
-            return mat;
+            arrow = Unlit(TextColor);
+            go.AddComponent<MeshRenderer>().sharedMaterial = arrow;
+            return button;
         }
     }
 }

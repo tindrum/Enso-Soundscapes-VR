@@ -101,7 +101,7 @@ namespace Enso.UnityApp
         {
             FindGround();
             foreach (var root in roots)
-                if (root != ground.gameObject && root.GetComponentInChildren<Renderer>(true) != null) root.transform.SetParent(ground.transform, true);
+                if (root != ground.gameObject && root.GetComponentInChildren<PopOutPanel>(true) == null && root.GetComponentInChildren<Renderer>(true) != null) root.transform.SetParent(ground.transform, true);
             // Decorations are only to look at. A collider on one would stop the controllers' beams.
             foreach (var hit in ground.GetComponentsInChildren<Collider>(true)) hit.enabled = false;
             DecorationShadows.Find(new[] { ground.gameObject });
@@ -279,11 +279,11 @@ namespace Enso.UnityApp
             Shader.SetGlobalVector(name + "Color", new Vector4(c.r, c.g, c.b, 1));
         }
 
-        /// <summary>The top of Hatch 12's door, where the control panel hides. It stays there while the base is hidden.</summary>
-        public static Vector3 Hatch => moonBase != null ? moonBase.Hatch : MoonBase.UsualHatch;
+        /// <summary>The top of the door of the hatch at this hour, 1 to 12, on a clock lying on the floor. It stays there while the base is hidden.</summary>
+        public static Vector3 HatchAt(int hour) => moonBase != null ? moonBase.HatchAt(hour) : MoonBase.UsualHatchAt(hour);
 
         /// <summary>The top of Hatch 6's door, where the monolith comes out.</summary>
-        public static Vector3 GuideHatch => moonBase != null ? moonBase.GuideHatch : MoonBase.UsualGuideHatch;
+        public static Vector3 GuideHatch => HatchAt(6);
 
         // ---------------- the land ----------------
 

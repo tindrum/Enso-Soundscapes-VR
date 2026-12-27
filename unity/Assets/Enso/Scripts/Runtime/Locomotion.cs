@@ -1,9 +1,12 @@
 // Enso Soundscapes (Unity port) — moving around the room with either thumbstick.
-//   • Warp (the default): push the stick forward and a circle appears on the
-//     floor where the controller points; let go and you are standing there. Pull
-//     the trigger while aiming to cancel. Push the stick left or right to turn
-//     45 degrees, or pull it back to turn around: one turn per push.
-//   • Push to move: the stick glides you around, relative to where you look.
+//   • Teleport (the default): push the stick forward and a circle appears on
+//     the floor where the controller points; let go and you are standing there.
+//     Pull the trigger while aiming to cancel. Push the stick left or right for
+//     a snap turn, or pull it back to turn around.
+//   • Smooth: one stick, left or right as you choose, glides you around,
+//     relative to where you look. The other one walks you if you push it
+//     forward first, and snap-turns you left, right or around.
+// One push is one turn, unless repeats are allowed; see StickGesture.cs.
 // While a controller's trigger is pulled, or its bumper or grip holds something, its stick
 // belongs to that (see Grabbable), so it never moves you; let the stick spring back to the
 // middle before it moves you again. The same goes while it tilts what the other hand grips.
@@ -13,9 +16,10 @@ namespace Enso.UnityApp
 {
     public sealed class Locomotion
     {
-        const string PrefKey = "enso.pushToMove";
-        const float StickCentered = 0.25f, StickPushed = 0.6f;
-        const float SnapTurn = 45f;                         // degrees
+        const string SmoothKey = "enso.pushToMove", LeftStickKey = "enso.leftStickMoves", SnapAngleKey = "enso.snapAngle",
+            RepeatKey = "enso.snapRepeat", AboutFaceKey = "enso.aboutFace";
+        const float GlideFrom = 0.25f;                      // pushes shorter than this don't glide you
+        public const int MaxSnapAngle = 90, SnapStep = 5;   // degrees
         const float WalkSpeed = 1.5f;                       // meters per second
         const float ThrowSpeed = 7f, Gravity = 9.81f;       // shape of the aiming arc
         const float MaxFromCenter = MoonGround.FloorRadius - 1f;
@@ -27,26 +31,66 @@ namespace Enso.UnityApp
         readonly Vector3[] circleEdge = new Vector3[CirclePoints];
         Pointer aiming;
         Vector3 target;
-        bool pushToMove;
+        bool smooth, leftStickMoves, allowRepeat, aboutFace;
+        int snapAngle;
         bool moved, centered, centeredWithControllers;
 
-        public bool PushToMove
+        /// <summary>The way you get around: false for Teleport, true for Smooth.</summary>
+        public bool Smooth
         {
-            get => pushToMove;
-            set
-            {
-                pushToMove = value;
-                StopAiming();
-                PlayerPrefs.SetInt(PrefKey, value ? 1 : 0);
-                PlayerPrefs.Save();
-            }
+            get => smooth;
+            set { smooth = value; StopAiming(); Save(SmoothKey, value); }
+        }
+
+        /// <summary>In Smooth, the stick that glides you: true for the left one, false for the right. The other one walks and turns.</summary>
+        public bool LeftStickMoves
+        {
+            get => leftStickMoves;
+            set { leftStickMoves = value; Save(LeftStickKey, value); }
+        }
+
+        /// <summary>How far one snap turn goes, in degrees. At 0, pushing left or right does nothing.</summary>
+        public int SnapAngle => snapAngle;
+
+        /// <summary>For the arrows beside the angle: 1 for the next larger one, -1 for the next smaller one.</summary>
+        public void StepSnapAngle(int direction)
+        {
+            snapAngle = Mathf.Clamp(snapAngle + direction * SnapStep, 0, MaxSnapAngle);
+            PlayerPrefs.SetInt(SnapAngleKey, snapAngle);
+            PlayerPrefs.Save();
+        }
+
+        /// <summary>Holding the stick on a turn keeps turning you.</summary>
+        public bool AllowRepeat
+        {
+            get => allowRepeat;
+            set { allowRepeat = value; Save(RepeatKey, value); }
+        }
+
+        /// <summary>Pulling the stick back turns you around.</summary>
+        public bool AboutFace
+        {
+            get => aboutFace;
+            set { aboutFace = value; Save(AboutFaceKey, value); }
+        }
+
+        static bool Load(string key, bool usual) => PlayerPrefs.GetInt(key, usual ? 1 : 0) != 0;
+
+        static void Save(string key, bool value)
+        {
+            PlayerPrefs.SetInt(key, value ? 1 : 0);
+            PlayerPrefs.Save();
         }
 
         public Locomotion(Transform origin, Transform head)
         {
             this.origin = origin;
             this.head = head;
-            pushToMove = PlayerPrefs.GetInt(PrefKey, 0) != 0;
+            smooth = Load(SmoothKey, false);
+            leftStickMoves = Load(LeftStickKey, true);
+            allowRepeat = Load(RepeatKey, false);
+            aboutFace = Load(AboutFaceKey, true);
+            snapAngle = Mathf.Clamp(PlayerPrefs.GetInt(SnapAngleKey, 45), 0, MaxSnapAngle);
 
             arc = Line("Warp Arc", ArcPoints, 0.008f, 0.6f);
             circle = Line("Warp Circle", CirclePoints, 0.03f, 0.9f);
@@ -71,35 +115,45 @@ namespace Enso.UnityApp
             return lr;
         }
 
-        /// <summary>Call once per frame for each pointer, before the pointers update.</summary>
-        public void Tick(Pointer p, float dt)
+        /// <summary>Call once per frame for each pointer, before the pointers update. In Smooth, movesYou tells which one glides you.</summary>
+        public void Tick(Pointer p, float dt, bool movesYou)
         {
+            var rule = smooth ? StickGesture.OffHand : StickGesture.Teleport;
+            bool glides = smooth && movesYou;
             float push = p.Stick.magnitude;
-            if (!p.Tracked || p.Pressed || p.Active != null || p.Held != null || p.Switching != null || p.Tilting != null)
+            if (Busy(p))
             {
                 p.StickFree = false;
+                p.Gesture.Reset();
                 if (aiming == p) StopAiming();
                 return;
             }
-            if (push < StickCentered)
+            if (push < (glides ? GlideFrom : rule.Middle))
             {
                 p.StickFree = true;
+                p.Gesture.Reset();
                 if (aiming == p) { StandAt(target); moved = true; StopAiming(); }
                 return;
             }
-            if (!p.StickFree) return;
+            if (!p.StickFree || aiming != null && aiming != p) return;
 
-            if (pushToMove) Walk(p.Stick, push, dt);
-            else if (aiming == null && push > StickPushed)
+            if (glides) { Walk(p.Stick, push, dt); return; }
+            switch (p.Gesture.Update(p.Stick.x, p.Stick.y, dt, rule, allowRepeat))
             {
-                // Which way the stick was first pushed decides what this push does, so it can wander
-                // while you aim without turning you.
-                float turn = TurnFor(p.Stick);
-                if (turn == 0) { aiming = p; p.Aiming = true; }
-                else { Turn(turn); p.StickFree = false; }
+                case StickGesture.Kind.Forward:
+                    if (!smooth) { aiming = p; p.Aiming = true; Aim(p); }
+                    // Both sticks pushed at once don't add up to double speed.
+                    else if (p.Other == null || Busy(p.Other) || p.Other.Stick.magnitude < GlideFrom) Walk(p.Stick, push, dt);
+                    break;
+                case StickGesture.Kind.Left: Turn(-snapAngle); break;
+                case StickGesture.Kind.Right: Turn(snapAngle); break;
+                case StickGesture.Kind.Back: if (aboutFace) Turn(180); break;
             }
-            if (aiming == p) Aim(p);
         }
+
+        /// <summary>The hand is doing something else, so its stick doesn't move you.</summary>
+        static bool Busy(Pointer p) =>
+            !p.Tracked || p.Pressed || p.Active != null || p.Held != null || p.Switching != null || p.Tilting != null;
 
         /// <summary>Drop any warp in progress without moving.</summary>
         public void StopAiming()
@@ -109,18 +163,10 @@ namespace Enso.UnityApp
             arc.enabled = circle.enabled = false;
         }
 
-        /// <summary>Degrees to turn for a push of the stick: 0 within 45 degrees of forward, 180 within 45 degrees of back.</summary>
-        static float TurnFor(Vector2 stick)
-        {
-            float side = Mathf.Abs(stick.x);
-            if (stick.y >= side) return 0;
-            if (-stick.y >= side) return 180;
-            return stick.x > 0 ? SnapTurn : -SnapTurn;
-        }
-
         /// <summary>Turn on the spot: the tracked space swings around your head, so you don't shift sideways.</summary>
         void Turn(float degrees)
         {
+            if (degrees == 0) return;
             origin.RotateAround(head.position, Vector3.up, degrees);
             moved = true;
         }
@@ -155,7 +201,7 @@ namespace Enso.UnityApp
 
         void Walk(Vector2 stick, float push, float dt)
         {
-            float speed = WalkSpeed * Mathf.InverseLerp(StickCentered, 1f, push);
+            float speed = WalkSpeed * Mathf.InverseLerp(GlideFrom, 1f, push);
             StandAt(head.position + OnFloor(stick, head) / push * (speed * dt));
             moved = true;
         }
