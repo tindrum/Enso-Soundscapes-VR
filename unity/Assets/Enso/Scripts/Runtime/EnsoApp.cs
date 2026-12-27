@@ -65,7 +65,7 @@ namespace Enso.UnityApp
 
             panel = ControlPanel.Create(world, Conductor);
             panel.Grab.OnMoved = SaveLayout;
-            panel.ResetLayout = () => { OrbStack.TakeApart(); foreach (var o in orbs) o.FaceYou(); PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.FitHeight(); };
+            panel.ResetLayout = () => { OrbStack.TakeApart(); foreach (var o in orbs) { o.FaceYou(); o.Controls.SlideTo(0); } PlayerPrefs.DeleteKey(LayoutKey); rig.Locomotion.ReturnToMiddle(); DefaultLayout(); foreach (var v in Conductor.Prob.Voices) v.Orbit.SpreadEvenly(); OrbitArray.FitHeight(); };
 
             panel.GoHome = () => { PlacePanel(); SaveLayout(); };
             PanelHatch.Create(world, panel);
@@ -135,15 +135,16 @@ namespace Enso.UnityApp
             panel.transform.rotation *= Quaternion.Euler(15f, 0, 0); // tilt back a little, like a music stand
         }
 
-        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; public float spin; }
-        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); }
+        [Serializable] class Placement { public string id; public Vector3 pos; public Quaternion rot; public bool tilted; public float spin, controls; }
+        [Serializable] class LayoutData { public List<Placement> items = new List<Placement>(); public List<string> stacks = new List<string>(); public bool linedUp; }
 
         void SaveLayout()
         {
             var data = new LayoutData();
-            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.Stack.Lead.Way, tilted = o.Stack.Lead.Tilted, spin = o.Spin });
+            foreach (var o in orbs) data.items.Add(new Placement { id = o.VoiceId, pos = o.transform.position, rot = o.Stack.Lead.Way, tilted = o.Stack.Lead.Tilted, spin = o.Spin, controls = o.Controls.Goal });
             data.items.Add(new Placement { id = "panel", pos = panel.transform.position, rot = panel.transform.rotation });
             data.stacks = OrbStack.Save();
+            data.linedUp = true;
             PlayerPrefs.SetString(LayoutKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
@@ -158,7 +159,7 @@ namespace Enso.UnityApp
             foreach (var p in data.items)
             {
                 if (p.id == "panel") panel.transform.SetPositionAndRotation(p.pos, p.rot);
-                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted, p.spin);
+                else orbs.Find(o => o.VoiceId == p.id)?.Restore(p.pos, p.rot, p.tilted, p.spin, p.controls);
             }
             if (data.stacks == null) return;
             foreach (string line in data.stacks)
@@ -170,6 +171,7 @@ namespace Enso.UnityApp
                     if (orb == null) continue;
                     if (stack == null) stack = orb.Stack; else stack.Add(orb);
                 }
+                if (!data.linedUp) stack?.LevelControls(); // saved before they did that
             }
         }
 

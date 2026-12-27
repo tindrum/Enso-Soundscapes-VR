@@ -2,7 +2,7 @@
 // along the line they face. Bring one close in front of or behind another and it snaps
 // into place; let go, and they are a stack. A stack moves, turns and tilts as one, whichever orb you grip.
 // Only orbs that show the same kind of notes snap together, all 12 or the key, and their notes line up: each is
-// turned a whole number of notes from the next. The two edges that will meet light up first (SnapRing.cs). A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
+// turned a whole number of notes from the next. The controls on their sides slide round to line up too. The two edges that will meet light up first (SnapRing.cs). A yank takes only the orb you hold, and the others go back to where they were. An orb by itself is a stack of one.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -26,6 +26,7 @@ namespace Enso.UnityApp
         VoiceOrb lead;                                        // the one that the others follow
         OrbStack near;                                        // the stack it is snapped to while you still hold it
         bool inFront;                                         // on which side of it
+        bool twoHands;                                        // the other hand holds that one
         float snap;
         OrbStack closeTo;                                     // the stack it is nearly close enough to snap to
         bool closeInFront;
@@ -77,6 +78,39 @@ namespace Enso.UnityApp
             level = null;
             Spin(degrees);
         }
+
+        /// <summary>
+        /// Where the controls of this orb belong, in degrees clockwise from the stack's own upright. They
+        /// keep that place on the orb while the stack rolls.
+        /// </summary>
+        static float ControlsAt(VoiceOrb orb) => orb.Spin + orb.Controls.Goal;
+        void SlideControls(float at) { foreach (var o in orbs) o.Controls.SlideTo(at - o.Spin); }
+
+        /// <summary>
+        /// Slides the controls of two stacks that join into line. Two single orbs take the level places: the dial on the left and
+        /// the slider on the right. Otherwise a single orb does as the stack does, and of two stacks, the one you hold does as the
+        /// other, or with one in each hand, the front one as the back one.
+        /// </summary>
+        void LineUpControls(OrbStack with)
+        {
+            bool one = orbs.Count == 1, otherOne = with.orbs.Count == 1;
+            if (one && otherOne)
+            {
+                float level = Front.LevelAt(with.shown);
+                SlideControls(level);
+                with.SlideControls(level);
+            }
+            else if (otherOne || !one && twoHands && !inFront) with.SlideControls(ControlsAt(Front));
+            else SlideControls(ControlsAt(with.Front));
+        }
+
+        /// <summary>For a stack from before the controls lined up.</summary>
+        public void LevelControls()
+        {
+            float level = Front.LevelAt(lead.Way);
+            foreach (var o in orbs) o.Controls.Put(level - o.Spin);
+        }
+
         void Spin(float degrees) { foreach (var o in orbs) o.Spin = Mathf.Repeat(o.Spin + degrees, 360f); }
 
         /// <summary>Rolls the stack until this one is upright.</summary>
@@ -98,6 +132,7 @@ namespace Enso.UnityApp
             {
                 float to = LineUp(o.Spin, Front.Spin, 360f / alignedFor);
                 if (Mathf.Abs(Mathf.DeltaAngle(to, o.Spin)) > 0.01f) o.Settled = 0;
+                o.Controls.SlideTo(ControlsAt(o) - to); // they stay in line
                 o.Spin = Mathf.Repeat(to, 360f);
             }
         }
@@ -211,6 +246,7 @@ namespace Enso.UnityApp
                 else if (near != null)
                 {
                     snap = 0;
+                    twoHands = false;
                     snapSpin = SpinAgainst(near);
                     snapTo = LineUp(snapSpin, near.Front.Spin, 360f / near.Front.NoteCount);
                     lead.Grab.Holder.Feel(SnapRumble);
@@ -218,8 +254,9 @@ namespace Enso.UnityApp
             }
         }
 
+        /// <summary>Whether it can snap to that one. Back to back they don't, so that you can place them like that yourself.</summary>
         bool Fits(OrbStack other) =>
-            other != this && other.near != this && other.Front.InKeyOnly == Front.InKeyOnly && !other.lead.Grab.Marker.Hiding;
+            Vector3.Dot(lead.Way * Vector3.forward, other.shown * Vector3.forward) > 0 && other != this && other.near != this && other.Front.InKeyOnly == Front.InKeyOnly && !other.lead.Grab.Marker.Hiding;
 
         /// <summary>The two edges that meet when this lies in front of or behind another stack: its own, and the other's.</summary>
         void Edges(OrbStack other, bool front, out SnapRing own, out SnapRing others)
@@ -297,6 +334,7 @@ namespace Enso.UnityApp
             shown = lead.Way;
             if (near != null)
             {
+                twoHands |= near.lead.Grab.Grabbed;
                 snap = Mathf.MoveTowards(snap, 1f, Time.unscaledDeltaTime / SnapSeconds);
                 lead.transform.position = Vector3.Lerp(lead.transform.position, PlaceBeside(near, inFront), snap);
                 // The stick still rolls it, one note at a time.
@@ -336,6 +374,7 @@ namespace Enso.UnityApp
             others.Join();
             Spin(snapTo - lead.Spin);
             level = null;
+            LineUpControls(other);
             lead.transform.SetPositionAndRotation(PlaceBeside(other, inFront), other.shown * Turned(lead.Spin));
             int slot = inFront ? 0 : other.orbs.Count;
             foreach (var o in joining)

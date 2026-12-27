@@ -249,7 +249,7 @@ namespace Enso.UnityApp
 
         public void Hover(bool on) { }
 
-        public void HoverAt(RaycastHit hit)
+        public void HoverAt(Pointer p, RaycastHit hit)
         {
             Vector3 at = transform.InverseTransformPoint(hit.point);
             float far = new Vector2(at.x, at.y).magnitude;

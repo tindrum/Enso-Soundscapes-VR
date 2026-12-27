@@ -23,7 +23,7 @@ namespace Enso.UnityApp
     public interface ITouchable : IPointerTarget { }
 
     /// <summary>A target that looks different depending on where you point at it. HoverAt comes every frame.</summary>
-    public interface IHoverPoint : IPointerTarget { void HoverAt(RaycastHit hit); }
+    public interface IHoverPoint : IPointerTarget { void HoverAt(Pointer p, RaycastHit hit); }
 
     /// <summary>
     /// Something the grip can hold. Every hold starts with Grip and ends with GripRelease, and
@@ -251,7 +251,7 @@ namespace Enso.UnityApp
                     Hovered = target;
                     Hovered?.Hover(true);
                 }
-                if (target is IHoverPoint spot) spot.HoverAt(hit);
+                if (target is IHoverPoint spot) spot.HoverAt(this, hit);
                 // Pulling it also cancels a warp or closes a menu. Then it does only that.
                 if (down) sweeping = target == null && !Aiming && !OrbitMenu.AnyOpen;
                 if (!Pressed) sweeping = false;
@@ -351,6 +351,7 @@ namespace Enso.UnityApp
         public Action<Vector2, bool> Tilt;    // set if the other hand's thumbstick tilts it: the stick, and whether it is pressed in
         public Action<float> Roll;            // set if this hand's thumbstick rolls it: how far the stick is pushed right, -1..1
         public bool TurnsItself;              // it sees to which way it faces, so a grip only moves it
+        public Action Gripped;                // a hold has just begun
         public Action Dropped;                // the hold has just ended; comes before OnMoved
         public bool Grabbed => holder != null;
         /// <summary>The hand that holds it, or null.</summary>
@@ -383,6 +384,7 @@ namespace Enso.UnityApp
             Vector3 at = p.Origin + p.Direction * Forearm;
             pull.Start(at.x, at.y, at.z);
             RestedAt = transform.position;
+            Gripped?.Invoke();
         }
 
         public void GripMove(Pointer p)

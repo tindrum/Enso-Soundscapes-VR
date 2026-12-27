@@ -100,7 +100,10 @@ face left and right, so turn the orb or the stack with the other hand's thumbsti
 
 All orbs start on FOLLOW with the cover closed. Enso remembers the switch, the cover and the octave, but not the volume.
 
-**The trigger goes through sound orbs.** It plays every sound orb along the ray, so a stack plays together, in one octave or in several; see *LOCAL* above.
+**You can play a sound orb from the back too.** Point at the notes through its open back and pull the trigger: each colored gel plays the same note from either side. The metal cap
+in the middle plays nothing. The note names only show on the front.
+
+**The trigger goes through sound orbs,** from the front or the back. It plays every sound orb along the ray, so a stack plays together, in one octave or in several; see *LOCAL* above.
 It reaches nothing else behind a sound orb: no tempo orbs, buttons or panels.
 
 **Stacking sound orbs:** grip one and bring it close in front of or behind another. It snaps into place, with a knock. Let go there and they are a stack,
@@ -120,10 +123,22 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
 - **Only the same kind snaps together:** orbs that show all 12 notes with each other, and orbs that show the key with each other. Clicking the bumper on one orb of a stack switches all of it.
 - **Their notes line up.** An orb you have rolled snaps to the nearest slice: 1/12 of a turn with all 12 notes, 1/7 in the key. Exactly halfway, it goes counterclockwise as you look at it.
   While it is snapped and you still hold it, the thumbstick rolls it one slice at a time.
+- **Their side controls line up** once you let go. They slide round the rim, each the shorter way, or counterclockwise if both ways are as far:
+
+  | You join | Where the dials and sliders go |
+  |---|---|
+  | Two single orbs | Level with the ground: dials on the left and sliders on the right, as you look at the front. If the orbs lie flat, within 10°, it is your left and right |
+  | A single orb and a stack | The single one does as the stack does, whichever you hold |
+  | Two stacks, one in your hand | The one you hold does as the other |
+  | Two stacks, one in each hand | The front one does as the back one |
+
+  From then on they turn with the stack, and an orb you take out keeps them where they are. **Reset layout** slides them back to where they started.
+- **Back to back, orbs don't snap.** Turn one round and you can place it as close to another as you like.
 - The notes are see-through, like colored gel in light, so you can see the orbs behind.
 - Stacks are kept when you restart the app. **Reset layout** takes them apart.
 
-**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. It turns
+**Rolling a sound orb:** push the thumbstick of the hand that grips it **right** to roll it clockwise as you see it, or **left** for counterclockwise. The direction is
+set when you grip it and stays until you let go, even if the orb turns its other side to you. It turns
 like a wheel, on its own axis, whichever way it faces: the line through the middle of the knurled metal ring, which never touches the ring. That is the orb's local
 **Z axis**, the blue arrow in Unity. In the Blender model it is the Y axis, the green line. A rolled orb still faces you as you walk around. Forward and back still move it farther and closer.
 A stack rolls as one.
