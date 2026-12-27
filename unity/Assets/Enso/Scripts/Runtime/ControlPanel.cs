@@ -2,6 +2,7 @@
 // tracks, auto-cycling, your own key and mode, how the thumbstick moves you, whether
 // you see the moon or your real room, how high the planets orbit, and how strict drags and thumbstick pushes on a sound orb are. Grip it to move it.
 // Press the bumper on it to put it away in Hatch 12 (see PanelHatch.cs).
+// The About button swaps the controls for the credits (see AboutPage.cs).
 using System;
 using UnityEngine;
 
@@ -37,10 +38,24 @@ namespace Enso.UnityApp
 
             Ui3D.Quad(t, "Header", new Vector2(W, 0.07f), Ui3D.HeaderColor, new Vector3(0, H / 2 - 0.035f, 0), false);
             Ui3D.Text(t, "Enso Soundscapes", 0.034f, Ui3D.TextColor, new Vector3(-W / 2 + 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleLeft);
-            Ui3D.Text(t, "grip to move, bumper to hide", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.03f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
+            Ui3D.Text(t, "grip to move, bumper to hide", 0.018f, Ui3D.MutedText, new Vector3(W / 2 - 0.165f, H / 2 - 0.035f, -0.004f), TextAnchor.MiddleRight);
+            var controls = Page("Controls");
+            var about = Page("About");
+            AboutPage.Build(about, W, H);
+            about.gameObject.SetActive(false);
+            Ui3D.Button(t, new Vector2(0.13f, 0.05f), new Vector3(W / 2 - 0.08f, H / 2 - 0.035f, 0),
+                () => about.gameObject.activeSelf ? "Back" : "About",
+                () =>
+                {
+                    bool show = !about.gameObject.activeSelf;
+                    about.gameObject.SetActive(show);
+                    controls.gameObject.SetActive(!show);
+                },
+                () => about.gameObject.activeSelf, 0.024f);
             Grab = gameObject.AddComponent<Grabbable>();
             BuriedMarker.Create(Grab, "Control panel", Ui3D.Accent, H / 2, H / 2 + 0.1f);
 
+            t = controls;
             float y = H / 2 - 0.13f;
             Ui3D.Button(t, new Vector2(0.24f, 0.075f), new Vector3(-0.27f, y, 0),
                 () => conductor.IsPlaying ? "Stop" : "Play", conductor.TogglePlaying, () => conductor.IsPlaying, 0.036f);
@@ -137,6 +152,14 @@ namespace Enso.UnityApp
             // For working out what a headset's controllers report.
             gripText = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.09f, -0.004f));
             status = Ui3D.Text(t, "", 0.02f, Ui3D.MutedText, new Vector3(0, -H / 2 + 0.03f, -0.004f));
+        }
+
+        /// <summary>Everything below the header, so that it can be shown and hidden together.</summary>
+        Transform Page(string name)
+        {
+            var page = new GameObject(name).transform;
+            page.SetParent(transform, false);
+            return page;
         }
 
         public void Switch(Pointer p)
