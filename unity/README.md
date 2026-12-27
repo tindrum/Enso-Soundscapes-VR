@@ -359,7 +359,8 @@ curl -fsSL https://raw.githubusercontent.com/tindrum/Enso-Soundscapes-VR/unity-p
 ```
 
 It starts with the headset and stays when you install a new Enso. Use `status` in place of `install`
-to see what it did lately, or `remove` to take it away.
+to see what it did lately, or `remove` to take it away. `status` also says whether Enso is installed as
+a flat or a VR app, in case the control panel shows no **Flat window** text.
 
 When you quit, `AndroidLaunch.cs` ends Enso's Android process, so Steam goes back to **Play**.
 
