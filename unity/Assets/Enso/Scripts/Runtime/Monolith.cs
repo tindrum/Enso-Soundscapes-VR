@@ -382,6 +382,7 @@ namespace Enso.UnityApp
             dome.Dark = beams && state == State.In;
             dome.Pulsing = state == State.In && !beams;
             dome.Usable = dome.Pulsing || state == State.Out && journey != Journey.Room || Waiting;
+            dome.Hurry = journey == Journey.None && !travelled ? insideFor / JourneyAfter : 0;
             dome.Beacon = dome.Usable && state != State.In && (held || HeadInside);
             if (!resting || state == State.Out) Draw();
 

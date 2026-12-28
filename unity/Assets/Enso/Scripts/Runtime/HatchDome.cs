@@ -14,7 +14,10 @@ namespace Enso.UnityApp
         const float Radius = 0.05f, HaloRadius = 0.2f;          // meters; the dome fits inside the hatch's rim
         const float PulseSeconds = 1.5f;
         const float Dimmest = 0.12f, Steady = 0.22f, PointedAt = 0.8f; // brightness: between pulses, while its thing is out, and at least this when pointed at
-        const float ExitSeconds = 4f, ExitDimmest = 0.12f, ExitBrightest = 0.5f; // the red light's slow pulse
+        // The red light's pulse. Two a second is the most, whether or not "Photosensitive safe" is checked:
+        // three red flashes a second can harm people.
+        const float ExitPace = 0.25f, ExitFastest = 2f;         // pulses in a second, slow and when time is nearly up
+        const float ExitDimmest = 0.12f, ExitBrightest = 0.5f;
         const float LightPerSecond = 4f;                        // how fast it can change, a little faster than the pulse does
         const float Reach = 0.1f, ReachWithDistance = 0.045f;   // you can point this far beside it, or more from far away
 
@@ -26,6 +29,8 @@ namespace Enso.UnityApp
         public bool Dark;
         /// <summary>It is red, pulses slowly, and shows through whatever is drawn before BeaconQueue: the way out of the monolith.</summary>
         public bool Beacon;
+        /// <summary>How soon something happens to you if you don't take the way out, 0 to 1. The red light pulses faster and faster.</summary>
+        public float Hurry;
         public const int BeaconQueue = 4010;
         public Collider Ball => ball;
         /// <summary>While this is set, the other domes are out of sight. Pointer.Only keeps the rays off them.</summary>
@@ -74,9 +79,10 @@ namespace Enso.UnityApp
             ball.radius = Mathf.Max(Reach, ReachWithDistance * Vector3.Distance(transform.position, EnsoRig.HeadPosition));
             // Every spell of pulsing starts at its brightest, as its thing arrives.
             bool pulsing = Pulsing || Beacon;
-            pulse = pulsing ? pulse + Time.deltaTime : 0;
+            float pace = Beacon ? ExitPace * Mathf.Pow(ExitFastest / ExitPace, Mathf.Clamp01(Hurry)) : 1 / PulseSeconds;
+            pulse = pulsing ? Mathf.Repeat(pulse + pace * Time.deltaTime, 1) : 0;
             float target = !pulsing ? Steady : Mathf.Lerp(Beacon ? ExitDimmest : Dimmest, Beacon ? ExitBrightest : 1,
-                0.5f + 0.5f * Mathf.Cos(pulse / (Beacon ? ExitSeconds : PulseSeconds) * 2 * Mathf.PI));
+                0.5f + 0.5f * Mathf.Cos(pulse * 2 * Mathf.PI));
             if (hover && Usable) target = Mathf.Max(target, PointedAt);
             if (Dark) target = 0;
             light = Mathf.MoveTowards(light, target, LightPerSecond * Time.deltaTime);
