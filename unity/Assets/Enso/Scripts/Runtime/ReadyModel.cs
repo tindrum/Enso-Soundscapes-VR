@@ -32,6 +32,10 @@ namespace Enso.UnityApp
 
         /// <summary>The parts that do Enso's jobs, for lighting them up. Empty if the controller lacks it.</summary>
         public Renderer[] Settings = new Renderer[0], Trigger = new Renderer[0], Grip = new Renderer[0];
+        /// <summary>The middle of the button that belongs to the headset or SteamVR, and takes you out of Enso.</summary>
+        public Transform Exit { get; private set; }
+        /// <summary>It is one of the long VIVE controllers, where that button is on the handle.</summary>
+        public bool IsWand { get; private set; }
         public bool Loading { get; private set; } = true;
         public bool Loaded { get; private set; }
 
@@ -48,12 +52,12 @@ namespace Enso.UnityApp
             if (name == null) return null;
             var file = Resources.Load<TextAsset>("EnsoControllers/" + name + (name == KnownHeadsets.ViveWand ? "" : isLeft ? "-left" : "-right"));
             if (file == null) return null;
-            var m = new ReadyModel();
-            m.Load(file, parent, budget, p.IsWand ? "menu" : isLeft ? "x_button" : "a_button");
+            var m = new ReadyModel { IsWand = name == KnownHeadsets.ViveWand };
+            m.Load(file, name, isLeft, parent, budget, p.IsWand ? "menu" : isLeft ? "x_button" : "a_button");
             return m;
         }
 
-        async void Load(TextAsset file, Transform parent, IDeferAgent budget, string settingsButton)
+        async void Load(TextAsset file, string name, bool isLeft, Transform parent, IDeferAgent budget, string settingsButton)
         {
             bool ok = false;
             try
@@ -83,6 +87,7 @@ namespace Enso.UnityApp
                         }
                         stickX = Part(nodes, "xr_standard_thumbstick_xaxis_pressed", ref other);
                         stickY = Part(nodes, "xr_standard_thumbstick_yaxis_pressed", ref other);
+                        Exit = FindExit(nodes, name, isLeft);
                         root.SetActive(true);
                     }
                 }
@@ -92,6 +97,17 @@ namespace Enso.UnityApp
             Loaded = ok;
             Loading = false;
             if (!ok) Release();
+        }
+
+        /// <summary>On these controllers Enso can't use it, so it only gets a label. HTC's has it as a part; on the others it is only painted on.</summary>
+        Transform FindExit(ControllerModel.Nodes nodes, string name, bool isLeft)
+        {
+            if (name == KnownHeadsets.ViveFocus3) return nodes.Find(isLeft ? "menu_pressed_value" : "HomeButton_pressed_value");
+            var at = new GameObject("Exit Button").transform;
+            at.SetParent(root.transform, false);
+            // Measured on the models, in meters. glTFast mirrors X.
+            at.localPosition = name == KnownHeadsets.Quest3 ? new Vector3(isLeft ? 0.014f : -0.014f, 0.009f, -0.0176f) : new Vector3(0, 0.0149f, 0.0176f);
+            return at;
         }
 
         static Mover Part(ControllerModel.Nodes nodes, string name, ref Renderer[] looks)
