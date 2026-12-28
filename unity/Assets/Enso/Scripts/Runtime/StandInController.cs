@@ -13,6 +13,8 @@ namespace Enso.UnityApp
     {
         // Labels: letter height, how far to the side they stand and how far apart, all in meters.
         const float LabelHeight = 0.013f, LabelAside = 0.05f, LabelApart = 0.014f, LineWidth = 0.001f;
+        // The exit button's label stands closer in and toward you. Labels above one another keep at least this gap.
+        const float ExitAside = 0.04f, ExitBack = 0.01f, LabelGap = 0.004f;
         // They show within this many degrees of where you look, and are gone beyond the second. Nor do they show farther away than an arm.
         const float LookFull = 22, LookGone = 30, ArmFull = 0.7f, ArmGone = 0.85f, FadeSeconds = 0.15f;
 
@@ -30,6 +32,9 @@ namespace Enso.UnityApp
             public TextMesh Label;
             public LineRenderer Line;
             public float Side, Up; // where its label goes, as you see it: 1 is right or up
+            public float Aside = LabelAside, Back; // how far to the side, and how far toward you
+            public int Lines = 1;
+            public float Shift; // how far up it moves, to make room for another label
 
             public Vector3 Middle => Real != null ? Real.bounds.center : At.position;
         }
@@ -82,7 +87,10 @@ namespace Enso.UnityApp
 
             bumper = Job(SettingsColor, "Bumper: settings", inward, 0);
             bumper.At = Shape(gray.transform, PrimitiveType.Cube, new Vector3(0, -0.006f, 0.004f), Quaternion.identity, new Vector3(0.03f, 0.008f, 0.01f), bumper.Look);
-            exit = Job(ExitColor, "Noob Ejector", -inward, 2.4f); // above the trigger's label
+            exit = Job(ExitColor, "Noob\nEjector", -inward, -1.4f); // between the trigger's label and the grip's: see MakeRoom
+            exit.Lines = 2;
+            exit.Aside = ExitAside;
+            exit.Back = ExitBack;
             trigger = Job(TriggerColor, "Trigger: play, press", -inward, 1);
             trigger.At = Shape(gray.transform, PrimitiveType.Capsule, new Vector3(0, -0.026f, -0.012f), Quaternion.Euler(-20, 0, 0), new Vector3(0.014f, 0.014f, 0.016f), trigger.Look);
             grip = Job(GripColor, "Grip: move", -inward, -1);
@@ -151,8 +159,9 @@ namespace Enso.UnityApp
                     if (ready.IsWand)
                     {
                         exit.Side = inward; // below the menu button's label
-                        exit.Up = -1;
+                        exit.Up = -1.5f;
                         exit.Label.anchor = inward > 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+                        exit.Label.alignment = inward > 0 ? TextAlignment.Left : TextAlignment.Right;
                     }
                     TakeOver(trigger, ready.Trigger);
                     TakeOver(grip, ready.Grip);
@@ -174,6 +183,7 @@ namespace Enso.UnityApp
             Vector3 toHand = transform.TransformPoint(HeadAt) - head.position;
             float wanted = Mathf.Min(Mathf.InverseLerp(LookGone, LookFull, Vector3.Angle(head.forward, toHand)), Mathf.InverseLerp(ArmGone, ArmFull, toHand.magnitude));
             shown = Mathf.MoveTowards(shown, wanted, Time.unscaledDeltaTime / FadeSeconds);
+            MakeRoom(head, real);
             Label(face, head, letters && (!real || face.Real != null) ? shown : 0);
             Label(bumper, head, letters || real ? 0 : shown);
             Label(exit, head, real && exit.At != null ? shown : 0);
@@ -194,7 +204,30 @@ namespace Enso.UnityApp
 
         static void Light(Part part, bool pressed) => part.Look.SetColor(GLTFast.Materials.MaterialProperty.EmissiveFactor, pressed ? part.Color * 0.4f : Color.black);
 
+        /// <summary>Tilting the hand brings the buttons, and so their labels, closer together as you see them. The trigger's label then
+        /// moves up and the grip's down, so that the exit button's between them covers neither.</summary>
+        void MakeRoom(Transform head, bool real)
+        {
+            trigger.Shift = grip.Shift = 0;
+            if (!real || exit.At == null || exit.Side != trigger.Side) return;
+            trigger.Shift = Mathf.Max(0, Overlap(trigger, exit, head));
+            grip.Shift = -Mathf.Max(0, Overlap(exit, grip, head, true));
+        }
+
+        /// <summary>How far one of the two must move for the upper label to clear the lower one, as you see them, in meters.</summary>
+        static float Overlap(Part upper, Part lower, Transform head, bool moveLower = false)
+        {
+            Vector3 u = head.InverseTransformPoint(Spot(upper, head)), l = head.InverseTransformPoint(Spot(lower, head));
+            const float near = 0.05f;
+            if (u.z < near || l.z < near) return 0;
+            float bottom = (u.y - upper.Lines * LabelHeight * 0.6f) / u.z, top = (l.y + lower.Lines * LabelHeight * 0.6f + LabelGap) / l.z;
+            return (top - bottom) * (moveLower ? l.z : u.z);
+        }
+
         /// <summary>Beside its button as you see it, whichever way the hand is turned.</summary>
+        static Vector3 Spot(Part part, Transform head) =>
+            part.Middle + head.right * (part.Side * part.Aside) + head.up * (part.Up * LabelApart + part.Shift) - head.forward * part.Back;
+
         static void Label(Part part, Transform head, float alpha)
         {
             bool on = alpha > 0;
@@ -204,7 +237,7 @@ namespace Enso.UnityApp
                 part.Line.gameObject.SetActive(on);
             }
             if (!on) return;
-            Vector3 from = part.Middle, at = from + head.right * (part.Side * LabelAside) + head.up * (part.Up * LabelApart);
+            Vector3 from = part.Middle, at = Spot(part, head);
             part.Label.transform.SetPositionAndRotation(at, Quaternion.LookRotation(at - head.position, head.up));
             var color = part.Color;
             color.a = alpha;
