@@ -11,6 +11,7 @@
 #define GEL_LIGHT 0.16 // and how much of its own color it adds on top
 #define HORIZON_TRAVEL 1.08 // how far the horizon moves from the middle, in radii of the core: just out of sight at the ends
 #define MOST_BANK 1.0471976 // 60 degrees; VoiceOrb.cs has it too
+#define CALM_WAVE 0.1 // how much of the white wave after a switch is left while "Photosensitive safe" is checked
 #define BAND_AT 0.16
 #define BAND_HALF 0.05
 
@@ -129,11 +130,11 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
         float3 gray = float3(0.57735, 0.57735, 0.57735);
         float3 turned = max(tint * 0.643 + cross(gray, tint) * 0.766 + gray * dot(gray, tint) * 0.357, 0.0);
         turned /= max(0.001, max(turned.r, max(turned.g, turned.b)));
-        turned = lerp(turned, float3(1.0, 1.0, 1.0), saturate(0.15 + 0.6 * strike));
+        turned = lerp(turned, float3(1.0, 1.0, 1.0), saturate(0.15 + 0.6 * strike * _FlashesAllowed));
         c = lerp(c, turned, saturate(played * 1.6));
         c = lerp(c, float3(0.09, 0.10, 0.12) * (0.5 + 2.0 * mirrored), _Dim * 0.8);
         c *= 1.0 - 0.85 * gap;
-        float front = _Wave < 1.0 ? exp(-abs(across01 - _Wave) * 22.0) * (1.0 - _Wave) : 0.0;
+        float front = _Wave < 1.0 ? exp(-abs(across01 - _Wave) * 22.0) * (1.0 - _Wave) * lerp(CALM_WAVE, 1.0, _FlashesAllowed) : 0.0;
         c = lerp(c, float3(1.0, 1.0, 1.0), front);
 
         // Where the octave starts over: white, in a magenta glow.

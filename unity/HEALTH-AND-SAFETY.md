@@ -23,13 +23,15 @@ It is a checkbox at the bottom of the control panel. It is **checked every time 
 | The monolith coming and going | Its blue lines and squares fade instead of blinking |
 | The volcanoes on the sun | The flames move slowly |
 | The cores of the sound orbs | Glow up and down gently |
+| The notes on the sound orbs, yours and the music's | Light up in 0.15 to 0.3 seconds, without the white flash, and take about 2 seconds to fade. A note that comes again before that stays lit |
+| The wave over the notes after a click of the bumper | A tenth as white |
 | Turning again and again with the thumbstick held | At most twice a second |
 | Enso's hidden sequence | Much slower and much dimmer |
 
 **It doesn't calm these:**
 
-- **The notes on the sound orbs** light up when you play them and when the music does. A fast sweep can light up to about 22 notes a second, and a stack
-  lights several orbs at once. Play slowly, or not at all, if that could affect you.
+- **Light that moves over the sound orbs.** No single note flashes fast, but a quick sweep still lights up to about 22 different notes a second, one after
+  another, and a stack lights several orbs at once. Play slowly, or not at all, if that could affect you.
 - **The lights on the hatches, and the rings on the edges of the sound orbs,** pulse the same with or without it. The hatches pulse at most twice a second.
 - **The real room,** seen through the headset's cameras. Enso can't change what is there.
 - **Movement.** Gliding with **Smooth**, and turning, can make some people feel sick. Teleport is the gentler choice.
@@ -40,8 +42,12 @@ It is a checkbox at the bottom of the control panel. It is **checked every time 
 
 - The aim is the usual limit for television and the web: no large area flashes more than three times a second.
   ([W3C's explanation of that limit](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html))
-- **Only the hidden sequence was measured,** on films of it drawn outside the headset. With the setting checked, no part of the picture flashed more than three
+- **The hidden sequence was measured,** on films of it drawn outside the headset. With the setting checked, no part of the picture flashed more than three
   times a second. Unchecked, up to 57% of the picture did.
+- **The notes on the sound orbs were measured,** on pictures of the real surface code at 60 frames a second, with made-up playing: sweeps at 22 notes a second, one
+  to six notes repeated up to 8 times a second, stacks of three, fast music, and clicking the bumper 4 times a second. With the setting checked, the brightness of no
+  spot on an orb flashed more than 2.5 times a second. Unchecked, some spots reached 8.5, over up to 21% of the orb. One thing went past the limit even with it
+  checked: clicking the bumper 4 times a second flashed a pure red on about 1% of the orb. Two hands on several orbs at once, and the letters on the notes, were not measured.
 - **None of the other effects were measured.** They were made calmer by design only.
 - **Enso has had no official test** for photosensitive epilepsy, and nobody measured it in a headset, where the picture fills much more of your view than a television does.
 
