@@ -247,6 +247,12 @@ namespace Enso.UnityApp
             if (rumble > 0) dev.SendHapticImpulse(0, rumble, 0.05f);
         }
 
+#if UNITY_STANDALONE || UNITY_EDITOR
+        static string StereoWas => " (the project's setting: " + (PcStereo.Was ?? "unknown") + ")";
+#else
+        const string StereoWas = "";
+#endif
+
         /// <summary>
         /// Once per run, a few seconds after the headset is tracked: how VR is set up, for finding out why a headset
         /// shows something wrong. A right picture has both eyes, and eyes at your real height above the floor.
@@ -256,7 +262,7 @@ namespace Enso.UnityApp
             if (reported || !headTracked || (trackedFor += Time.unscaledDeltaTime) < ReportAfter) return;
             reported = true;
             Debug.Log("[Enso] VR: " + OpenXRRuntime.name + " " + OpenXRRuntime.version + ", headset " + InputDevices.GetDeviceAtXRNode(XRNode.Head).name +
-                ", " + SystemInfo.graphicsDeviceType + ", " + XRSettings.stereoRenderingMode + ", " + BuiltFor +
+                ", " + SystemInfo.graphicsDeviceType + ", " + XRSettings.stereoRenderingMode + StereoWas + ", " + BuiltFor +
                 ". Floor " + (floorKnown ? "known" : "NOT known, so 1.6 m is assumed") + ", eyes " + Head.position.y.ToString("0.00") + " m above it. Controllers: " +
                 (controllerName == "" ? "none yet" : controllerName) + ".");
         }
