@@ -205,4 +205,4 @@ If you change one of those shared classes, try the journey again.
 ### What has been tried on the headset
 
 In build #62, being held inside, the show, leaving by the light and going in again all worked. **No later change to the surprise has been reported on the headset.** That includes: the things you drop in each part, the sheen and the breaking sound (#71), hidden sound orbs and the faster pulse (#72),
-the near and far pictures (#76), the bedroom's fixes (#80, #81), the hidden painting and the alcoves (#82, #83), and tempo orbs through the doorway (#84). Daniel did open the bedroom from the Editor's menu at #76.
+the near and far pictures (#76), the bedroom's fixes (#80, #81), the hidden painting and the alcoves (#82, #83), tempo orbs through the doorway (#84), the limit on fast clicking in the show (#89), and the waltz that plays on softly in the doorway and ends just outside (#90). Daniel did open the bedroom from the Editor's menu at #76.
