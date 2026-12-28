@@ -76,6 +76,7 @@ namespace Enso.UnityApp
         const float WellClear = 0.65f, BesideIt = 1.05f; // meters from the middle of the monolith, in front of it and beside it
 
         const float WhiteFor = 0.6f, WhiteFades = 5f; // seconds
+        const float FacedUntil = WhiteFor + 0.4f;   // until then you are kept facing the bed. The white has only just begun to fade, by about 2%
         const float WaltzAfter = 3.5f, WaltzFades = 5f, WaltzLoudness = 0.4f;
         const float WaltzFadesFrom = 2.4f, WaltzGoneAt = 0.35f; // meters from the doorway
         const float MusicReturns = 1.5f;            // seconds that Enso's music, which plays on unheard, takes to its usual loudness outside
@@ -161,7 +162,7 @@ namespace Enso.UnityApp
             walking.Reach = 30; // the far corners are about 20 m from the middle of the moon base
             walking.GroundAt = (x, z) => 0;
             walking.Limit = Allowed;
-            walking.MoveTo(transform.TransformPoint(0, 0, StartsAt), transform.forward);
+            FaceTheBed();
 
             Pointer.Sees = 1 << RoomLayer;
             BringForward(rig.GetComponentsInChildren<Renderer>(true));
@@ -170,9 +171,14 @@ namespace Enso.UnityApp
             room.SetActive(true);
             OrbitArray.Hidden = true;
             EnsoAudio.Ambience = 0;
-            var music = EnsoApp.Instance.Conductor;
-            if (!music.IsPlaying) music.SetPlaying(true); // so that there is something to come back to
+            KeepPlaying();
         }
+
+        /// <summary>Before the ottoman, with the bed behind it straight ahead, whichever way you have turned.</summary>
+        void FaceTheBed() => walking.MoveTo(transform.TransformPoint(0, 0, StartsAt), transform.forward);
+
+        /// <summary>Enso plays on unheard while you are in the room, also if you had stopped it, so that you come back to its music and moving orbs.</summary>
+        static void KeepPlaying() => EnsoApp.Instance.Conductor.SetPlaying(true); // does nothing if it is playing already
 
         /// <summary>You are through the doorway. What is behind you goes, and only the moon is left.</summary>
         void Vanish()
@@ -241,6 +247,8 @@ namespace Enso.UnityApp
             Vector3 head = transform.InverseTransformPoint(EnsoRig.HeadPosition);
             if (inside)
             {
+                KeepPlaying();
+                if (age < FacedUntil) FaceTheBed();
                 float white = 1 - Mathf.SmoothStep(0, 1, (age - WhiteFor) / WhiteFades);
                 Shader.SetGlobalFloat(WhiteId, white);
                 if (doorwayWhite != null) Ui3D.SetColor(doorwayWhite, new Color(1, 1, 1, white));
