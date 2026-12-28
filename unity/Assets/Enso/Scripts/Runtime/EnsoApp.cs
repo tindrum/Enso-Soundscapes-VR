@@ -129,7 +129,7 @@ namespace Enso.UnityApp
             }
         }
 
-        /// <summary>Everything back where it was the first time, and you in the middle. The Reset layout button on the System panel.</summary>
+        /// <summary>Everything back where it was the first time, and you in the middle. The Reset layout button on the control panel.</summary>
         public void ResetLayout()
         {
             OrbStack.TakeApart();

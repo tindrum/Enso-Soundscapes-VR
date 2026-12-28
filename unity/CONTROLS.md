@@ -36,7 +36,7 @@ controls. Each has one job:
 
 | Hatch | Where | Panel | Bar at the top |
 |---|---|---|---|
-| **12** | Straight ahead of where you start | **Control panel:** play, volume, tracks, key and mode, moon or real room, and what plays next | Blue |
+| **12** | Straight ahead of where you start | **Control panel:** play, volume, tracks, key and mode, moon or real room, Reset layout, and what plays next | Blue |
 | **3** | To your right | **About:** who made the original Enso Soundscapes, Bill Tribble, where to find it, and the other credits | Green |
 | **9** | To your left | **System:** frame rate and CPU load, the settings below, and what the controllers report | Yellow, orange or red, with the load |
 
@@ -205,7 +205,7 @@ while the orb moves on. All belts fold away until it closes.
 - A gray slice can't be used now, for example Space evenly while the spacing is even.
 
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
-**Reset layout**, on the System panel, brings back the usual number, and so does restarting the app.
+**Reset layout**, on the control panel, brings back the usual number, and so does restarting the app.
 
 **Volume** on the control panel sets how loud everything is together; each sound orb still has its own volume. It starts partway along, with
 room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to

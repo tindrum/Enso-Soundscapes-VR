@@ -99,7 +99,7 @@ the mouse and keyboard.
     spacing behind it.
 - **Moving things**: point at a panel or an orb's core, squeeze the grip
   and move. The bottom of the System panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
-  pull back to bring it closer. Layout is saved; **Reset layout** on the System panel restores it and
+  pull back to bring it closer. Layout is saved; **Reset layout** on the control panel restores it and
   puts you back in the middle of the room, facing the way you started. It also brings back the usual number of planets, evenly spaced, and fits the height of the rings to you.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
   and a circle appears on the floor where that controller points. Let go to teleport
