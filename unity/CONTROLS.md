@@ -347,7 +347,7 @@ Choose between Teleport and Smooth on the System panel. After you let go of some
 thumbstick spring back to the middle before it moves you again.
 
 **If you see labels when you look at your hand,** Enso could not show the headset's own models of your controllers, so it shows its own. The labeled parts light up while you press them:
-yellow for the trigger, green for the grip, and blue for the bumper, or for **A** and **X** without one. On a PC with an HTC Vive XR Elite or a Meta Quest 3 they look like your real controllers. With most others they are plain gray ones.
+yellow for the trigger, green for the grip, and blue for the bumper, or for **A** and **X** without one. On a PC with an HTC VIVE XR Elite, Meta Quest 3, VIVE or VIVE Pro they look like your real controllers, and a red label, **Noob Ejector**, marks the button that belongs to the headset or SteamVR. Pressing it takes you out of Enso and into their menu; Enso can't turn it off. With most others they are plain gray ones.
 
 **B** and **Y** aren't used, and neither are **A** and **X** when the bumpers do their job.
 

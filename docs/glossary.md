@@ -146,6 +146,9 @@ title: Glossary
 **Bumper**
 : The button above the trigger. On controllers that have none, **A** on the right hand and **X** on the left do its job, and the app calls them **A/X**. On the long controllers of the HTC VIVE and VIVE Pro it is the **menu button**.
 
+**Noob ejector**
+: The button that leaves Enso. Everyone presses it once.
+
 **Off hand**
 : Whichever hand isn't holding the orb.
 

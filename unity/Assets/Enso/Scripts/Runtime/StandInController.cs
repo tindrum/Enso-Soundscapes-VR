@@ -17,7 +17,7 @@ namespace Enso.UnityApp
         const float LookFull = 22, LookGone = 30, ArmFull = 0.7f, ArmGone = 0.85f, FadeSeconds = 0.15f;
 
         static readonly Color Plastic = new Color(0.35f, 0.37f, 0.42f), Dark = new Color(0.16f, 0.17f, 0.2f), Letter = new Color(0.95f, 0.95f, 0.95f);
-        static readonly Color SettingsColor = new Color(0.45f, 0.68f, 1f), TriggerColor = new Color(1f, 0.75f, 0.25f), GripColor = new Color(0.4f, 0.85f, 0.5f);
+        static readonly Color SettingsColor = new Color(0.45f, 0.68f, 1f), TriggerColor = new Color(1f, 0.75f, 0.25f), GripColor = new Color(0.4f, 0.85f, 0.5f), ExitColor = new Color(1f, 0.45f, 0.4f);
         static readonly Vector3 HeadAt = new Vector3(0, -0.008f, -0.03f), HeadSize = new Vector3(0.06f, 0.035f, 0.07f);
 
         /// <summary>A button that does one of Enso's jobs, and its label.</summary>
@@ -42,6 +42,7 @@ namespace Enso.UnityApp
         Transform stick;
         Quaternion stickRest;
         Part face, bumper, trigger, grip;
+        Part exit; // the button that takes you out of Enso. Only on the models of real controllers: elsewhere it isn't known where it is
         GameObject faceOnly;   // the lettered buttons, for controllers without a bumper
         Material lineLook;
         float shown;           // how clearly the labels show, 0 to 1
@@ -81,6 +82,7 @@ namespace Enso.UnityApp
 
             bumper = Job(SettingsColor, "Bumper: settings", inward, 0);
             bumper.At = Shape(gray.transform, PrimitiveType.Cube, new Vector3(0, -0.006f, 0.004f), Quaternion.identity, new Vector3(0.03f, 0.008f, 0.01f), bumper.Look);
+            exit = Job(ExitColor, "Noob Ejector", -inward, 2.4f); // above the trigger's label
             trigger = Job(TriggerColor, "Trigger: play, press", -inward, 1);
             trigger.At = Shape(gray.transform, PrimitiveType.Capsule, new Vector3(0, -0.026f, -0.012f), Quaternion.Euler(-20, 0, 0), new Vector3(0.014f, 0.014f, 0.016f), trigger.Look);
             grip = Job(GripColor, "Grip: move", -inward, -1);
@@ -145,6 +147,13 @@ namespace Enso.UnityApp
                     gray.SetActive(false);
                     TakeOver(face, ready.Settings);
                     if (p.IsWand) face.Label.text = "Menu: settings";
+                    exit.At = ready.Exit;
+                    if (ready.IsWand)
+                    {
+                        exit.Side = inward; // below the menu button's label
+                        exit.Up = -1;
+                        exit.Label.anchor = inward > 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+                    }
                     TakeOver(trigger, ready.Trigger);
                     TakeOver(grip, ready.Grip);
                 }
@@ -167,6 +176,7 @@ namespace Enso.UnityApp
             shown = Mathf.MoveTowards(shown, wanted, Time.unscaledDeltaTime / FadeSeconds);
             Label(face, head, letters && (!real || face.Real != null) ? shown : 0);
             Label(bumper, head, letters || real ? 0 : shown);
+            Label(exit, head, real && exit.At != null ? shown : 0);
             Label(trigger, head, shown);
             Label(grip, head, shown);
         }
