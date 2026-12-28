@@ -37,6 +37,27 @@ Shader "Enso/Moon Ground"
                 return -n.xy / max(n.z, 0.1);
             }
 
+            float4 _Line;        // three craters in a line: the middle of it (x, z), and which way it runs (x, z)
+            float4 _LineCraters; // x: radius of the middle one; y: of the ones beside it; z: how far apart; w: steepness
+            float4 _LineCleared; // the small craters are gone up to x meters from the line, and all there from y
+
+            // The slope of the three craters. others: how much is left here of the small craters. color: and of the picture around the base.
+            float2 LineSlope(float2 p, out float others, out float color)
+            {
+                float2 from = p - _Line.xy;
+                float along = dot(from, _Line.zw), side = along < 0 ? -1 : 1;
+                others = smoothstep(_LineCleared.x, _LineCleared.y, length(from - _Line.zw * clamp(along, -_LineCraters.z, _LineCraters.z)));
+                // Their banks don't meet, so only one of them counts at any place.
+                bool middle = abs(along) < _LineCraters.x * 1.8;
+                float radius = middle ? _LineCraters.x : _LineCraters.y;
+                if (!middle) from -= _Line.zw * side * _LineCraters.z;
+                // The same shape as the small craters: a bowl up to the rim, then a low bank easing back to level ground.
+                float away = length(from), d = away / radius;
+                color = smoothstep(1.5, 2, d);
+                float slope = lerp(d, -0.25 * saturate((1.8 - d) / 0.8), smoothstep(0.96, 1.04, d));
+                return from / max(away, 0.0001) * slope * _LineCraters.w;
+            }
+
             struct appdata
             {
                 float4 vertex : POSITION;
@@ -76,13 +97,15 @@ Shader "Enso/Moon Ground"
                 b = float2(0.8 * b.x + 0.6 * b.y, 0.8 * b.y - 0.6 * b.x); // turn its slopes back
                 // Around the base the craters are filled level, so the light falls on them as on flat ground.
                 float depth = _DustScale.z * smoothstep(0, 1, (length(i.world.xz) - _DustFade.x) * _DustFade.y);
-                float2 slope = tex2D(_Slopes, i.uv).rg + (a + b) * depth;
+                float others, keep;
+                float2 lineSlope = LineSlope(i.world.xz, others, keep);
+                float2 slope = tex2D(_Slopes, i.uv).rg + (a + b) * depth * others + lineSlope;
                 float3 n = normalize(float3(-slope.x, 1, -slope.y));
 
                 float2 place = i.world.xz * _BaseScale.x;
                 float2 border = saturate((1 - abs(place) * 2) * _BaseScale.y);
                 float3 nearby = tex2D(_BaseColor, place + 0.5).rgb / NEUTRAL;
-                float3 color = tex2D(_LandColor, i.uv).rgb / NEUTRAL * lerp(1, nearby, border.x * border.y);
+                float3 color = tex2D(_LandColor, i.uv).rgb / NEUTRAL * lerp(1, nearby, border.x * border.y * keep);
                 return float4(MoonLight(i.world, n) * color, 1);
             }
             ENDCG

@@ -44,6 +44,12 @@ namespace Enso.UnityApp
         const float DustSteepness = 0.35f;                  // 1 = as steep as the normal map says, 0 = perfectly smooth ground
         const float FilledRadius = 3.6f, CratersFrom = 5.2f; // craters are filled level around the base, and full depth from here on
 
+        // ---- three craters in a straight line, to make you wonder about the place where the monolith comes out ----
+        const float BigCrater = 0.7f, SmallCrater = 0.33f;  // radius, meters: the middle one, and one at each side of it
+        const float CraterSpacing = 1.9f;                   // from the middle of the big one to the middle of each small one
+        const float CraterSteepness = 0.3f;                 // slope of their walls, just inside the rim
+        const float ClearedTo = 1.7f, CratersAgainFrom = 2.2f; // no other craters this close to the line, meters
+
         // ---- the pictures that color the ground, in Resources/EnsoMoon ----
         const float BasePictureMeters = 12f;                // moon-color-base.png covers a square this wide, with the base in the middle
         const float BasePictureBorder = 0.3f;               // its outermost strip fades out, so the edge never shows
@@ -142,6 +148,10 @@ namespace Enso.UnityApp
             material.SetVector("_DustScale", new Vector4(1 / DustMeters, 1 / DustMeters2, DustSteepness, 0));
             material.SetVector("_DustFade", new Vector4(FilledRadius, 1 / (CratersFrom - FilledRadius), 0, 0));
             material.SetVector("_BaseScale", new Vector4(1 / BasePictureMeters, BasePictureMeters / 2 / BasePictureBorder, 0, 0));
+            Vector3 spot = Monolith.Place, along = Monolith.Along;
+            material.SetVector("_Line", new Vector4(spot.x, spot.z, along.x, along.z));
+            material.SetVector("_LineCraters", new Vector4(BigCrater, SmallCrater, CraterSpacing, CraterSteepness));
+            material.SetVector("_LineCleared", new Vector4(ClearedTo, CratersAgainFrom, 0, 0));
             SetPicture(material, "_Craters", "moon-craters-normal");
             SetPicture(material, "_LandColor", "moon-color-land");
             SetPicture(material, "_BaseColor", "moon-color-base");
