@@ -1,5 +1,7 @@
 # Enso Soundscapes — Unity port (Unity 6, Steam Frame)
 
+> **Warning:** this app contains strong, fast flashing. Read [HEALTH-AND-SAFETY.md](HEALTH-AND-SAFETY.md) first.
+
 A C# port of the generative engine from the web version: the same voice
 cycles, gate probabilities, phrases, chord progressions, keys and modes, and
 an auto-cycler that blends from track to track, with the six instruments as orbs you can
@@ -9,7 +11,7 @@ are gone; each track keeps its own sound settings.
 ## What you get in VR
 
 **[CONTROLS.md](CONTROLS.md)** has a chart of all the controls, for the controllers and for
-the mouse and keyboard.
+the mouse and keyboard. The [players' guide](../docs/index.md) explains the rules that are easy to forget, and has a glossary.
 
 - **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to a
   random other track every 8 minutes, blending keys; the app also starts on a random one), the six **tracks**, and **Key** /
@@ -136,101 +138,19 @@ the mouse and keyboard.
   turn yellow, orange and red over 2 more, and blink out. It can't come back until the beams are past, which takes about
   3 and a half hours. The beams start at the same place on every run, so this first happens after more than 7 hours. To watch it without waiting, press Play, bring the monolith out, right-click the title of the
   Monolith component in the Inspector and choose *Leave As If The Beams Were Coming*.
-  You can't walk or teleport closer than 30 cm to it. If it is built around you, you are held inside in the dark. The sound orbs (which play on), the EagleCat,
-  the panels and the other hatches' domes are hidden, and the dome on Hatch 6 turns a dim, pulsing red: the way out. It pulses once in 4 seconds at first and twice a second at the end. After 30 seconds in there a journey begins, once in every run. To start it at once in the Editor, choose
-  *Start The Journey Now* on the same component while the monolith is out.
+  You can't walk or teleport closer than 30 cm to it.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. The sound of its red cover giving way
   is `Resources/EnsoMonolithBreak.ogg`, which `Tools/monolith_sound.py` makes; your own file with the same name works too. See *Editing the guide on the monolith* below.
 
-## The Stargate light show
-
-Stay inside the monolith for 30 seconds, and the world fades away into a light show of three and a half minutes, after the end
-of *2001: A Space Odyssey*. The code is `StargateShow.cs`, with all the times and speeds at the top. The rest are files that you
-can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
-
-| File | What it is |
-| --- | --- |
-| `Nebulae/`, `Wonders/` | NASA pictures. Every picture in these folders is in the show: add, replace or delete as you like. Those in `Nebulae` are shown larger. Square ones on black work best |
-| `palette.png` | The colors. Five rows of eight: bars, blocks, outlines, wisps, flags. Paint over them |
-| `wisps.png`, `white-threads.png` | The shapes in the wisps and in the white light. Both repeat, so the edges must match |
-| `Walls`, `Flags`, `Stars`, `Nebula`, `White`, `Dark` | Materials with distances, sizes, glow and brightness. Changes you make while the app plays in the Editor show at once, and are kept |
-| `stargate-music.ogg` | The music. `Tools/stargate_music.py` made it. Your own file with the same name works too |
-| `SOURCES.txt` | Where every picture and sound comes from, and who to credit |
-
-While there are walls or flags, hold the trigger to drop things on them, four a second, that ride along: neon notes on the bars, colored
-circles on the blocks, outlines of shapes, rippling circles on the clouds, and black triangles on the flags. [CONTROLS.md](CONTROLS.md) says what the
-thumbsticks do. The lines from `DropEvery` to `DropRumble` in `StargateShow.cs` set sizes, colors and speeds, and `Dropped` in `Stargate.cginc` draws all but the rippling ones. **Gap** on the Walls material is the distance between the three walls.
-
-The show looks at each picture and gives it a place by itself. The plainest three eighths of them are near ones, 7 to 11 m away, see-through, and at the
-outer edge of a far one. The rest are 26 to 40 m away, the most colorful ones farthest. New ones come 32 degrees to one side of where you look: farther along
-if you turned that way, otherwise on the other side. Round ones turn slowly. The lines from `TurnForNew` to `Spin` in `StargateShow.cs` set all this, and
-`RoundFrom` in `StargatePicture.cs` sets what counts as round.
-
-To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
-slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
-
 ## Flashing lights
 
-**Photosensitive safe** on the control panel is checked at every start, and is never saved. `Photosensitive.cs` holds it. While it is checked:
+Enso contains strong, fast flashing. **[HEALTH-AND-SAFETY.md](HEALTH-AND-SAFETY.md)** says what **Photosensitive safe** calms and what it doesn't, what was
+measured, and the rule for anything you add that flashes.
 
-- The Stargate show runs at a tenth of its speed and much dimmer, pure red turns to coral, both eyes see the same colors, and the trigger
-  drops two things a second. The numbers start with `Calm` at the top of `StargateShow.cs`.
-- The energy beams, the belts' lightning and the threads from a hiding panel jump twice a second instead of 9 to 18 times.
-- The monolith's blue lines and squares fade instead of blinking, explosions hardly flash, flames move slowly, the sound orbs' cores
-  glow up and down gently, and repeated snap turns come at most twice a second.
+## Spoilers
 
-The aim is the usual limit for television and the web: no large area flashes more than three times a second. The Stargate show was measured
-on films of it, and the other effects were not. Nobody has tested the app officially. Not calmed: the small note plates that light up when you
-play them, and the real room. If you add something that flashes, ask `Photosensitive.Safe` in a script or `_FlashesAllowed` in a shader.
-
-## The bedroom beyond the monolith
-
-The journey from inside the monolith ends in a bedroom. To see it at once, press Play and choose **Enso → Go To Bedroom**.
-`Bedroom.cs` runs it. Its **Layout** table says where each piece stands, in meters, and **Furniture** what you can't walk through.
-
-Every piece is a file of its own, so you can change or replace one without touching the rest:
-
-| What | Blender file, in `Models/Bedroom` | Model for Unity, in `Resources/EnsoBedroom/Models` |
-|---|---|---|
-| Walls, floor, coffered ceiling, doorway | `room.blend` | `room.fbx` |
-| Trim around the way out | `door-casing.blend` | `door-casing.fbx` |
-| Closet doors with their handles, and the trim around the pair | `closet-door-left.blend`, `closet-door-right.blend`, `closet-casing.blend` | the same names |
-| The closet behind them, a cube of 2 m | `closet.blend` | `closet.fbx` |
-| What hangs in it: a Sputnik, half size | `sputnik.blend` | `sputnik.fbx` |
-| Bed, with bedding and pillows | `bed.blend` | `bed.fbx` |
-| Ottoman, sofa, desk | `ottoman.blend`, `sofa.blend`, `desk.blend` | the same names |
-| Ink jar, quill and paper | `ink-and-quill.blend` | `ink-and-quill.fbx` |
-| Paintings with their frames | `painting-pastoral.blend`, `painting-portrait.blend`, `painting-gallery.blend`, `painting-hidden.blend` | the same names |
-
-- **Colors, gloss and relief:** the materials are in `Resources/EnsoBedroom/Materials`. Click one, such as *Turquoise fabric*, and change it in the
-  Inspector. Everything of that material changes.
-- **Pictures:** in `Resources/EnsoBedroom/Textures`. Save a new one over the old one, under the same name. Those ending in `-shadow` are the shadows on the floor, white where there is none. Those ending in `-normal` are
-  normal maps. `-shadow` is the soft shadow under a piece.
-- **Shapes:** open the `.blend`, change it, and export with **File → Export → FBX** over the `.fbx`, with **Apply Scalings: FBX Units Scale**, forward **-Z**, up
-  **Y**, and under Geometry **Vertex Colors: Linear**. A piece faces -Y in Blender, stands on height 0 and has its back at Y = 0.
-- **Materials go by name.** A material in Blender called *Wood* gets `Wood.mat`. If you use a new name, make a material with that name in the Materials
-  folder, with the shader **Enso → Bedroom**. In the closet doors, the part that turns must be called *Handle*, with its origin on the spindle.
-- **Something else in the closet:** export it as a new model, and put its name in the **Layout** table where `sputnik` is.
-- **The hidden painting:** `painting-hidden.blend`, in an alcove in the wall behind the pastoral, over the bed. To give it a better picture, save that over
-  `painting-hidden.png`, cropped to the canvas (it is 0.50 x 0.64 m, so about 4 wide to 5 high). The alcove itself is part of `room.blend`, with *Bone white* on its sides.
-- **In the other alcoves:** behind the picture gallery, 1.10 x 0.86 m and 45 cm deep, stands `icosahedron.blend`; behind the portrait, 0.53 x 0.63 m and 40 cm deep,
-  `dodecahedron.blend`. Their colors are the materials *Dark blue* and *Yellow*. To put something else there, export it as a new model and change the name in the
-  **Layout** table. The alcoves themselves are part of `room.blend`.
-- **How the paintings swing:** the numbers are at the top of `PictureSwing.cs`. More *Scrape* stops them sooner and lets them rest at a steeper slant.
-- **The leather on the desk** is one picture, `desk-leather.png`, gold border included.
-- **Light:** there are no lamps. Where less light reaches, under the bed or in a corner, is stored in each model's vertex colors, called *Light*. A new
-  model without them is lit evenly, which looks fine. To make them in Blender, use Cycles, **Bake Type: Ambient Occlusion**, target **Active Color Attribute**.
-
-| File | Where it comes from |
-|---|---|
-| Models and all other textures | Made for this app. The floor, star and tin ceiling are redrawn after `images/gardenpath.jpg`, `star_floor.png` and `tin_ceiling.png`; the photos themselves are not in the app. The desk is modeled after a photo from Daniel, which is not in the app either |
-| `blue-danube.ogg` | *The Blue Danube* by Johann Strauss II, an old mono recording of 2:58, performers not named. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Strauss,_An_der_sch%C3%B6nen_blauen_Donau.ogg), from Musopen and the European Archive, CC0 |
-| `painting-portrait.png` | *Girl with a Pearl Earring* by Johannes Vermeer, about 1665. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg), public domain |
-| `painting-pastoral.png` | *The Hay Wain* by John Constable, 1821. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_(1821).jpg), public domain |
-| `painting-gallery.png` | *A picture gallery with two men examining a seal and a red chalk drawing, and a monkey present* by David Teniers the Younger, 17th century. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:David_Teniers_II_-_A_picture_gallery_with_two_men_examining_a_seal_and_a_red_chalk_drawing,_and_a_monkey_present.jpg), public domain |
-| `painting-hidden.png` | *Sunset* by Elton Crotser, straightened from a photo by Daniel |
-| `painting-scrape.ogg` | Made for this app |
-| `door-handle-down.ogg`, `door-handle-up.ogg` | Cut from `sounds/vladlen230-doorhandle_01-339239.mp3` by vladlen230, Pixabay (Pixabay Content License) |
+Enso has a surprise. Everything about it, its files included, is in **[SPOILERS-AHEAD.md](SPOILERS-AHEAD.md)** and nowhere else in these
+documents. Please keep it that way.
 
 ## Editing the guide on the monolith
 
@@ -529,9 +449,8 @@ is selected. Headphones give the strongest effect.
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
 | `Scripts/Audio` | The synth, as plain C#. `SynthNotes` (pad, felt piano, DX7 bell, choir, tape loop, drone), `PianoBank`, `RoomFx` (tape delay, reverb, shimmer), `EnsoSynth` (mixing, envelopes, output channels). |
-| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, `sound-orb.blend`, the sound orb, and `Bedroom`, the pieces of the bedroom. |
-| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamThreads`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `Bedroom`, `DoorHandle`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
-| `Resources/EnsoBedroom.shader` | Everything in the bedroom (in `Bedroom.cginc`). `EnsoBedroomMask.shader` keeps the moon out of it. |
+| `Models` | `moonbase-alpha.blend`, the Blender source of Moonbase Alpha, and `sound-orb.blend`, the sound orb. |
+| `Scripts/Runtime` | Unity: `EnsoApp` (starts everything), `EnsoRig` (headset/controllers/mouse), `VoiceOrb`, `OrbitArray`, `TempoOrb`, `SunAndPlanetX`, `EnergyBeams`, `BeamThreads`, `SunVolcano`, `PlanetXGrip`, `OmegaShow`, `SphereShapes`, `ShapeOnSphere`, `OrbitMenu`, `MoonGround`, `MoonBase`, `OrbShadows`, `DecorationShadows`, `MoonSuns`, `PassThrough`, `PopOutPanel`, `ControlPanel`, `AboutPanel`, `SystemPanel`, `SystemLoad`, `PanelHatch`, `HatchDome`, `Monolith`, `GuideLetters`, `ControllerModel`, `Interaction`, `BuriedMarker`, `InstrumentBody`, `OrbStack`, `Ui3D`, `EnsoAudio`. |
 | `Resources/EnsoOrb.shader` | The planets' surface: shifting cells in shades of each planet's color. How many cells, and how far the hues stray, are at the top of `OrbSurface.cginc` beside it. |
 | `Resources/EnsoInstrument.shader` | The sound orbs: their metal, glass and glowing plates (in `Instrument.cginc`). `InstrumentBody.cs` loads the shape from `Resources/EnsoInstrument/sound-orb.fbx`. |
 | `Resources/EnsoControl.shader` | The dial, slider and switch on their sides (in `Control.cginc`), worked by `OrbControls.cs`. `OrbSettings.cs` says whose volume and octave an orb uses. `ControlTurn.cs` slides them round the rim. |

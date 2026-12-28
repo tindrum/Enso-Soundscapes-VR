@@ -4,7 +4,8 @@
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
 > `EnsoRig.cs`, `VoiceOrb.cs`, `OrbControls.cs`, `OrbStack.cs`, `CoreGesture.cs` and `StickGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `PopOutPanel.cs`, `ControlPanel.cs`, `SystemPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
 > `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
-> `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`.
+> `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. The players' guide in `docs/`, at the top of the repository, explains them too, so update it as well.
+> Enso has a surprise. Its controls are in [SPOILERS-AHEAD.md](SPOILERS-AHEAD.md), and never in this file or in `docs/`.
 
 Both controllers work the same way. Point with the ray, then use one of three
 controls. Each has one job:
@@ -21,15 +22,12 @@ controls. Each has one job:
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| The planes of light in the Stargate show | Hold to drop things on them, four a second (two with **Photosensitive safe** checked). See *The Stargate show* below | – | – |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every other note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
 | Sun | Set off a volcano | – | – |
 | Planet X | – | Turn it in place | – |
-| Door handle in the bedroom | – | Turn it down as far as your hand goes; it springs back | – |
-| Painting in the bedroom | – | Push it aside; let go and it swings back. Set it nearly level and it snaps to level | – |
 | Circle on the moon | – | Bring back what is buried there, then move it | – |
 
 **Three panels pop out of hatches** on the ground at the edge of the moon base, placed like the hours on a clock:
@@ -57,15 +55,7 @@ The energy beams sweep past the monolith when the app has run for more than 7 ho
 and stay, turn yellow, orange and red, and blink out with a crash after about 5 minutes. The blue lines between them stay blue until the end. Use the dome meanwhile to make them go at once.
 Then the dome stays dark and does nothing until the beams are past.
 
-While the monolith is there, the thumbsticks take you no closer to it than 30 cm. If you stand on its spot when you call it
-up, it is built around you. Then they only move you inside it, and a teleport can't take you out. The sound orbs, the EagleCat, the panels and the
-other hatches' domes are out of sight until you are free, and the rays reach only the dome on Hatch 6. It is now a dim red, like an exit sign, and pulses slowly, then faster and faster until the journey starts.
-Point through the wall at it and press the trigger or the bumper to send the monolith away. Once the light show has begun, the panels are inside their hatches, and stay there when you are back on the moon. Steps in your real room are never limited.
-
-In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
-through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
-You see the tempo orbs on the moon through the doorway, but none that pass through the room, and they are out of reach. Enso's music plays on unheard. Both come back when you are through the doorway. If you had stopped the music, it starts again here.
-The paintings turn on their nails but don't come off the wall. One that swings back may come to rest a little off level.
+While the monolith is there, the thumbsticks take you no closer to it than 30 cm. Steps in your real room are never limited.
 
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
@@ -216,8 +206,8 @@ room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silen
 return to the same volume. Enso never starts muted.
 
 **Photosensitive safe** at the bottom of the control panel calms everything that flashes fast. It is checked every time you start the app,
-even if you unchecked it before. Unchecked, the Stargate show, the energy beams and the explosions flash at full strength, which can cause
-seizures. A Stargate show that is already running doesn't change.
+even if you unchecked it before. Unchecked, everything flashes at full strength, which can cause
+seizures. [HEALTH-AND-SAFETY.md](HEALTH-AND-SAFETY.md) says what it covers and what it doesn't.
 
 **Orbit height** on the System panel raises or lowers all the tempo orbs, from 0.1 to 5 m.
 They start at 2.5 m every time you start the app: a height you set isn't saved. **Reset layout** goes back to 2.5 m too.
@@ -245,21 +235,6 @@ controller's name.
 You can also reach into a tempo orb and grip it directly, without the ray. It slips
 free if your hand strays too far above or below its ring.
 
-## The Stargate show
-
-While planes of light rush past, hold a trigger to drop things on them. Each lands on one of the three planes on that side. The thumbsticks don't
-move or turn you meanwhile. "Same hand" is the one whose trigger drops, and what you set stays set when you let go of the stick.
-
-| What rushes past | What you drop | Thumbstick, same hand | Thumbstick, other hand |
-|---|---|---|---|
-| Bars and music staves | Whole and half notes in neon colors | – | – |
-| Blocks of color | Cyan, magenta and dark orange circles, like colored glass | – | – |
-| Outlines of shapes | Neon outlines | Up: squares. Right: triangles. Down: hexagons. Left: plus signs | The way you push is the color on a color wheel, with red at the top. The ray shows it |
-| Clouds | Circles that ripple and change the colors | – | – |
-| Flags above and below you | Solid black triangles | Up: larger. Down: smaller | They point the way you push. Up is away from you |
-
-In the desktop preview, Space, E, X and Q stand in for up, right, down and left on the same hand, and I, L, K and J on the other hand.
-
 ## What you feel
 
 | When | Rumble |
@@ -270,9 +245,6 @@ In the desktop preview, Space, E, X and Q stand in for up, right, down and left 
 | Bringing a panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
 | Pausing the monolith's text | One short knock |
-| Dropping something on the planes of light in the Stargate show | A light tick for each one |
-| Turning a door handle | Faint, with a knock where it stops |
-| Pushing a painting aside | Faint, more when it moves faster; a knock when it is level |
 | A sound orb snapping to another | One short knock |
 | Pulling one out of a stack | One strong knock |
 | Rolling an orb to the next slice while it is snapped | A light tick |
