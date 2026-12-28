@@ -38,11 +38,16 @@ namespace Enso.UnityApp
         /// <summary>How fast the latest planet was still going when it exploded, as a part of its usual speed. Its remains keep that speed.</summary>
         public float BurstSpeed = OrbitModel.SlowTo;
         /// <summary>
-        /// The planet that the energy beams catch in their net now (see BeamNet): its middle and its radius, how wide the net is open,
-        /// how far it has closed round the planet, and how far the explosion has blown it apart. Those three are 0 to 1.
+        /// The planet that pushes into the energy beams now (see BeamThreads): where its middle is or was, and its radius. NetPress is how deep
+        /// it is in them, in radiuses: 0 = its front only just touches. NetSide is 1 if it came the usual way, and -1 if a hand brings it back
+        /// through from behind. NetBurst is how far the beams have sprung back after they lost it, 0 to 1.
         /// </summary>
         public Vector3 NetAt;
-        public float NetRadius, NetOpen, NetWrap, NetBurst;
+        public float NetRadius, NetPress, NetSide, NetBurst;
+        /// <summary>Makes the beams part differently round each planet.</summary>
+        public float NetSeed;
+        /// <summary>The planet that a hand has pulled all the way through them is still near, and doesn't count.</summary>
+        public bool NetSlipped;
         public readonly OrbView[] Views = new OrbView[OrbitModel.MaxPlanets];
 
         /// <summary>Degrees between evenly spaced planets, which is how far each one travels per loop.</summary>
@@ -143,19 +148,15 @@ namespace Enso.UnityApp
         const float BurstSeconds = 2.2f, VanishSeconds = 0.3f;
         const float ShatterSeconds = 3.6f, CrumbleSeconds = 2f; // when the instrument plays, and when it rests
         /// <summary>
-        /// Planets explode this far short of the energy beam, whose net bulges across the gap: in meters, plus a part of their own
-        /// radius. The innermost ring has less, because it is so close to the sun.
+        /// How deep a planet has pushed into the energy beams when it explodes, in grown radiuses from where its front first touches them. Less than
+        /// 1, so its middle never gets there. The beams are what slows it down: that starts as it touches them, and SlowTo is what is left of its
+        /// speed when it explodes. The planet moves a little faster before all that, so that it is still on time for the music.
         /// </summary>
-        const float Standoff = 0.05f, StandoffPart = 0.25f, InnerStandoff = 0.02f;
-        /// <summary>
-        /// The net slows a planet down gently, but never stops it: SlowTo is what is left of its speed when it explodes, and
-        /// SlowReach is how long the last stretch is, in grown radiuses. The planet moves a little faster before it, so that it is still on time for the music.
-        /// </summary>
+        const float PressAtLine = 0.9f;
         public const float SlowTo = 0.4f;
-        const float SlowReach = 2.4f;
-        // The net opens while a planet's front comes this near to the gap, and closes round it on the last part, in grown radiuses. Then it holds the planet for a moment.
-        const float NetOpensFrom = 2.8f, NetOpenAt = 1.1f, NetWrapsFrom = 1.2f, NetHoldsAt = 0.25f;
-        const float NetLetsGo = 0.3f, NetBurstSeconds = 0.7f;
+        const float CatchUp = 30f; // degrees over which it moves faster
+        const float NetSpringSeconds = 1.3f; // how long the beams swing after they lose a planet
+        const float NetSlips = 1.3f;         // how deep a hand can push a planet before the beams slip off it
         const float BeltReleaseSeconds = 1.3f, BeltRegrowSeconds = 3f;
         const float FoldSeconds = 0.3f, UnfoldSeconds = 0.8f;
         const float BeamBeltFade = 1.4f; // per second, for a belt that reaches the energy beam
@@ -215,26 +216,26 @@ namespace Enso.UnityApp
         static float GrownRadius(OrbitRing r) => PlanetSize(r) * (PlanetSize(r) > GiantSize ? GiantGrowTo : GrowTo) * 0.5f;
 
         /// <summary>
-        /// Where a planet's middle is when the energy beam crushes it: its front edge is almost there. That is when it gets its turn, so every
-        /// ring is turned back by half the width of its planets, fully grown, and the gap. The timing of the music stays the same.
+        /// Where a planet's middle is when it explodes: just short of the beams, with its front pushed far into them. That is when it gets its turn, so
+        /// every ring is turned back a little, depending on how large its planets are when fully grown. The timing of the music stays the same.
         /// </summary>
-        public static float LineAngle(OrbitRing r) => StartAngle - Mathf.Asin((GrownRadius(r) + Gap(r)) / r.Radius) * Mathf.Rad2Deg;
-
-        /// <summary>From a planet's front edge to the middle of the beam when it explodes, in meters.</summary>
-        public static float Gap(OrbitRing r) => r.Rank == 0 ? InnerStandoff : Standoff + StandoffPart * GrownRadius(r);
+        public static float LineAngle(OrbitRing r) => StartAngle - Mathf.Asin(GrownRadius(r) * (1f - PressAtLine) / r.Radius) * Mathf.Rad2Deg;
 
         /// <summary>Where a planet is that got its turn this many degrees ago. handled: see OrbView.</summary>
         public static Vector3 PlaceOf(OrbitRing r, float past, float handled = 0f) => PointAt(LineAngle(r) + past + SlowedBy(r, past) * (1f - handled), r.Radius);
 
         /// <summary>
-        /// How many degrees farther on a planet looks than it is, or back if less than 0: planets slow down to SlowTo at the line, and one that a
-        /// hand has brought past it in one piece speeds up again. Farther away than 9 times the slow stretch it makes no difference.
+        /// How many degrees farther on a planet looks than it is, or back if less than 0. Its speed eases from normal, as it touches the beams, down to
+        /// SlowTo at the line. One that a hand has brought past the line in one piece speeds up again in the same way.
         /// </summary>
         static float SlowedBy(OrbitRing r, float past)
         {
             if (past > 180f) past -= 360f;
-            float a = Mathf.Min(SlowReach * GrownRadius(r) / r.Radius * Mathf.Rad2Deg, 6f), far = Mathf.Abs(past);
-            float lead = a * (1f - SlowTo) * (1f - Mathf.Exp(-far / a)) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3f * a, 9f * a, far)));
+            // How far an unhindered planet goes while this one crosses the beams at the average of the two speeds.
+            float stretch = PressAtLine * GrownRadius(r) / r.Radius * Mathf.Rad2Deg / ((1f + SlowTo) * 0.5f);
+            float far = Mathf.Abs(past), u = Mathf.Min(far / stretch, 1f);
+            float lead = (1f - SlowTo) * (Mathf.Min(far, stretch) - stretch * u * u * u * (1f - u * 0.5f));
+            lead *= 1f - Mathf.SmoothStep(0f, 1f, (far - stretch * 1.2f) / CatchUp);
             return past > 0f ? -lead : lead;
         }
 
@@ -398,10 +399,52 @@ namespace Enso.UnityApp
                     }
         }
 
+        /// <summary>
+        /// A planet that runs into the energy beams pushes them out of the way. They do nothing by themselves: they only give way while it is in them,
+        /// and spring back when it explodes or gets away.
+        /// </summary>
+        static void PushBeams(OrbitRing r, float dt)
+        {
+            if (r.NetBurst > 0f)
+            {
+                r.NetBurst += dt / NetSpringSeconds;
+                if (r.NetBurst < 1f) return;
+                r.NetBurst = r.NetPress = 0f;
+            }
+            Vector3 beam = PointAt(StartAngle, 1f), across = new Vector3(beam.z, 0, -beam.x); // clockwise
+            float press = 0f;
+            bool near = false;
+            for (int k = 0; k < r.Voice.Orbit.Count; k++)
+            {
+                ref var v = ref r.Views[k];
+                float here = Presence(r, k), radius = v.Size * 0.5f, side = Vector3.Dot(v.At, across);
+                if (here <= 0f || radius <= 0f || Mathf.Abs(side) >= radius || Vector3.Dot(v.At, beam) <= 0f) continue;
+                near = true;
+                if (r.NetSlipped) continue;
+                float from = r.NetPress > 0f ? r.NetSide : side < 0f ? 1f : -1f;
+                float deep = (1f + side * from / radius) * here;
+                if (deep <= press) continue;
+                press = deep;
+                r.NetSide = from;
+                r.NetAt = v.At;
+                r.NetRadius = radius;
+            }
+            r.NetSlipped &= near;
+            if (press > NetSlips || press <= 0f && r.NetPress > 0.2f) // off its back, or it is suddenly gone
+            {
+                r.NetSlipped = press > 0f;
+                r.NetBurst = 0.0001f;
+                return;
+            }
+            if (r.NetPress <= 0f) r.NetSeed = Random01(r.LastRolls % 97, r.Rank + 1f) * 50f;
+            r.NetPress = Mathf.Min(press, r.NetPress + dt * 5f);
+        }
+
         /// <summary>Belts that reach the energy beam show, and burn there in a hot aurora. It flares up when the planet explodes.</summary>
         void MeetBeam(OrbitRing r, float dt)
         {
-            float reach = BeltSize(r), touch = GrownRadius(r) + Gap(r), burning = 0f, open = 0f, wrap = 0f, grown = GrownRadius(r);
+            float reach = BeltSize(r), touch = GrownRadius(r), burning = 0f;
+            PushBeams(r, dt);
             for (int k = 0; k < r.Voice.Orbit.Count; k++)
             {
                 ref var v = ref r.Views[k];
@@ -410,34 +453,8 @@ namespace Enso.UnityApp
                 if (here <= 0f || !FromBeam(v.At, false, out _, out float far)) continue;
                 float past = r.PastDegrees(k);
                 if (past < 90f && !r.Voice.Orbit.Orbs[k].Whole) continue; // it has been through, and only just come back
-                if (past > 180f || v.Handled > 0f)
-                {
-                    float left = (far - v.Size * 0.5f - Gap(r)) / grown; // until the explosion
-                    // One that a hand carries through the beam makes the net close and open again: it can't be on both sides.
-                    float through = Mathf.Clamp01(far / touch) * here;
-                    float wide = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(NetOpensFrom, NetOpenAt, left)) * through;
-                    if (wide > open)
-                    {
-                        open = wide;
-                        wrap = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(NetWrapsFrom, NetHoldsAt, left)) * through;
-                        r.NetAt = v.At;
-                        r.NetRadius = v.Size * 0.5f;
-                    }
-                }
                 v.Beam = Mathf.InverseLerp(reach * BeamNotice, touch, far) * here;
                 burning = Mathf.Max(burning, Mathf.InverseLerp(reach, touch, far) * Mathf.Min(here, v.Belt));
-            }
-            int last = r.Voice.Orbit.LastArrived;
-            if (r.BurstAge < NetBurstSeconds && last < r.Voice.Orbit.Count && Broken(r, last)) // the blast throws it outward, and it falls back into beams
-            {
-                r.NetBurst = Mathf.Clamp01(r.BurstAge / NetBurstSeconds);
-                r.NetAt = BurstCenter(r);
-            }
-            else
-            {
-                if (r.NetBurst > 0f) r.NetBurst = r.NetOpen = r.NetWrap = 0f; // nothing of it is left to see
-                r.NetOpen = open >= r.NetOpen ? open : Mathf.MoveTowards(r.NetOpen, open, dt / NetLetsGo);
-                r.NetWrap = wrap >= r.NetWrap ? wrap : Mathf.MoveTowards(r.NetWrap, wrap, dt / NetLetsGo);
             }
             bool exploding = r.BurstAge < BlazeHold;
             if (exploding) burning = r.BurstPlayed ? 1f : 0.5f;
@@ -732,7 +749,7 @@ namespace Enso.UnityApp
         Shader beltShader;
         BeltAurora aurora;
         SunAndPlanetX sunAndX;
-        BeamNet net;
+        BeamThreads threads;
         readonly List<Object> owned = new List<Object>();
 
         /// <summary>Set to make everything on the rings invisible, and out of reach of your hands. The music goes on, and the sun and Planet X stay.</summary>
@@ -767,7 +784,7 @@ namespace Enso.UnityApp
 
             sunAndX = new SunAndPlanetX(transform);
             foreach (Transform t in transform) sky.Add(t);
-            net = new BeamNet(transform, model.Rings.Count);
+            threads = new BeamThreads(transform, model.Rings.Count);
 
             smallHoop = HoopMesh(SmallHoopSides);
             largeHoop = HoopMesh(LargeHoopSides);
@@ -832,7 +849,7 @@ namespace Enso.UnityApp
             foreach (var s in shatters) s.Dispose();
             aurora.Dispose();
             sunAndX.Dispose();
-            net.Dispose();
+            threads.Dispose();
             foreach (var o in owned) Destroy(o);
         }
 
@@ -862,7 +879,7 @@ namespace Enso.UnityApp
             foreach (var o in orbs) o.Follow();
             ShowBelts();
             aurora.Show(model);
-            net.Show(model);
+            threads.Show(model);
             for (int i = 0; i < hoops.Length; i++)
             {
                 var r = model.Rings[i];
@@ -1027,7 +1044,8 @@ namespace Enso.UnityApp
                     if (other != o && other.Index < other.Ring.Voice.Orbit.Count && !other.Ring.Muted && !OrbitModel.Broken(other.Ring, other.Index))
                         belt.PressedBy(ov.At, ov.Size * 0.5f * ov.Alpha * other.Ring.Shown);
                 }
-                if (OrbitModel.FromBeam(v.At, v.BeltRelease > 0f, out var toBeam, out float fromBeam)) belt.CrushedBy(toBeam, fromBeam);
+                // The beams lie against the planet's front, and the belt is caught between the two.
+                if (OrbitModel.FromBeam(v.At, v.BeltRelease > 0f, out var toBeam, out float fromBeam)) belt.CrushedBy(toBeam, Mathf.Max(fromBeam, v.Size * 0.55f));
                 belt.Show(r.Color, r.Shown, v, model.Fold);
                 o.Belt = belt;
             }
