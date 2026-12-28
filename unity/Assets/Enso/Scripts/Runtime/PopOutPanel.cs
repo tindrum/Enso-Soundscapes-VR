@@ -38,8 +38,8 @@ namespace Enso.UnityApp
         public static readonly Color Blue = new Color(0.05f, 0.27f, 0.72f), Green = new Color(0.04f, 0.42f, 0.17f),
             Yellow = new Color(0.93f, 0.76f, 0.1f), Orange = new Color(0.93f, 0.45f, 0.05f), Red = new Color(0.78f, 0.1f, 0.08f);
 
-        const float HomeHeight = 1.3f, HomeDistance = 1f, NearestToHatch = 0.45f; // of the panel's middle, meters
-        const float Tilt = 15f;                         // degrees back, like a music stand
+        const float HomeHeight = 1.3f; // of the panel's middle, meters
+        const float Tilt = 8f;                          // degrees back, square to your eyes from the middle of the base
         const float FaceInset = 0.008f, FaceProud = 0.0015f; // the dark faces leave a lighter frame, and stand this far off the box
 
         [Tooltip("Shown on the bar at the top.")]
@@ -130,13 +130,12 @@ namespace Enso.UnityApp
 
         // ---------------- what it does ----------------
 
-        /// <summary>Back above its hatch, facing you.</summary>
+        /// <summary>Back at the edge of the base, straight out from its hatch, facing you.</summary>
         public void GoHome()
         {
             Vector3 at = MoonGround.HatchAt(HatchHour);
             at.y = 0;
-            // Not much nearer to you than its hatch, or it would hide the dome.
-            transform.position = at.normalized * Mathf.Max(HomeDistance, at.magnitude - NearestToHatch) + Vector3.up * HomeHeight;
+            transform.position = at.normalized * MoonBase.CityEdge + Vector3.up * HomeHeight;
             EnsoRig.FaceViewer(transform);
             transform.rotation *= Quaternion.Euler(Tilt, 0, 0);
         }

@@ -16,7 +16,7 @@ namespace Enso.UnityApp
         [Tooltip("Keep the web version's release re-timing during track blends (see EnsoSynth).")]
         public bool FaithfulTransitionReleases = true;
         [Tooltip("Distance of the instrument orbs from the center of the room, meters.")]
-        public float RingRadius = 2.0f;
+        public float RingRadius = MoonBase.CityEdge;
         [Tooltip("Start playing as soon as the app opens.")]
         public bool AutoPlay = false;
 
@@ -27,7 +27,7 @@ namespace Enso.UnityApp
         AudioSource room;
         /// <summary>Holds everything the app makes in the room, except the ground.</summary>
         public Transform World { get; private set; }
-        const string LayoutKey = "enso.layout.v1", PanelPrefix = "panel ";
+        const string LayoutKey = "enso.layout.v2" /* a new number when the starting places change */, PanelPrefix = "panel ";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -51,7 +51,7 @@ namespace Enso.UnityApp
 
             Synth = new EnsoSynth(AudioSettings.outputSampleRate) { FaithfulTransitionReleases = FaithfulTransitionReleases };
             Conductor = new Conductor(Synth, AutoCycler.RandomPresetId(null)); // a different track each time
-            // Orbs are 2 m away by default; boost their dry sound so it matches the original mix there.
+            // Orbs start at the edge of the base; boost their dry sound so it matches the original mix there.
             Synth.DirectMakeup = 1f / EnsoAudio.Rolloff(RingRadius);
 
             var rig = EnsoRig.Create();
@@ -116,16 +116,20 @@ namespace Enso.UnityApp
 
         // ---------------- layout ----------------
 
-        // Degrees clockwise from straight ahead. The gaps leave room for the control panel
-        // in front of you and the monolith behind you.
-        static readonly float[] RingAngles = { -155, -103, -50, 30, 82, 135 };
+        // Where each orb starts on the circle, in degrees clockwise from Hatch 12. The panels are at 0, 90 (Hatch 3) and
+        // 270 (Hatch 9). The piano and the bell, which start their notes most sharply, are halfway between them in front.
+        // The four deep, slow instruments share the half behind you evenly, from the lowest to the highest.
+        static readonly Dictionary<string, float> StartAngles = new Dictionary<string, float>
+        {
+            { "piano", 45 }, { "drone", 126 }, { "tape", 162 }, { "pad", 198 }, { "choir", 234 }, { "bell", 315 }
+        };
 
         void DefaultLayout()
         {
-            for (int i = 0; i < orbs.Count; i++)
+            foreach (var orb in orbs)
             {
-                float a = RingAngles[i] * Mathf.Deg2Rad;
-                orbs[i].transform.position = new Vector3(Mathf.Sin(a) * RingRadius, 1.1f, Mathf.Cos(a) * RingRadius);
+                float a = StartAngles[orb.VoiceId] * Mathf.Deg2Rad;
+                orb.transform.position = new Vector3(Mathf.Sin(a) * RingRadius, 1.1f, Mathf.Cos(a) * RingRadius);
             }
         }
 

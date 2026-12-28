@@ -20,9 +20,9 @@ the mouse and keyboard.
   and holds the settings you rarely change. See *The pop-out panels* below.
 - **Hiding a panel**: point at the green dome on its hatch, on the ground, and press the
   trigger or the bumper. The panel breaks into energy that pours into the hatch, and the dome starts to pulse. Do the
-  same again to bring the panel back to its usual place above the hatch, even if you had moved it far away. The
+  same again to bring the panel back to its usual place at the edge of the moon base, straight out from the hatch, even if you had moved it far away. The
   bumper on the panel itself hides it too. Only the control panel starts out in the open.
-- **Six instrument orbs** in a ring 2 m around you. Each one's sound comes from
+- **Six instrument orbs** in a ring around you, 2.35 m from the middle, at the edge of the moon base. Each one's sound comes from
   where it is. Stereo instruments play from a left and a right source either
   side of the orb, so they keep their width. The reverb and echoes play around
   you as the room.

@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — puts a pop-out panel away in its hatch and brings it back.
 // The bumper on the panel, or the trigger or the bumper on the hatch's green dome, breaks it
 // into energy that pours down into the hatch, and the dome starts to pulse. The dome also
-// brings the panel back to its usual place above the hatch, wherever it was before.
+// brings the panel back to its usual place beyond the hatch, wherever it was before.
 // Every PopOutPanel has one of these.
 //
 // The effect needs a picture of the panel, taken once each time by a camera of its own, from
