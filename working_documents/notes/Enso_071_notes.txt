@@ -1,0 +1,17 @@
+Enso #71 notes:
+Fixes:
+Level 5: All panels' default locations should be outside the Bounds of Moon Base Alpha's main footprint, out from their respective hatch lights.
+The default placement of sound orbs should be at the edge of the city, spaced such:
+The main piano to the right of hatch 12, halfway along an imaginary circle between hatch 12 and 3. The four lowest frequency and longest duration sound orbs should be on this city-edge circle at startup and reset, dividing the space between hatch 3 and hatch 9.
+The remaining sound orb, the one with the highest sound attack besides the piano, should be on that city-edge circle, facing inward, and half-way between hatch 12 and hatch 9.
+
+Level 4: In both circle-of-fifths and chromatic mode, the sound orb artificial horizon should rotate in the opposite direction.
+
+Level 3: As it is now, the energy beams reach out of their own volition, as if intelligent, and envelope the tempo orbs. This looks unnatural.
+An note orb should run into the energy beam, and at that point the beam should spread and envelope the orb. The beam should be pushed out of its natural position as would a group of loose threads if a peeled hard-boiled egg were dropped onto the grouping. The grouping would spread randomly but along definite lines of the forces acting upon them. Some threads, if stiff enough, would cut into the egg. And make it explode. Perhaps adjust the location at which the orb slows, so it coincides and appears that the beams are slowing it. We'll save the yolk animation for version 1.1.
+
+
+Amazeballs:
+The panels can be placed below the moon surface, and make a labelled ring like the sound orbs! I just noticed this nice touch.
+
+I actively love the snapping mechanisms now, and the activation of every other note adds melodiousness to the cacophony. Playing notes through back-to-back sound orbs is an oppositional progression delight.
