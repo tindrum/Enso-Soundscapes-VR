@@ -1,0 +1,7 @@
+title: Enso Soundscapes VR
+description: A player's guide to the VR version of Enso Soundscapes
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true
+  collections: false

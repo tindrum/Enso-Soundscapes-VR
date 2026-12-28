@@ -9,7 +9,7 @@ are gone; each track keeps its own sound settings.
 ## What you get in VR
 
 **[CONTROLS.md](CONTROLS.md)** has a chart of all the controls, for the controllers and for
-the mouse and keyboard.
+the mouse and keyboard. The [players' guide](../docs/index.md) explains the rules that are easy to forget, and has a glossary.
 
 - **Control panel** in front of you: Play/Stop, a master **Volume** slider with a **Muted** checkbox, **Auto-cycle** (moves to a
   random other track every 8 minutes, blending keys; the app also starts on a random one), the six **tracks**, and **Key** /

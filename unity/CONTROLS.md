@@ -4,7 +4,8 @@
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
 > `EnsoRig.cs`, `VoiceOrb.cs`, `OrbControls.cs`, `OrbStack.cs`, `CoreGesture.cs` and `StickGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `PopOutPanel.cs`, `ControlPanel.cs`, `SystemPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
 > `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
-> `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`.
+> `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. The players' guide in `docs/`, at the top of the repository, explains them too, so update it as well.
+> It is meant to be a public website, so it leaves out the surprise in the monolith.
 
 Both controllers work the same way. Point with the ray, then use one of three
 controls. Each has one job:
