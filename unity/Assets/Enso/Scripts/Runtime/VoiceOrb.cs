@@ -57,10 +57,13 @@ namespace Enso.UnityApp
         TextMesh nameLabel, stateLabel;
         readonly TextMesh[] letters = new TextMesh[12];
         const float CalmFlash = 0.15f, CalmGlowSpeed = 0.6f; // while "Photosensitive safe" is checked: of the core's flash, and per second
+        // And of the notes, in seconds from dark to fully lit and back. A note that comes again before it has faded just stays lit.
+        const float CalmRise = 0.15f, CalmMusicRise = 0.3f, CalmFade = 2f;
         float level, glow, pulse, flash, fill, bank, aim, ownFill, ownOctave = 0.5f;
         int hotRegion = -1, hotFrame = -1;
         float[] sounding;                             // by pitch class: how strongly the music's notes sound
         readonly float[] played = new float[12];      // by pitch class: 1 when you play it, then fading
+        readonly float[] musicLit = new float[12], playedLit = new float[12]; // the light of those two
         readonly Vector4[] glows = new Vector4[12], tints = new Vector4[12], oldTints = new Vector4[12]; // by region, for the shader
         readonly float[] octaves = new float[12];     // by region: which octave its note is in, 0 for the lowest there is
         int low, high;                                // the MIDI notes at the two ends
@@ -800,7 +803,8 @@ namespace Enso.UnityApp
             splitMove = Mathf.MoveTowards(splitMove, 1f, Time.deltaTime / SwingSeconds);
             split = Mathf.Lerp(splitFrom, splitTo, Mathf.SmoothStep(0, 1, splitMove));
             for (int i = 0; i < 12; i++) played[i] = Mathf.MoveTowards(played[i], 0, Time.deltaTime / PlayedSeconds);
-            for (int i = 0; i < notes.Length; i++) glows[i] = new Vector4(sounding[notes[i]], played[notes[i]], 0, 0);
+            LightNotes();
+            for (int i = 0; i < notes.Length; i++) glows[i] = new Vector4(musicLit[notes[i]], playedLit[notes[i]], 0, 0);
             TintNotes();
             wave = Mathf.MoveTowards(wave, 1f, Time.deltaTime / WaveSeconds);
             float follow = 1f - Mathf.Exp(-14f * Time.deltaTime);
@@ -893,6 +897,19 @@ namespace Enso.UnityApp
                 letters[i].color = Faded(bright ? new Color(0.03f, 0.03f, 0.05f) : Color.white, seen);
             }
         }
+
+        /// <summary>The light follows the notes exactly, or while "Photosensitive safe" is checked, slowly enough that no note flashes.</summary>
+        void LightNotes()
+        {
+            bool calm = Photosensitive.Safe;
+            for (int i = 0; i < 12; i++)
+            {
+                musicLit[i] = calm ? Eased(musicLit[i], sounding[i], CalmMusicRise) : sounding[i];
+                playedLit[i] = calm ? Eased(playedLit[i], played[i], CalmRise) : played[i];
+            }
+        }
+
+        static float Eased(float now, float to, float rise) => Mathf.MoveTowards(now, to, Time.deltaTime / (to > now ? rise : CalmFade));
 
         static Color Faded(Color c, float alpha) => new Color(c.r, c.g, c.b, Mathf.Clamp01(alpha));
     }

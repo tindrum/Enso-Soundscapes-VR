@@ -44,6 +44,8 @@ Shader "Enso/Instrument"
             float4 _Tints[12], _OldTints[12]; // for each plate: its note's color
             float4 _Notes[12]; // for each plate: x = how strongly the music's note sounds, y = 1 when you play it, then fading
 
+            float _FlashesAllowed; // 0 while "Photosensitive safe" is checked. See Photosensitive.cs
+
             #include "Mirrored.cginc"
             #include "Instrument.cginc"
 
