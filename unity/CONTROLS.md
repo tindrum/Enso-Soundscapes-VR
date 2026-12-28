@@ -54,7 +54,7 @@ and stay, turn yellow, orange and red, and blink out with a crash after about 5 
 Then the dome stays dark and does nothing until the beams are past.
 
 While the monolith is there, the thumbsticks take you no closer to it than 30 cm. If you stand on its spot when you call it
-up, it is built around you. Then they only move you inside it, and a teleport can't take you out. The EagleCat, the panels and the
+up, it is built around you. Then they only move you inside it, and a teleport can't take you out. The sound orbs, the EagleCat, the panels and the
 other hatches' domes are out of sight until you are free, and the rays reach only the dome on Hatch 6. It is now a dim red, like an exit sign, and pulses slowly.
 Point through the wall at it and press the trigger or the bumper to send the monolith away. Once the light show has begun, the panels are inside their hatches, and stay there when you are back on the moon. Steps in your real room are never limited.
 

@@ -37,6 +37,12 @@ namespace Enso.UnityApp
             new GameObject("Enso").AddComponent<EnsoApp>();
         }
 
+        /// <summary>False hides the sound orbs. They play on.</summary>
+        public bool InstrumentsShown
+        {
+            set { foreach (var orb in orbs) if (orb != null) orb.Shown = value; }
+        }
+
         void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
