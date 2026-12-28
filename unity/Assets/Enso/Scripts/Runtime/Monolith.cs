@@ -24,6 +24,9 @@ namespace Enso.UnityApp
         // Where it stands, seen from the middle of the room: between the third ring and the fourth, so that no
         // planet flies through it. It is turned far enough to show a little of one side from there.
         const float Bearing = 180f, FromMiddle = 3.95f, Turned = 24f; // degrees, meters, degrees
+        /// <summary>The middle of its place on the floor, and which way its width runs. The ground has craters there (MoonGround.cs).</summary>
+        public static Vector3 Place => Quaternion.Euler(0, Bearing, 0) * Vector3.forward * FromMiddle;
+        public static Vector3 Along => Quaternion.Euler(0, Bearing + Turned, 0) * Vector3.right;
         const float Buried = 0.1f;                              // meters of it below the ground
 
         // The barrier's timing, seconds. What happens in between is in Monolith.cginc.
