@@ -807,7 +807,7 @@ namespace Enso.UnityApp
             fill = Mathf.Lerp(fill, Fill, follow);
             // Level at the middle of the range.
             float octave = Mathf.InverseLerp(Conductor.LowestStart, Conductor.HighestStart, conductor.LowestByHand(VoiceId));
-            bank = Mathf.Lerp(bank, (octave * 2f - 1f) * MostBank, follow);
+            bank = Mathf.Lerp(bank, (1f - octave * 2f) * MostBank, follow); // a deeper octave turns the horizon counterclockwise
             // The dial and the slider show its own settings, so they part from the core while it follows.
             ownFill = Mathf.Lerp(ownFill, Settings.Fill, follow);
             ownOctave = Mathf.Lerp(ownOctave, Mathf.InverseLerp(Conductor.LowestStart, Conductor.HighestStart, OwnLowest), follow);

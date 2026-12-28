@@ -38,7 +38,7 @@ float3 Instrument(float3 p, float3 n, float3 eye, float3 wx, float3 wy, float3 w
     if (part < 0.5)
     {
         // An artificial horizon, as a flat screen shows it: the airplane stays still and the world moves behind it.
-        // Louder dips the nose, so more ground shows. A deeper octave banks left, which turns the horizon clockwise.
+        // Louder dips the nose, so more ground shows. A deeper octave turns the horizon counterclockwise, so the black line leans left; a higher one, right.
         // It is always upright, however the instrument is rolled.
         float2 north = _North.xy;
         float2 q = float2(dot(p.xy, float2(north.y, -north.x)), dot(p.xy, north)) / CORE;
