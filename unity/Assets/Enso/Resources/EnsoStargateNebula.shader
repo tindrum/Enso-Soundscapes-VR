@@ -1,5 +1,5 @@
-// Enso Soundscapes (Unity port) — one of the light show's pictures from space. Its bright parts bulge
-// toward you, so that it has depth. Any square picture works: its edges fade to black here.
+// Enso Soundscapes (Unity port) — one of the light show's pictures from space, on a sphere around you. Its
+// bright parts bulge toward you, so that it has depth. Any square picture works: its edges fade to black here.
 Shader "Enso/Stargate Nebula"
 {
     Properties
@@ -8,6 +8,7 @@ Shader "Enso/Stargate Nebula"
         _Depth ("How far bright gas comes toward you, as a part of the distance", Range(0, 0.8)) = 0.42
         _Black ("What counts as black in the picture", Range(0, 0.3)) = 0.07
         _Bright ("Brightness", Range(0, 3)) = 1.15
+        [HideInInspector] _Wide ("From its middle to its edge, in radians", Float) = 0.7
         [HideInInspector] _Shown ("0 to 1", Float) = 1
     }
     SubShader
@@ -25,7 +26,7 @@ Shader "Enso/Stargate Nebula"
             #include "Stargate.cginc"
 
             sampler2D _MainTex;
-            float _Depth, _Black, _Bright, _Shown;
+            float _Depth, _Black, _Bright, _Shown, _Wide;
 
             struct piece
             {
@@ -43,10 +44,10 @@ Shader "Enso/Stargate Nebula"
                 o.at = v.vertex.xy;
                 float3 c = tex2Dlod(_MainTex, float4(v.vertex.xy * 0.5 + 0.5, 0, 4)).rgb;
                 float near = saturate(dot(c, float3(0.4, 0.4, 0.3)) * 2) * saturate(1.2 - length(v.vertex.xy));
-                // Straight toward the middle of the show, so that it looks the same from there, only nearer.
-                float3 middle = mul(unity_WorldToObject, float4(_StargateHead.xyz, 1)).xyz;
-                float3 place = lerp(v.vertex.xyz, middle, near * _Depth);
-                o.pos = UnityObjectToClipPos(float4(place, 1));
+                // On a sphere of size 1 around the object, which is where your head was when the picture came.
+                float outward = length(v.vertex.xy), turn = min(outward * _Wide, 3);
+                float3 place = float3(v.vertex.xy * (sin(turn) / max(outward, 1e-4)), cos(turn));
+                o.pos = UnityObjectToClipPos(float4(place * (1 - near * _Depth), 1));
                 return o;
             }
 

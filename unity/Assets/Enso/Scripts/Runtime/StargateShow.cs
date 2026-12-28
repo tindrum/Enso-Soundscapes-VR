@@ -5,7 +5,8 @@
 //   Bars, blocks and outlines of shapes rush past on both sides, in three planes a side, and turn into wisps.
 //   Suddenly the planes are above and below you, with jagged flags.
 //   Suddenly there are stars all around you.
-//   Pictures of nebulae appear wherever you look, and grow. Galaxies and remnants of stars show up beside them.
+//   Pictures of nebulae and galaxies grow around you. The most colorful ones are far away. The plainer ones are close by and see-through,
+//   at the edge of the ones behind them. New ones come beside where you look, so that you turn and look around. Round ones turn slowly.
 //   White light fills everything.
 // On the planes, hold the trigger to drop things that ride along, four a second. "Other stick" is the one on the hand that isn't dropping:
 //   Bars and staves     whole and half notes in neon colors
@@ -15,7 +16,7 @@
 //   Flags               solid black triangles. Stick: up larger, down smaller. Other stick: the way they point
 //
 // Without writing any code you can change, in Resources/EnsoStargate:
-//   Nebulae and Wonders   any square picture you put in these folders joins the show. Black is see-through
+//   Nebulae and Wonders   any square picture you put in these folders joins the show, larger in Nebulae. Black is see-through
 //   palette.png           the colors: a row each for bars, blocks, outlines, wisps and flags
 //   wisps.png             the shapes of the wisps
 //   white-threads.png     the threads in the white light
@@ -59,13 +60,22 @@ namespace Enso.UnityApp
 
         const float MusicVolume = 0.85f;
 
-        // The nebulae. A new one comes where you look when you have turned this far from the last one, or after a while.
+        // The pictures. A new scene comes when you have turned this far since the last one, or after a while: one far picture, and near ones at its edge.
         const float TurnForNew = 45f, NewAfter = 4.5f, NotBefore = 0.8f; // degrees, seconds, seconds
         const float FadeInSeconds = 2f, StaySeconds = 3.5f, FadeOutSeconds = 3.5f;
-        const float NebulaDistance = 24f, NebulaSize = 42f;     // meters, and degrees from its middle to its edge
-        const float Growth = 0.055f;                            // how much larger it gets in each second
-        const int WondersEach = 2;                              // galaxies and remnants that come with each nebula
-        const float WonderDistance = 32f, SmallestWonder = 5f, LargestWonder = 13f; // meters, degrees, degrees
+        const float Growth = 0.055f;                            // how much larger they get in each second
+        // It comes this far to one side of where you look, so that you turn to see it. The next one is farther along if you did, and on the other side if you didn't.
+        const float LeadsAside = 32f, TurnedAlong = 10f;        // degrees, and how far you must turn for that
+        const float Highest = 35f, Lowest = -25f;               // degrees above and below the horizon
+        // The plainest pictures go on a small sphere around you, the others on a large one. Within each, the more colorful the farther.
+        const float NearPart = 0.375f;                          // how many of all the pictures are near ones, 0 to 1
+        const float NearestPicture = 7f, NearSphere = 11f, FarSphere = 26f, FarthestPicture = 40f; // meters
+        const int NearEach = 2;                                 // near pictures that come with each far one
+        const float NearShows = 0.6f;                           // how solid the near ones are, 0 to 1
+        const float EdgeFrom = 0.75f, EdgeTo = 1f;              // where they are on the far one: 0 = its middle, 1 = its edge
+        // From the middle of a picture to its edge, in degrees.
+        const float FarNebula = 42f, FarWonder = 24f, NearNebula = 24f, SmallestNearWonder = 11f, LargestNearWonder = 18f;
+        const float Spin = 5f;                                  // degrees in each second, for round pictures
 
         const int StarCount = 8000;
         const float StarsReach = 45f;  // meters
@@ -93,7 +103,7 @@ namespace Enso.UnityApp
         const float CalmSpeed = 0.1f;                           // as a part of the speeds above
         const float CalmFar = 35f;                              // meters to where things come out of the dark
         const float CalmBright = 0.35f, CalmWisps = 0.6f;       // the wisps have no hard edges, so they can be brighter
-        const float CalmNebulae = 0.7f;
+        const float CalmNebulae = 0.7f, CalmSpin = 0.5f;         // brightness, and a part of Spin
         const float CalmLead = 9f;                              // seconds by which new shapes set off sooner, because they take longer to arrive
         const float CalmDropEvery = 0.5f, CalmDropAppears = 0.4f, CalmRipples = 0.45f; // seconds, seconds, and a part of RippleSpeed
 
@@ -117,7 +127,7 @@ namespace Enso.UnityApp
         static readonly int TravelId = Shader.PropertyToID("_Travel"), BlurId = Shader.PropertyToID("_Blur"), WispyId = Shader.PropertyToID("_Wispy"),
             TurnsId = Shader.PropertyToID("_Turns"), CrowdingId = Shader.PropertyToID("_Crowding"), AmountId = Shader.PropertyToID("_Amount"),
             ThreadId = Shader.PropertyToID("_Thread"), ClockId = Shader.PropertyToID("_Clock"), ShownId = Shader.PropertyToID("_Shown"),
-            GrownId = Shader.PropertyToID("_Grown"), PictureId = Shader.PropertyToID("_MainTex"),
+            GrownId = Shader.PropertyToID("_Grown"), PictureId = Shader.PropertyToID("_MainTex"), WideId = Shader.PropertyToID("_Wide"),
             DropsId = Shader.PropertyToID("_Drops"), DropLooksId = Shader.PropertyToID("_DropLooks"), DropCountsId = Shader.PropertyToID("_DropCounts"),
             NearestId = Shader.PropertyToID("_Nearest"), GapId = Shader.PropertyToID("_Gap"), FarId = Shader.PropertyToID("_Far"), BrightId = Shader.PropertyToID("_Bright"), ShimmerId = Shader.PropertyToID("_Shimmer"), CalmId = Shader.PropertyToID("_Calm"),
             HeadId = Shader.PropertyToID("_StargateHead"), RightId = Shader.PropertyToID("_StargateRight");
@@ -126,8 +136,8 @@ namespace Enso.UnityApp
         sealed class Sight
         {
             public MeshRenderer Picture;
-            public float Age, FadeAt, Size;
-            public bool Large;
+            public float Age, FadeAt, Wide, Spin;
+            public bool Far;
             public bool On => Picture.enabled;
         }
 
@@ -168,8 +178,10 @@ namespace Enso.UnityApp
         MeshRenderer dark, walls, flags, stars, white, closing;
         Material closingMat, rayMat;
         readonly List<Sight> sights = new List<Sight>();
-        Texture2D[] nebulae, wonders;
-        int nextNebula, nextWonder;
+        readonly List<StargatePicture> pictures = new List<StargatePicture>();
+        List<StargatePicture> farOnes, nearOnes; // when all pictures have been looked at
+        int measured, nextFar, nextNear;
+        float side;                    // where the last scene came: 1 = to the right, -1 = to the left
         Vector3 lastLook;
         float sinceLast;
         AudioSource music;
@@ -219,10 +231,11 @@ namespace Enso.UnityApp
             white = Part("White", box, "White");
             closing = Part("Closing", box, "Dark");
             if (closing.sharedMaterial != null) closing.sharedMaterial = closingMat = new Material(closing.sharedMaterial) { renderQueue = ClosingQueue };
-            for (int i = 0; i < 8 + 8 * WondersEach; i++) sights.Add(new Sight { Picture = Part("Sight", sheet, "Nebula"), Large = i < 8 });
+            for (int i = 0; i < 8 + 8 * NearEach; i++) sights.Add(new Sight { Picture = Part("Sight", sheet, "Nebula"), Far = i < 8 });
 
-            nebulae = Shuffled("Nebulae");
-            wonders = Shuffled("Wonders");
+            AddPictures("Nebulae", true);
+            AddPictures("Wonders", false);
+            Shuffle(pictures);
             musicFile = Resources.LoadAsync<AudioClip>(Folder + "stargate-music");
             music = gameObject.AddComponent<AudioSource>();
             music.playOnAwake = false;
@@ -257,8 +270,7 @@ namespace Enso.UnityApp
             Destroy(sheet);
             Destroy(closingMat);
             Destroy(rayMat);
-            foreach (var list in new[] { nebulae, wonders })
-                foreach (var picture in list) Resources.UnloadAsset(picture);
+            foreach (var p in pictures) Resources.UnloadAsset(p.Picture);
             if (musicFile != null && musicFile.isDone && musicFile.asset != null) Resources.UnloadAsset(musicFile.asset);
         }
 
@@ -328,6 +340,7 @@ namespace Enso.UnityApp
                 stars.SetPropertyBlock(block);
             }
 
+            if (measured < pictures.Count) pictures[measured++].Measure(); // one in each frame, long before they are needed
             if (time >= NebulaeAt && time < AllWhiteAt) FollowGaze(dt);
             foreach (var s in sights) Grow(s, dt);
 
@@ -634,7 +647,7 @@ namespace Enso.UnityApp
             return true;
         }
 
-        // ---------------- nebulae ----------------
+        // ---------------- pictures from space ----------------
 
         void FollowGaze(float dt)
         {
@@ -642,44 +655,72 @@ namespace Enso.UnityApp
             Vector3 look = EnsoRig.Instance.Head.forward;
             bool first = lastLook == Vector3.zero, turned = !first && Vector3.Angle(look, lastLook) > TurnForNew;
             if (!first && !(turned && sinceLast > NotBefore) && sinceLast < NewAfter) return;
-            Vector3 at = first || turned ? look : Aside(look, 22);
+            if (first)
+            {
+                if (measured < pictures.Count || pictures.Exists(p => p.Waiting)) return; // only if StartAt skips to here
+                Sort();
+            }
+
+            // The first one is where you look. After that they lead you on the way you turn, or try the other side.
+            Vector3 at = look;
+            if (first) side = Random.value < 0.5f ? -1 : 1;
+            else
+            {
+                float along = Mathf.DeltaAngle(Heading(lastLook), Heading(look));
+                side = Mathf.Abs(along) > TurnedAlong ? Mathf.Sign(along) : -side;
+                float height = Mathf.Asin(Mathf.Clamp(look.y, -1, 1)) * Mathf.Rad2Deg / 2 + Random.Range(-15f, 20f);
+                at = Quaternion.Euler(-Mathf.Clamp(height, Lowest, Highest), Heading(look) + side * LeadsAside, 0) * Vector3.forward;
+            }
             lastLook = look;
             sinceLast = 0;
 
-            // Only a few large ones at a time: the oldest one makes room.
+            // Only a few far ones at a time: the oldest one makes room.
             Sight oldest = null;
             int fresh = 0;
             foreach (var s in sights)
-                if (s.Large && s.On && s.Age < s.FadeAt)
+                if (s.Far && s.On && s.Age < s.FadeAt)
                 {
                     fresh++;
                     if (oldest == null || s.Age > oldest.Age) oldest = s;
                 }
             if (fresh >= 3) oldest.FadeAt = oldest.Age;
 
-            Appear(true, at, NebulaSize, NebulaDistance, nebulae, ref nextNebula);
-            for (int i = 0; i < WondersEach; i++)
-                Appear(false, Aside(at, Random.Range(38f, 65f)), Random.Range(SmallestWonder, LargestWonder), WonderDistance * Random.Range(0.6f, 1.2f), wonders, ref nextWonder);
+            float wide = FarNebula;
+            if (farOnes.Count > 0)
+            {
+                var p = farOnes[nextFar++ % farOnes.Count];
+                wide = p.Large ? FarNebula : FarWonder;
+                Appear(true, at, wide, p);
+            }
+            // The near ones are at its outer edge, one above the other.
+            for (int i = 0; i < NearEach && nearOnes.Count > 0; i++)
+            {
+                var p = nearOnes[nextNear++ % nearOnes.Count];
+                float up = Mathf.Lerp(-60, 60, (i + Random.Range(0.15f, 0.85f)) / NearEach) * Mathf.Deg2Rad, outward = wide * Random.Range(EdgeFrom, EdgeTo);
+                Vector3 way = Quaternion.LookRotation(at) * Quaternion.Euler(-Mathf.Sin(up) * outward, side * Mathf.Cos(up) * outward, 0) * Vector3.forward;
+                Appear(false, way, p.Large ? NearNebula : Random.Range(SmallestNearWonder, LargestNearWonder), p);
+            }
         }
 
-        /// <summary>This many degrees away, to any side.</summary>
-        static Vector3 Aside(Vector3 way, float degrees) =>
-            Quaternion.AngleAxis(Random.Range(0f, 360f), way) * Quaternion.AngleAxis(degrees, Vector3.Cross(way, Mathf.Abs(way.y) > 0.9f ? Vector3.right : Vector3.up)) * way;
+        /// <summary>Degrees round the horizon.</summary>
+        static float Heading(Vector3 way) => Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
 
-        void Appear(bool large, Vector3 way, float degrees, float distance, Texture2D[] pictures, ref int next)
+        void Appear(bool far, Vector3 way, float degrees, StargatePicture p)
         {
-            if (pictures.Length == 0) return;
-            var s = sights.Find(x => x.Large == large && !x.On);
+            var s = sights.Find(x => x.Far == far && !x.On);
             if (s == null) return;
+            // The shader bends it round this spot, so its middle is one Away from here.
             var t = s.Picture.transform;
-            t.position = EnsoRig.HeadPosition + way * distance;
+            t.position = EnsoRig.HeadPosition;
             t.rotation = Quaternion.LookRotation(way, Mathf.Abs(way.y) > 0.95f ? Vector3.forward : Vector3.up) * Quaternion.Euler(0, 0, Random.Range(-35f, 35f));
-            s.Size = distance * Mathf.Tan(degrees * Mathf.Deg2Rad);
+            t.localScale = Vector3.one * p.Away;
+            s.Wide = degrees * Mathf.Deg2Rad;
+            s.Spin = p.Round ? Spin * (calm ? CalmSpin : 1) * (Random.value < 0.5f ? -1 : 1) : 0;
             s.Age = 0;
             s.FadeAt = FadeInSeconds + StaySeconds;
             s.Picture.enabled = true;
             block.Clear();
-            block.SetTexture(PictureId, pictures[next++ % pictures.Length]);
+            block.SetTexture(PictureId, p.Picture);
             block.SetFloat(CalmId, calm ? 1 : 0);
             s.Picture.SetPropertyBlock(block);
         }
@@ -690,23 +731,40 @@ namespace Enso.UnityApp
             s.Age += dt;
             float shown = Mathf.SmoothStep(0, 1, s.Age / FadeInSeconds) * Mathf.SmoothStep(1, 0, (s.Age - s.FadeAt) / FadeOutSeconds);
             if (s.Age > s.FadeAt + FadeOutSeconds) { s.Picture.enabled = false; return; }
-            float size = s.Size * (1 + Growth * s.Age);
-            s.Picture.transform.localScale = new Vector3(size, size, size);
+            s.Picture.transform.Rotate(0, 0, s.Spin * dt, Space.Self);
             s.Picture.GetPropertyBlock(block);
-            block.SetFloat(ShownId, calm ? shown * CalmNebulae : shown);
+            block.SetFloat(WideId, s.Wide * (1 + Growth * s.Age));
+            block.SetFloat(ShownId, shown * (s.Far ? 1 : NearShows) * (calm ? CalmNebulae : 1));
             s.Picture.SetPropertyBlock(block);
         }
 
-        static Texture2D[] Shuffled(string folder)
+        /// <summary>The plainest pictures become the near ones. Then both kinds are shuffled.</summary>
+        void Sort()
+        {
+            pictures.Sort((a, b) => a.Colorful.CompareTo(b.Colorful));
+            int near = Mathf.RoundToInt(pictures.Count * NearPart);
+            nearOnes = pictures.GetRange(0, near);
+            farOnes = pictures.GetRange(near, pictures.Count - near);
+            for (int i = 0; i < nearOnes.Count; i++) nearOnes[i].Away = Mathf.Lerp(NearestPicture, NearSphere, i / Mathf.Max(1f, nearOnes.Count - 1));
+            for (int i = 0; i < farOnes.Count; i++) farOnes[i].Away = Mathf.Lerp(FarSphere, FarthestPicture, i / Mathf.Max(1f, farOnes.Count - 1));
+            Shuffle(nearOnes);
+            Shuffle(farOnes);
+        }
+
+        void AddPictures(string folder, bool large)
         {
             var all = Resources.LoadAll<Texture2D>(Folder + folder);
             if (all.Length == 0) Debug.LogWarning("[Enso] No pictures found in Resources/" + Folder + folder + ".");
-            for (int i = all.Length - 1; i > 0; i--)
+            foreach (var picture in all) pictures.Add(new StargatePicture { Picture = picture, Large = large });
+        }
+
+        static void Shuffle(List<StargatePicture> list)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
             {
                 int j = Random.Range(0, i + 1);
-                (all[i], all[j]) = (all[j], all[i]);
+                (list[i], list[j]) = (list[j], list[i]);
             }
-            return all;
         }
 
         // ---------------- parts ----------------
@@ -781,7 +839,7 @@ namespace Enso.UnityApp
             return mesh;
         }
 
-        /// <summary>From -1 to 1 each way, in many small pieces, so that a picture can bulge.</summary>
+        /// <summary>From -1 to 1 each way, in many small pieces, so that a picture can bend and bulge. The shader puts it on a sphere around its middle.</summary>
         static Mesh Sheet()
         {
             const int n = 48;
@@ -798,7 +856,7 @@ namespace Enso.UnityApp
             var mesh = new Mesh { name = "Sight" };
             mesh.SetVertices(places);
             mesh.SetTriangles(triangles, 0);
-            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4);
+            mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4); // you are inside it, so Unity never thinks it is out of sight
             return mesh;
         }
     }
