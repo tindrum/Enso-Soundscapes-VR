@@ -149,6 +149,9 @@ title: Glossary
 **Off hand**
 : Whichever hand isn't holding the orb.
 
+**Photosensitive safe**
+: The checkbox that calms most of the flashing. See [Health and safety](health-and-safety.md).
+
 **Ray**
 : The line that shows where your controller points.
 

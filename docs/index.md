@@ -3,6 +3,10 @@ layout: default
 ---
 # Enso Soundscapes VR
 
+<div class="warning" markdown="1">
+**Warning:** Enso contains flashing lights. Read [Health and safety](health-and-safety.md) first.
+</div>
+
 Six instruments play slow, ambient music around you on the Moon. The music makes itself, and you can play along,
 rearrange the instruments, and hold back time.
 
@@ -33,12 +37,12 @@ With empty hands, the thumbstick moves you: push it forward and let go to telepo
 - **[Easy to forget](easy-to-forget.md):** the rules that nothing on the screen tells you, such as how to make a sound orb face you again.
 - **[Controls](controls.md):** every control, in tables.
 - **[Glossary](glossary.md):** what all the words mean.
+- **[Health and safety](health-and-safety.md):** flashing lights, and what the app's setting does and doesn't calm.
 
 ## Flashing lights
 
-Some effects flash fast and brightly. **Photosensitive safe**, at the bottom of the control panel, calms them, and it is checked every
-time the app starts. Leave it checked if flashing lights could ever affect you or anyone who watches. It is no guarantee,
-because nobody has tested the app for this.
+**Enso contains strong, fast flashing, which can cause seizures.** Leave **Photosensitive safe** checked on the control panel, and read
+[Health and safety](health-and-safety.md) before you play or hand the headset to someone else.
 
 ## Credits
 

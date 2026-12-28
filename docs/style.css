@@ -17,3 +17,4 @@ img { max-width: 100%; border-radius: 8px; }
 li { margin: 5px 0; }
 dt { font-weight: 600; margin-top: 16px; }
 dd { margin: 2px 0 0; color: #cfd4e0; }
+.warning { margin: 20px 0; padding: 4px 18px; border: 2px solid #ffa04a; border-radius: 8px; background: #2a1c10; }
