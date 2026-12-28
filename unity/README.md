@@ -389,13 +389,19 @@ the log says why (search it for `No controller model`).
 
 ### Play on an HTC Vive XR Elite from a PC (SteamVR)
 
-Not tried yet. HTC's own streaming app sends SteamVR to the headset; the Windows build itself has nothing special for it.
+Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequence and the real room. HTC's own streaming app sends SteamVR to the headset. A Windows build hasn't been tried yet.
 
 1. On the PC, install **SteamVR** and **[VIVE Hub](https://store.steampowered.com/app/1649260/VIVE_Hub/)** from Steam. VIVE Hub contains VIVE Streaming.
 2. Connect the headset with VIVE Hub, by USB-C cable or 5 GHz Wi-Fi, and check that SteamVR's home shows in it.
 3. In SteamVR, open **Settings → OpenXR** and make SteamVR the current OpenXR runtime.
-4. Press **Play** in Unity, or make a build: **File → Build Profiles → Windows → Switch Platform → Build**.
+4. In Unity, make Windows the active platform: **File → Build Profiles → Windows → Switch Platform**. Switch back to Android for the Frame's APK.
+   Under **Project Settings → XR Plug-in Management → OpenXR**, on the PC tab, set **Render Mode** to **Multi-pass**. With the usual single pass, the first try showed the moon base in the left eye only.
+   Then press **Play**, or **Build** in Build Profiles.
 5. Look at the bottom of the System panel (Hatch 9). It names the controllers, and shows **A/X PRESSED** while you hold A or X.
+
+6. For **Real room**, turn on **MR with passthrough** in VIVE Hub's VIVE Streaming settings. Without it the room is black. If the option isn't there, [HTC's post](https://forum.htc.com/topic/16076-pc-vrvbs-vive-streaming-mr-with-passthrough-update-sep19-2024/) says how to unlock it.
+
+The controllers show as plain gray handles.
 
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
 SteamVR is expected to present them as **Oculus Touch**, which is why that profile must stay in the list above.

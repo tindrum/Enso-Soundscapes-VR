@@ -444,7 +444,7 @@ The app centers your position at launch, but not the way you face. Going farther
 - If Steam's poster shows an old number, restart the headset after installing.
 - Unity's Built-in Render Pipeline, which Enso uses, is marked for removal but supported through 6.7.
 
-**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. The PC version on an HTC Vive XR Elite.
+**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. A Windows build of the PC version; on an HTC Vive XR Elite it has only run from the Editor.
 
 ## Photosensitive safe
 
