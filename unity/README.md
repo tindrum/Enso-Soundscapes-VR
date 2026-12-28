@@ -122,7 +122,7 @@ the mouse and keyboard.
   the real one, the colored ones half as wide and much fainter. Sizes, light angles and strengths are at the top of
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine; they are a normal map you can replace.
   Around the base the craters are filled level and show only as slightly darker patches. Where the monolith comes out,
-  a large crater lies between two smaller ones, in a straight line and evenly spaced.
+  three craters lie in a straight line, a large one between two smaller ones, all inside its footprint.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
   light casts their shadows. The tempo orbs' shadows come from a hidden light on the same side, 20 degrees

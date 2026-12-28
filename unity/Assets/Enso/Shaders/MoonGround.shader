@@ -41,20 +41,23 @@ Shader "Enso/Moon Ground"
             float4 _LineCraters; // x: radius of the middle one; y: of the ones beside it; z: how far apart; w: steepness
             float4 _LineCleared; // the small craters are gone up to x meters from the line, and all there from y
 
+            #define LIP 1.3 // where the bank around each of the three ends, in radii
+
             // The slope of the three craters. others: how much is left here of the small craters. color: and of the picture around the base.
             float2 LineSlope(float2 p, out float others, out float color)
             {
                 float2 from = p - _Line.xy;
                 float along = dot(from, _Line.zw), side = along < 0 ? -1 : 1;
-                others = smoothstep(_LineCleared.x, _LineCleared.y, length(from - _Line.zw * clamp(along, -_LineCraters.z, _LineCraters.z)));
+                float off = length(from - _Line.zw * clamp(along, -_LineCraters.z, _LineCraters.z));
+                others = smoothstep(_LineCleared.x, _LineCleared.y, off);
+                color = smoothstep(0.45, 0.65, off);
                 // Their banks don't meet, so only one of them counts at any place.
-                bool middle = abs(along) < _LineCraters.x * 1.8;
+                bool middle = abs(along) < _LineCraters.x * LIP;
                 float radius = middle ? _LineCraters.x : _LineCraters.y;
                 if (!middle) from -= _Line.zw * side * _LineCraters.z;
-                // The same shape as the small craters: a bowl up to the rim, then a low bank easing back to level ground.
+                // A bowl up to the rim, then a low bank easing back to level ground.
                 float away = length(from), d = away / radius;
-                color = smoothstep(1.5, 2, d);
-                float slope = lerp(d, -0.25 * saturate((1.8 - d) / 0.8), smoothstep(0.96, 1.04, d));
+                float slope = lerp(d, -0.25 * saturate((LIP - d) / (LIP - 1)), smoothstep(0.96, 1.04, d));
                 return from / max(away, 0.0001) * slope * _LineCraters.w;
             }
 

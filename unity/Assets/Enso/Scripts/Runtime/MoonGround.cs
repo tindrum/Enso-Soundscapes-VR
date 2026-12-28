@@ -45,8 +45,9 @@ namespace Enso.UnityApp
         const float FilledRadius = 3.6f, CratersFrom = 5.2f; // craters are filled level around the base, and full depth from here on
 
         // ---- three craters in a straight line, to make you wonder about the place where the monolith comes out ----
-        const float BigCrater = 0.7f, SmallCrater = 0.33f;  // radius, meters: the middle one, and one at each side of it
-        const float CraterSpacing = 1.9f;                   // from the middle of the big one to the middle of each small one
+        // They fit inside the monolith's footprint, 1.46 by 0.36 m, with their lips, which reach 1.3 times as far as the rim.
+        const float BigCrater = 0.135f, SmallCrater = 0.07f; // radius, meters: the middle one, and one at each side of it
+        const float CraterSpacing = 0.55f;                  // from the middle of the big one to the middle of each small one
         const float CraterSteepness = 0.3f;                 // slope of their walls, just inside the rim
         const float ClearedTo = 1.7f, CratersAgainFrom = 2.2f; // no other craters this close to the line, meters
 
