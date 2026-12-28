@@ -4,7 +4,7 @@ title: Controls
 ---
 # Controls
 
-Both hands work the same way. If your controllers have no bumper, **A** or **X** does the same job.
+Both hands work the same way. **If your controllers have no bumper,** use **A** on the right hand and **X** on the left wherever this page says bumper. The app itself then says **A/X**.
 
 ## Pointing at something
 

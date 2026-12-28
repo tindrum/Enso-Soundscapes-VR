@@ -63,6 +63,8 @@ namespace Enso.UnityApp
         PanelHatch hatch;
         Material bar;
         TextMesh title, hint;
+        const string HintText = "grip to move, bumper to hide";
+        bool hintNoBumper; // which words it shows, see ButtonWords
 
         /// <summary>Makes a panel and its hatch's dome while the app runs. It starts inside the hatch, unless startsOut.</summary>
         public static PopOutPanel Create(string title, string id, Color titleColor, float height = UsualHeight, float width = UsualWidth, float depth = UsualDepth, int hatchHour = 12, bool startsOut = false)
@@ -120,6 +122,13 @@ namespace Enso.UnityApp
             BuriedMarker.Create(Grab, Title, TitleColor, Height / 2, Height / 2 + 0.1f);
             GoHome();
             hatch = PanelHatch.Create(EnsoApp.Instance.World, this);
+        }
+
+        void Update()
+        {
+            if (hintNoBumper == ButtonWords.NoBumper || hint == null) return;
+            hintNoBumper = ButtonWords.NoBumper;
+            hint.text = ButtonWords.Fit(HintText);
         }
 
         void OnDestroy()
@@ -183,7 +192,7 @@ namespace Enso.UnityApp
             float barY = Height / 2 - BarHeight / 2;
             bar = Ui3D.Box(built, "Title bar", new Vector3(Width, BarHeight, Depth), TitleColor, new Vector3(0, barY, Depth / 2)).GetComponent<MeshRenderer>().sharedMaterial;
             title = Ui3D.PanelText(built, Title, 0.036f, Color.white, new Vector2(-Width / 2 + 0.03f, barY), TextAnchor.MiddleLeft);
-            hint = Ui3D.PanelText(built, "grip to move, bumper to hide", 0.018f, Color.white, new Vector2(Width / 2 - 0.03f, barY), TextAnchor.MiddleRight);
+            hint = Ui3D.PanelText(built, ButtonWords.Fit(HintText), 0.018f, Color.white, new Vector2(Width / 2 - 0.03f, barY), TextAnchor.MiddleRight);
             title.name = "Title";
             hint.name = "Hint";
             Color color = TitleColor;

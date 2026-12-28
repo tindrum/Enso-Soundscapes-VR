@@ -43,7 +43,7 @@ namespace Enso.UnityApp
               (AndroidLaunch.FlatWindow == "" ? "" : "   " + AndroidLaunch.FlatWindow)
             : "Mouse:  " + Numbers(mouse);
         static string Numbers(Pointer p) =>
-            "grip " + p.Grip.ToString("0.00") + " (most " + p.GripPeak.ToString("0.00") + "),  bumper " + (p.Bumper ? "PRESSED" : "up");
+            "grip " + p.Grip.ToString("0.00") + " (most " + p.GripPeak.ToString("0.00") + "),  " + ButtonWords.Fit(p.Bumper ? "bumper PRESSED" : "bumper up");
         string controllerName = "";
 
         Transform origin;
@@ -52,7 +52,17 @@ namespace Enso.UnityApp
         ControllerModel leftModel, rightModel;
         float yaw, pitch;
         bool floorChecked, floorKnown, headTracked;
+        bool leftHasBumper, rightHasBumper;
         static readonly InputFeatureUsage<bool> BumperUsage = new InputFeatureUsage<bool>("ShoulderButton");
+        /// <summary>
+        /// On a PC, A and X always work as the bumper, in case SteamVR presents another headset's controllers as the Steam
+        /// Frame's: those would report a bumper that nobody can press. In the APK, a controller with a bumper uses only that.
+        /// </summary>
+#if UNITY_STANDALONE || UNITY_EDITOR
+        const bool FaceButtonToo = true;
+#else
+        const bool FaceButtonToo = false;
+#endif
         static readonly List<XRInputSubsystem> subsystems = new List<XRInputSubsystem>();
         readonly Dictionary<InputDevice, (InputFeatureUsage<Vector3> pos, InputFeatureUsage<Quaternion> rot, bool aim)> poseUsages =
             new Dictionary<InputDevice, (InputFeatureUsage<Vector3>, InputFeatureUsage<Quaternion>, bool)>();
@@ -68,6 +78,7 @@ namespace Enso.UnityApp
         void Build()
         {
             Instance = this;
+            ButtonWords.NoBumper = false; // until a controller says otherwise
             origin = transform;
             Cam = Camera.main;
             if (Cam == null)
@@ -184,7 +195,7 @@ namespace Enso.UnityApp
             return true;
         }
 
-        void UpdateController(Pointer p, XRNode node)
+        void UpdateController(Pointer p, XRNode node, ref bool hasBumper)
         {
             var dev = InputDevices.GetDeviceAtXRNode(node);
             if (!dev.isValid || !TryGetPointerPose(dev, out Vector3 pos, out Quaternion rot))
@@ -209,9 +220,10 @@ namespace Enso.UnityApp
             if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
             p.Pressed = trig;
             p.Grip = dev.TryGetFeatureValue(CommonUsages.grip, out float squeeze) ? squeeze : 0;
-            // Only the Steam Frame's own profile has bumpers. If the headset doesn't offer that, use A or X.
-            p.Bumper = dev.TryGetFeatureValue(BumperUsage, out bool bumper) ? bumper
-                : dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool a) && a;
+            // Only the Steam Frame's own profile has bumpers. Without one, A on the right hand and X on the left do its job.
+            hasBumper = dev.TryGetFeatureValue(BumperUsage, out bool bumper);
+            p.Bumper = bumper;
+            if (!hasBumper || FaceButtonToo) p.Bumper |= dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool a) && a;
             controllerName = dev.name;
             p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
             p.StickClick = dev.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool click) && click;
@@ -240,8 +252,9 @@ namespace Enso.UnityApp
                 Locomotion.Tick(mouse, 0, true);
                 Locomotion.Tick(left, Time.unscaledDeltaTime, Locomotion.LeftStickMoves);
                 Locomotion.Tick(right, Time.unscaledDeltaTime, !Locomotion.LeftStickMoves);
-                UpdateController(left, XRNode.LeftHand);
-                UpdateController(right, XRNode.RightHand);
+                UpdateController(left, XRNode.LeftHand, ref leftHasBumper);
+                UpdateController(right, XRNode.RightHand, ref rightHasBumper);
+                if (left.Tracked || right.Tracked) ButtonWords.NoBumper = !(left.Tracked && leftHasBumper || right.Tracked && rightHasBumper);
                 Tilt(left);
                 Tilt(right);
             }

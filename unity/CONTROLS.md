@@ -226,8 +226,10 @@ like a wheel, and forward and back tip it over. Let go, and it keeps spinning ro
 Yellow is light, under 25%. Orange is medium, from 25%. Red means turn on the air conditioning: 50% or more, or more than a tenth of the headset's
 frames missing. It takes about 2 seconds to go up and 4 to come back down.
 
-**If your headset doesn't report bumpers,** the **A** or **X** button does the same
-job. That happens when it presents its controllers as Oculus Touch, which has no bumpers.
+**Controllers without a bumper,** such as those of the HTC Vive XR Elite and most other headsets: **A** on the right hand and **X** on the left
+do everything that this page says of the bumper. The words in the app follow: the panels, the monolith and the System panel then say **A/X** in place of *bumper*.
+A Steam Frame that runs the APK uses only its bumpers. In the PC version A and X always work too, whichever controllers you have.
+
 The bottom of the System panel shows what each controller reports: how hard the grip is
 squeezed, from 0 to 1 (it takes hold at 0.25), whether the bumper is pressed, and the
 controller's name.
@@ -340,7 +342,7 @@ been steady for 0.15 seconds. Slanting out of the 15° pauses the turning.
 Choose between Teleport and Smooth on the System panel. After you let go of something, let the
 thumbstick spring back to the middle before it moves you again.
 
-The other buttons aren't used.
+**B** and **Y** aren't used, and neither are **A** and **X** when the bumpers do their job.
 
 ## Mouse and keyboard, in the Unity Editor
 

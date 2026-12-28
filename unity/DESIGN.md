@@ -434,11 +434,14 @@ The app centers your position at launch, but not the way you face. Going farther
 
 - Reading the blend mode while Play mode ends can crash the Editor, a Unity bug. So `PassThrough.cs` reads it once, half a second after switching on.
 - Without the Steam Frame controller profile, the controllers pose as Oculus Touch ones, which have no bumpers.
+- Controllers without a bumper use A (right) and X (left) for its job, which Daniel chose. `EnsoRig.cs` reads them, and `Core/ButtonWords.cs` changes *bumper* to *A/X*
+  in the app's own words. So always write "bumper" in the app and in `monolith-guide.txt`, never "A/X", and pass new text through `ButtonWords.Fit`.
+- In the PC version A and X work even if a bumper is reported, in case SteamVR presents another headset's controllers as the Frame's.
 - Steam's menu can open over Enso at launch, and nothing inside the app can close it. The helper in `SteamFrame` does. It must be installed once on each headset.
 - If Steam's poster shows an old number, restart the headset after installing.
 - Unity's Built-in Render Pipeline, which Enso uses, is marked for removal but supported through 6.7.
 
-**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK.
+**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. The PC version on an HTC Vive XR Elite.
 
 ## Photosensitive safe
 

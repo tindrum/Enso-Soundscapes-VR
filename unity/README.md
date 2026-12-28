@@ -387,6 +387,19 @@ the log says why (search it for `No controller model`).
   Editor, which is the fastest way to tweak things.
 - To build: **File → Build Profiles → Windows** (or Linux) → **Build**.
 
+### Play on an HTC Vive XR Elite from a PC (SteamVR)
+
+Not tried yet. HTC's own streaming app sends SteamVR to the headset; the Windows build itself has nothing special for it.
+
+1. On the PC, install **SteamVR** and **[VIVE Hub](https://store.steampowered.com/app/1649260/VIVE_Hub/)** from Steam. VIVE Hub contains VIVE Streaming.
+2. Connect the headset with VIVE Hub, by USB-C cable or 5 GHz Wi-Fi, and check that SteamVR's home shows in it.
+3. In SteamVR, open **Settings → OpenXR** and make SteamVR the current OpenXR runtime.
+4. Press **Play** in Unity, or make a build: **File → Build Profiles → Windows → Switch Platform → Build**.
+5. Look at the bottom of the System panel (Hatch 9). It names the controllers, and shows **A/X PRESSED** while you hold A or X.
+
+These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
+SteamVR is expected to present them as **Oculus Touch**, which is why that profile must stay in the list above.
+
 ### Standalone APK on the Frame
 
 - **File → Build Profiles → Android → Switch Platform**, then **Build**
