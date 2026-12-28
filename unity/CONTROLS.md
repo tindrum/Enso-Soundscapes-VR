@@ -36,7 +36,7 @@ controls. Each has one job:
 
 | Hatch | Where | Panel | Bar at the top |
 |---|---|---|---|
-| **12** | Straight ahead of where you start | **Control panel:** play, volume, tracks, key and mode, moon or real room, and what plays next | Blue |
+| **12** | Straight ahead of where you start | **Control panel:** play, volume, tracks, key and mode, moon or real room, Reset layout, and what plays next | Blue |
 | **3** | To your right | **About:** who made the original Enso Soundscapes, Bill Tribble, where to find it, and the other credits | Green |
 | **9** | To your left | **System:** frame rate and CPU load, the settings below, and what the controllers report | Yellow, orange or red, with the load |
 
@@ -54,8 +54,8 @@ and stay, turn yellow, orange and red, and blink out with a crash after about 5 
 Then the dome stays dark and does nothing until the beams are past.
 
 While the monolith is there, the thumbsticks take you no closer to it than 30 cm. If you stand on its spot when you call it
-up, it is built around you. Then they only move you inside it, and a teleport can't take you out. The EagleCat, the panels and the
-other hatches' domes are out of sight until you are free, and the rays reach only the dome on Hatch 6. It is now a dim red, like an exit sign, and pulses slowly.
+up, it is built around you. Then they only move you inside it, and a teleport can't take you out. The sound orbs, the EagleCat, the panels and the
+other hatches' domes are out of sight until you are free, and the rays reach only the dome on Hatch 6. It is now a dim red, like an exit sign, and pulses slowly, then faster and faster until the journey starts.
 Point through the wall at it and press the trigger or the bumper to send the monolith away. Once the light show has begun, the panels are inside their hatches, and stay there when you are back on the moon. Steps in your real room are never limited.
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
@@ -205,7 +205,7 @@ while the orb moves on. All belts fold away until it closes.
 - A gray slice can't be used now, for example Space evenly while the spacing is even.
 
 The ring keeps its speed, so with more orbs its instrument gets more turns to play, and with fewer it gets fewer.
-**Reset layout**, on the System panel, brings back the usual number, and so does restarting the app.
+**Reset layout**, on the control panel, brings back the usual number, and so does restarting the app.
 
 **Volume** on the control panel sets how loud everything is together; each sound orb still has its own volume. It starts partway along, with
 room to go louder, and Enso remembers it. Tick **Muted**, to its right, to silence everything while the music carries on. Untick it to

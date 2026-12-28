@@ -99,7 +99,7 @@ the mouse and keyboard.
     spacing behind it.
 - **Moving things**: point at a panel or an orb's core, squeeze the grip
   and move. The bottom of the System panel shows what your controllers report: the grip, the bumper and their name. While holding, push the **thumbstick** forward to send it farther away,
-  pull back to bring it closer. Layout is saved; **Reset layout** on the System panel restores it and
+  pull back to bring it closer. Layout is saved; **Reset layout** on the control panel restores it and
   puts you back in the middle of the room, facing the way you started. It also brings back the usual number of planets, evenly spaced, and fits the height of the rings to you.
 - **Moving yourself**: with nothing held, push either **thumbstick** forward
   and a circle appears on the floor where that controller points. Let go to teleport
@@ -121,7 +121,8 @@ the mouse and keyboard.
   a third of a turn to either side. Each shows in the sky as a small sun: the main one as wide as
   the real one, the colored ones half as wide and much fainter. Sizes, light angles and strengths are at the top of
   `MoonGround.cs`. The smallest craters are invented, because the model has no detail that fine; they are a normal map you can replace.
-  Around the base the craters are filled level and show only as slightly darker patches.
+  Around the base the craters are filled level and show only as slightly darker patches. Where the monolith comes out,
+  three craters lie in a straight line, a large one between two smaller ones, all inside its footprint.
 - **Moonbase Alpha** stands in low relief where you start, traced from `images/Moonbase_alpha.jpg`.
   Its buildings are as wide as the instrument ring, 4 m, and at most 15 cm tall. The main
   light casts their shadows. The tempo orbs' shadows come from a hidden light on the same side, 20 degrees
@@ -134,8 +135,8 @@ the mouse and keyboard.
   turn yellow, orange and red over 2 more, and blink out. It can't come back until the beams are past, which takes about
   3 and a half hours. The beams start at the same place on every run, so this first happens after more than 7 hours. To watch it without waiting, press Play, bring the monolith out, right-click the title of the
   Monolith component in the Inspector and choose *Leave As If The Beams Were Coming*.
-  You can't walk or teleport closer than 30 cm to it. If it is built around you, you are held inside in the dark. The EagleCat,
-  the panels and the other hatches' domes are hidden, and the dome on Hatch 6 turns a dim, slowly pulsing red: the way out. After 30 seconds in there a journey begins, once in every run. To start it at once in the Editor, choose
+  You can't walk or teleport closer than 30 cm to it. If it is built around you, you are held inside in the dark. The sound orbs (which play on), the EagleCat,
+  the panels and the other hatches' domes are hidden, and the dome on Hatch 6 turns a dim, pulsing red: the way out. It pulses once in 4 seconds at first and twice a second at the end. After 30 seconds in there a journey begins, once in every run. To start it at once in the Editor, choose
   *Start The Journey Now* on the same component while the monolith is out.
   Size, place, angle and text sizes are at the top of `Monolith.cs`; the barrier's look is in `Resources/Monolith.cginc`. The sound of its red cover giving way
   is `Resources/EnsoMonolithBreak.ogg`, which `Tools/monolith_sound.py` makes; your own file with the same name works too. See *Editing the guide on the monolith* below.
@@ -148,7 +149,7 @@ can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
 
 | File | What it is |
 | --- | --- |
-| `Nebulae/`, `Wonders/` | NASA pictures. Every picture in these folders is in the show: add, replace or delete as you like. Square ones on black work best |
+| `Nebulae/`, `Wonders/` | NASA pictures. Every picture in these folders is in the show: add, replace or delete as you like. Those in `Nebulae` are shown larger. Square ones on black work best |
 | `palette.png` | The colors. Five rows of eight: bars, blocks, outlines, wisps, flags. Paint over them |
 | `wisps.png`, `white-threads.png` | The shapes in the wisps and in the white light. Both repeat, so the edges must match |
 | `Walls`, `Flags`, `Stars`, `Nebula`, `White`, `Dark` | Materials with distances, sizes, glow and brightness. Changes you make while the app plays in the Editor show at once, and are kept |
@@ -158,6 +159,11 @@ can swap or change without any code, in `Assets/Enso/Resources/EnsoStargate`:
 While there are walls or flags, hold the trigger to drop things on them, four a second, that ride along: neon notes on the bars, colored
 circles on the blocks, outlines of shapes, rippling circles on the clouds, and black triangles on the flags. [CONTROLS.md](CONTROLS.md) says what the
 thumbsticks do. The lines from `DropEvery` to `DropRumble` in `StargateShow.cs` set sizes, colors and speeds, and `Dropped` in `Stargate.cginc` draws all but the rippling ones. **Gap** on the Walls material is the distance between the three walls.
+
+The show looks at each picture and gives it a place by itself. The plainest three eighths of them are near ones, 7 to 11 m away, see-through, and at the
+outer edge of a far one. The rest are 26 to 40 m away, the most colorful ones farthest. New ones come 32 degrees to one side of where you look: farther along
+if you turned that way, otherwise on the other side. Round ones turn slowly. The lines from `TurnForNew` to `Spin` in `StargateShow.cs` set all this, and
+`RoundFrom` in `StargatePicture.cs` sets what counts as round.
 
 To see a later part without waiting, set `StartAt` at the top of `StargateShow.cs` to a number of seconds. In the flags, each eye gets
 slightly different colors, which the brain mixes into a shimmer that no flat screen can show. **Shimmer** on the Flags material sets how much.
@@ -568,5 +574,5 @@ Original [Enso Soundscapes](https://enso.btribble.com/) by Bill Tribble
 Piano V3 by Alexander Holm (CC BY 3.0). Controller models: Valve OpenXR Utilities
 (BSD 3-Clause) and Unity glTFast.
 
-The app shows these credits on the **About** panel. If you add
-something made by someone else, credit it there too, in `AboutPanel.cs`.
+[CREDITS.md](CREDITS.md) lists everything made by others, with its source and license. The app shows the
+short version on the **About** panel. If you add something made by someone else, add it to both; the panel's words are in `AboutPanel.cs`.

@@ -24,6 +24,9 @@ namespace Enso.UnityApp
         // Where it stands, seen from the middle of the room: between the third ring and the fourth, so that no
         // planet flies through it. It is turned far enough to show a little of one side from there.
         const float Bearing = 180f, FromMiddle = 3.95f, Turned = 24f; // degrees, meters, degrees
+        /// <summary>The middle of its place on the floor, and which way its width runs. The ground has craters there (MoonGround.cs).</summary>
+        public static Vector3 Place => Quaternion.Euler(0, Bearing, 0) * Vector3.forward * FromMiddle;
+        public static Vector3 Along => Quaternion.Euler(0, Bearing + Turned, 0) * Vector3.right;
         const float Buried = 0.1f;                              // meters of it below the ground
 
         // The barrier's timing, seconds. What happens in between is in Monolith.cginc.
@@ -241,7 +244,7 @@ namespace Enso.UnityApp
         /// <summary>You are held in there, and it is closed: the squares cover everything whenever this begins or ends.</summary>
         bool Confined => held && (state == State.Out || state == State.Arriving && age >= SolidAt || state == State.Leaving && Stage <= CoverFrom);
 
-        /// <summary>Leaves you nothing to use but the way out: hides the decorations, the panels and the other hatches' lights.</summary>
+        /// <summary>Leaves you nothing to use but the way out: hides the instruments, the decorations, the panels and the other hatches' lights.</summary>
         void Confine(bool on)
         {
             if (confined == on) return;
@@ -250,6 +253,7 @@ namespace Enso.UnityApp
             HatchDome.Alone = on ? dome : null;
             PanelHatch.AllAway = on;
             MoonGround.DecorationsShown = !on;
+            if (EnsoApp.Instance != null) EnsoApp.Instance.InstrumentsShown = !on;
         }
 
         void StayInside()
@@ -381,6 +385,7 @@ namespace Enso.UnityApp
             dome.Dark = beams && state == State.In;
             dome.Pulsing = state == State.In && !beams;
             dome.Usable = dome.Pulsing || state == State.Out && journey != Journey.Room || Waiting;
+            dome.Hurry = journey == Journey.None && !travelled ? insideFor / JourneyAfter : 0;
             dome.Beacon = dome.Usable && state != State.In && (held || HeadInside);
             if (!resting || state == State.Out) Draw();
 

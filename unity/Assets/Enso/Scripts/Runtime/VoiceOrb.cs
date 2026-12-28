@@ -139,6 +139,16 @@ namespace Enso.UnityApp
             conductor.Prob.NotePlayed += OnNote;
         }
 
+        /// <summary>False only stops drawing it. It keeps playing, and stays where it is.</summary>
+        public bool Shown
+        {
+            set
+            {
+                if (!value) Grab.Drop();
+                foreach (var part in GetComponentsInChildren<Renderer>(true)) part.forceRenderingOff = !value;
+            }
+        }
+
         string InKeyPref => "enso.inKeyOnly." + VoiceId;
         string ShiftPref => "enso.handSemitones." + VoiceId;
         string CoverPref => "enso.switchCover." + VoiceId;
