@@ -12,7 +12,7 @@ controls. Each has one job:
 
 - **Trigger:** press buttons, slide sliders, turn dials, flip switches, play notes and show or hide a tempo orb's belt. It never moves anything.
 - **Grip:** move things. It does nothing else.
-- **Bumper** (above the trigger): work the octave, volume and notes of a sound orb, open the menu on a tempo orb, show or hide a panel, and pause the text on the monolith. It never moves anything.
+- **Bumper** (above the trigger): work the volume of a sound orb, the octave of the current song's key signature that it plays, and which notes it shows. Also open the menu on a tempo orb, show or hide a panel, and pause the text on the monolith. It never moves anything.
 
 ## Trigger, grip and bumper
 
@@ -22,7 +22,7 @@ controls. Each has one job:
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
 | Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
-| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every other note you cross | Move the orb, and any stacked with it | Drag sideways for the octave, up or down for the volume; click to switch notes |
+| Sound orb: halo, the ring of notes | Play that note; hold and drag to play every other note you cross | Move the orb, and any stacked with it | Drag sideways for the octave of the current song's key signature, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
 | Tempo orb | Show or hide its belt | Hold it and drag it along its ring | Open its menu |
@@ -60,10 +60,10 @@ While the monolith is there, the thumbsticks take you no closer to it than 30 cm
 **The settings of a sound orb** are on the bumper, anywhere on the orb. The octave and the volume also have a dial and a slider on its sides, for the trigger; see below. Point at the orb and its name and
 notes appear above it, and a letter on every note. They fade when you look for something else. Hold the bumper anywhere on the orb, then:
 
-- **Drag right or left** to change the octave you play in. Right is higher and left is deeper, like the keys of a piano. See *Notes on the halo* below.
+- **Drag right or left** to play the current song's key signature in a higher or lower octave. If the orb shows all 12 notes, it moves those. Right is higher and left is deeper, like the keys of a piano. See *Notes on the halo* below.
 - **Drag up or down** to make it louder or quieter. It starts a bit under the middle.
 - **Drag it all the way down** to mute the instrument. The orb goes gray. Drag up to bring it back.
-- **Click** to switch between all 12 notes and only the notes in the key.
+- **Click** to switch between all 12 notes and only the notes in the current song's key signature.
 
 **The core shows both settings**, like the artificial horizon in an airplane. The yellow airplane stays still and the world moves behind it:
 
@@ -145,8 +145,8 @@ evenly spaced, with a small gap between them. Before you let go, you can still p
   They stay dark near an orb of the other kind, since those don't fit together.
 - Grip any orb of a stack to move, turn or tilt all of it. Bring it to another stack to join them.
 - **To take one out,** grip it and yank your hand away. You can hold it as long as you like first; only a sudden, quick move counts. Or hold the stack with one hand and yank an orb out with the other. The rest go back to where they were and close the gap.
-- **Only the same kind snaps together:** orbs that show all 12 notes with each other, and orbs that show the key with each other. Clicking the bumper on one orb of a stack switches all of it.
-- **Their notes line up.** An orb you have rolled snaps to the nearest slice: 1/12 of a turn with all 12 notes, 1/7 in the key. Exactly halfway, it goes counterclockwise as you look at it.
+- **Only the same kind snaps together:** orbs that show all 12 notes with each other, and orbs that show only the key signature's notes with each other. Clicking the bumper on one orb of a stack switches all of it.
+- **Their notes line up.** An orb you have rolled snaps to the nearest slice: 1/12 of a turn with all 12 notes, 1/7 in the key signature. Exactly halfway, it goes counterclockwise as you look at it.
   While it is snapped and you still hold it, the thumbstick rolls it one slice at a time.
 - **Their side controls line up** once you let go. They slide round the rim, each the shorter way, or counterclockwise if both ways are as far:
 
@@ -275,27 +275,27 @@ The halo around a sound orb is a clock face of one octave. A click of the bumper
   |---|---|---|---|---|---|---|---|---|---|---|---|
   | C | B | B♭ | A | A♭ | G | F♯ | F | E | E♭ | D | D♭ |
 
-- **Only the key:** the notes of the current key in equal slices, in the order of the circle of fifths,
+- **Only the key signature:** the seven notes of the current song's key signature in equal slices, in the order of the circle of fifths,
   clockwise from the key's tonic at 12. Neighbors sound good together, but the pitch jumps up and down.
 
 **Colors** belong to the notes, in both views and in every key and octave: C is always red, then counterclockwise with all 12 notes come burnt orange, ochre, olive,
 greens, teal and blues, up to light violet for B. A note gets darker the lower its octave is and whiter the higher it is, so rolling the octave changes only how dark they are.
 
 The **white line**, in a magenta glow, is where the octave starts. With all 12 notes it stands between the lowest and the
-highest. In the key it stands just before the lowest, going clockwise.
+highest. In the key signature it stands just before the lowest, going clockwise.
 
 **Dragging sideways with the bumper** moves the notes you play. Right is higher and left is deeper, whichever notes it shows. The white line turns, and the
 new lowest note plays quietly at each step:
 
 - With all 12 notes, each slice is a semitone, so a full turn of the line is one octave. The notes rise counterclockwise, so the line turns that way when you drag right.
-- In the key, each slice is about a fifth, so a full turn is four octaves. The notes rise clockwise, so the line turns clockwise when you drag right.
+- In the key signature, each slice is about a fifth, so a full turn is four octaves. The notes rise clockwise, so the line turns clockwise when you drag right.
 
 A full turn takes about 45 cm of dragging at an orb 2 m away. The words above the orb name the lowest and
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't
 change the notes the music plays.
 
 **Dragging** with the trigger held plays the notes you cross, but skips any note right next to the one it just played on the same orb, so you hear every other one, and only those light up.
-In the key there are seven notes, so a second time round plays the ones that the first left out. Each orb counts by itself, so notes on different orbs never silence each other. A new pull always plays, and so does coming
+In the key signature there are seven notes, so a second time round plays the ones that the first left out. Each orb counts by itself, so notes on different orbs never silence each other. A new pull always plays, and so does coming
 back after about 0.3 seconds off the notes. You can start outside the orbs: pull the trigger while you point at nothing, or at
 something the trigger does nothing with, such as the ground, and sweep in. A pull that starts on a button, a slider, a dial, a switch, a tempo orb, a hatch dome or the monolith belongs
 to that, and plays no notes until you let go and pull again. So does one that cancels a teleport or closes a menu. A fast sweep is spread out to about

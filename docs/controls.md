@@ -13,7 +13,7 @@ Both hands work the same way. **If your controllers have no bumper,** use **A** 
 | **A panel** | Its buttons and sliders | Move it | Hide it |
 | **A green dome** | Show or hide its panel, or the monolith | | The same |
 | **The monolith** | Hold and drag to scroll the text | | Pause the text, or carry on |
-| **A sound orb's notes** | Play. Hold and drag to play more | Move the orb and its stack | Hold and drag right or left for the octave, up or down for the volume. Click to switch notes |
+| **A sound orb's notes** | Play. Hold and drag to play more | Move the orb and its stack | Hold and drag right or left for the octave of the current song's key signature, up or down for the volume. Click to switch notes |
 | **A sound orb's core or rim** | | The same | The same |
 | **The dial, slider or switch on its sides** | Work it | The same | The same |
 | **A tempo orb** | Show or hide its belt | Hold it, or drag it along its ring | Open its menu |
@@ -42,8 +42,8 @@ teleporting. Then one stick glides, and the other turns you, or walks if you pus
 
 | What your hand does | What happens |
 |---|---|
-| Press and let go quickly, holding still | Switches between all 12 notes and the key |
-| Hold, and drag right or left | Higher or deeper octave |
+| Press and let go quickly, holding still | Switches between all 12 notes and only the notes in the current song's key signature |
+| Hold, and drag right or left | Plays the current song's key signature in a higher or lower octave. If the orb shows all 12 notes, it moves those |
 | Hold, and drag up or down | Louder or quieter. All the way down mutes it |
 | Hold, and drag at a slant | Nothing. The core turns see-through until you straighten up |
 
@@ -74,7 +74,7 @@ To cancel, point back at the middle, or press anywhere else.
 ### Settings with names that need explaining
 
 - **Auto-cycle** moves to another track by itself, about every 8 minutes.
-- **Key** and **Mode** play the track in a key of your choice. That turns Auto-cycle off.
+- **Key** and **Mode** play the song in a key signature of your choice. That turns Auto-cycle off.
 - **Orbit height** raises or lowers the tempo orbs, from 0.1 to 5 m.
 - **Head bubble** keeps the sun's energy away from your face. The number is the size of the bubble, and 0 is none.
 - **Allow repeat** keeps turning you while you hold the stick to the side.

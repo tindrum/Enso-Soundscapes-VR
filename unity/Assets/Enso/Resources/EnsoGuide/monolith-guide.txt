@@ -46,7 +46,7 @@
 
 - **Trigger:** plays notes on a sound orb's halo, one at a time or by dragging, and on any sound orbs behind it. It also works buttons, sliders, and the dial and switch on a sound orb's sides. On a planet, it shows or hides the belt.
 
-- **Bumper on a sound orb:** drag right for higher notes or left for deeper ones, up or down for the volume. Click to switch between all notes and the key. If the core turns see-through, your drag is too slanted: straighten it, or let go to cancel.
+- **Bumper on a sound orb:** drag right or left to play the current song's key signature in a higher or lower octave, or up or down for the volume. Click to switch between all 12 notes and only the notes in that key signature. If the core turns see-through, your drag is too slanted: straighten it, or let go to cancel.
 
 - **Grip:** moves things. Hold a planet to stop it, or drag it along its ring.
 
@@ -60,7 +60,7 @@
 
 - **Thumbstick, while gripping:** pushes a panel or sound orb away or pulls it closer, rolls a sound orb left or right, or steers a planet around its ring.
 
-- **Stack sound orbs:** bring one close in front of or behind another of the same kind, all notes or key, and let go. They move and play together. Yank one to take it out.
+- **Stack sound orbs:** bring one close in front of or behind another of the same kind, showing all 12 notes or only the key signature's, and let go. They move and play together. Yank one to take it out.
 
 - **Turn a sound orb:** grip it and push the other thumbstick. Press that stick in to make it face you again.
 
