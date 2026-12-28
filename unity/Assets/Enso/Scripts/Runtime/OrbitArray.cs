@@ -96,6 +96,8 @@ namespace Enso.UnityApp
         public float Handled;
         /// <summary>Where it is, seen from the middle of the rings.</summary>
         public Vector3 At;
+        /// <summary>How much of it OrbitArray.Seen lets you see: 0 to 1.</summary>
+        public float Seen;
         public bool Hovered;
         /// <summary>How close the hand is to losing its grip, 0 to 1.</summary>
         public float Strain;
@@ -366,6 +368,7 @@ namespace Enso.UnityApp
                 for (int k = r.Voice.Orbit.Count - 1; k >= 0; k--)
                 {
                     Look(r, k, dt);
+                    r.Views[k].Seen = OrbitArray.SeenAt(r.Views[k].At);
                     // While a hand holds one of this ring's planets, their numbers mustn't change.
                     if (r.Voice.Orbit.Orbs[k].Leaving && r.Views[k].Alpha <= 0f && !AnyHeld(r)) Remove(r, k);
                 }
@@ -467,7 +470,7 @@ namespace Enso.UnityApp
             {
                 Middle = PointAt(Mathf.Lerp(LineAngle(r), StartAngle, 0.6f), r.Radius), Along = PointAt(StartAngle, 1f),
                 Length = reach * (1.5f + 1.1f * flare), Width = reach * (1f + 1.1f * flare),
-                Color = r.Color, Glow = glow, Seed = 1000 + Rings.IndexOf(r), Hot = true
+                Color = r.Color, Glow = glow * OrbitArray.SeenAt(PointAt(StartAngle, r.Radius)), Seed = 1000 + Rings.IndexOf(r), Hot = true
             };
         }
 
@@ -506,7 +509,7 @@ namespace Enso.UnityApp
             {
                 Middle = va.At + along * ((from + to) * 0.5f), Along = along,
                 Length = Mathf.Max(to - from, PlanetSize(a)), Width = Mathf.Min(reachA, reachB),
-                Color = Color.Lerp(a.Color, b.Color, 0.5f), Glow = glows[pair] * (1f - Fold), Seed = pair
+                Color = Color.Lerp(a.Color, b.Color, 0.5f), Glow = glows[pair] * (1f - Fold) * OrbitArray.SeenAt(va.At + along * ((from + to) * 0.5f)), Seed = pair
             };
         }
 
@@ -623,6 +626,7 @@ namespace Enso.UnityApp
                     ref var v = ref r.Views[k];
                     float alpha = v.Alpha * r.Shown;
                     if (alpha <= 0f) continue;
+                    alpha *= v.Seen;
                     float past = r.PastDegrees(k);
                     float size = PlanetSize(r) * Mathf.Max(beat, Mathf.Lerp(1f, growTo, v.Grow)) * (1f + 0.15f * v.Lit);
                     if (!Broken(r, k)) size *= Mathf.Lerp(0.5f, 1f, v.Alpha); // grows as it fades in
@@ -637,7 +641,7 @@ namespace Enso.UnityApp
                         Put(dots, n++, PlaceOf(r, past - behind, v.Handled), size * back * 0.75f, c, alpha * back * back * 0.22f * v.Tail);
                     }
                     Put(dots, n++, v.At, size, c, alpha);
-                    if (!OrbitArray.Hidden) OrbShadows.Add(OrbitArray.InRoom(v.At), size, alpha);
+                    if (alpha > 0f) OrbShadows.Add(OrbitArray.InRoom(v.At), size, alpha);
                 }
 
                 // Sparks: thrown out among the pieces, cooling as they go.
@@ -645,13 +649,14 @@ namespace Enso.UnityApp
                 if (f >= 1f || !r.BurstPlayed) continue;
                 float outward = (1f - (1f - f) * (1f - f)) * normal * 5f;
                 var center = BurstCenter(r);
+                float shown = r.Shown * OrbitArray.SeenAt(center);
                 float flash = r.BurstAge / FlashSeconds; // one white-hot swell, before anything flies
                 float glare = Photosensitive.Safe ? CalmGlare : 0.28f;
                 for (int i = 1; i <= FlashDots && flash < 1f; i++) // each in the next larger one, so that it has no edge
-                    Put(dots, n++, center, normal * Mathf.Lerp(2f, 6f, Mathf.Sqrt(flash)) * i / FlashDots, new Color(1f, 0.9f, 0.7f), glare * (1f - flash) * (1f - flash) * r.Shown);
+                    Put(dots, n++, center, normal * Mathf.Lerp(2f, 6f, Mathf.Sqrt(flash)) * i / FlashDots, new Color(1f, 0.9f, 0.7f), glare * (1f - flash) * (1f - flash) * shown);
                 var hot = Color.Lerp(new Color(1f, 0.85f, 0.5f), new Color(0.9f, 0.2f, 0.05f), f);
                 for (int i = 0; i < Sparks; i++)
-                    Put(dots, n++, center + r.SparkDirs[i] * (outward + normal * 0.5f), normal * 0.13f * (1f - 0.5f * f) * (0.4f + 0.25f * (i % 4)), hot, (1f - f) * r.Shown);
+                    Put(dots, n++, center + r.SparkDirs[i] * (outward + normal * 0.5f), normal * 0.13f * (1f - 0.5f * f) * (0.4f + 0.25f * (i % 4)), hot, (1f - f) * shown);
             }
             for (int i = 0; i < MeetingCount; i++) n = FillMotes(dots, n, Meetings[i]);
             return n;
@@ -752,11 +757,17 @@ namespace Enso.UnityApp
         BeamThreads threads;
         readonly List<Object> owned = new List<Object>();
 
-        /// <summary>Set to make everything on the rings invisible, and out of reach of your hands. The music goes on, and the sun and Planet X stay.</summary>
-        public static bool Hidden;
-        bool wasHidden;
-        readonly List<Transform> sky = new List<Transform>(); // the sun and Planet X
-        readonly List<Renderer> onRings = new List<Renderer>();
+        /// <summary>
+        /// Set to hide a part of the rings: it tells how much of what is at a place in the room you can see, 0 to 1. Hands let go of all
+        /// the planets then, and don't feel them until it is null again. The music goes on, and the sun and Planet X stay.
+        /// </summary>
+        public static System.Func<Vector3, float> Seen;
+        bool wasInReach = true;
+        Mesh[] cutHoops; // for each ring, made when it is first needed: a hoop that is only partly there
+        Color[] cutColors;
+
+        /// <summary>How much you can see of what is at this place on the rings.</summary>
+        public static float SeenAt(Vector3 onRing) => Seen == null ? 1f : Seen(InRoom(onRing) + new Vector3(0, Height, 0));
 
         public static OrbitArray Create(Transform parent, Conductor conductor)
         {
@@ -764,7 +775,7 @@ namespace Enso.UnityApp
             go.transform.SetParent(parent, false);
             Height = StartHeight;
             turnSoFar = turn = 0;
-            Hidden = false;
+            Seen = null;
             go.transform.localPosition = new Vector3(0, Height, 0);
             var a = go.AddComponent<OrbitArray>();
             a.Build(conductor);
@@ -783,12 +794,12 @@ namespace Enso.UnityApp
             model = new OrbitModel(c.Prob, EnsoData.Voices, hue => VoiceOrb.Hues.TryGetValue(hue, out var col) ? col : Color.white);
 
             sunAndX = new SunAndPlanetX(transform);
-            foreach (Transform t in transform) sky.Add(t);
             threads = new BeamThreads(transform, model.Rings.Count);
 
             smallHoop = HoopMesh(SmallHoopSides);
             largeHoop = HoopMesh(LargeHoopSides);
             hoopShapes = new MeshFilter[model.Rings.Count];
+            cutHoops = new Mesh[model.Rings.Count];
             var rippleMesh = RippleMesh();
             int count = model.Rings.Count;
             hoops = new Transform[count]; ripples = new Transform[count]; shocks = new Transform[count];
@@ -851,6 +862,7 @@ namespace Enso.UnityApp
             sunAndX.Dispose();
             threads.Dispose();
             foreach (var o in owned) Destroy(o);
+            foreach (var m in cutHoops) if (m != null) Destroy(m);
         }
 
         void OnNote(string voiceId, int midi)
@@ -885,6 +897,7 @@ namespace Enso.UnityApp
                 var r = model.Rings[i];
                 hoops[i].localScale = Vector3.one * r.Radius;
                 var hoop = r.Radius < LargeHoopFrom ? smallHoop : largeHoop;
+                if (Seen != null) hoop = CutHoop(i, hoop, r.Radius);
                 if (hoopShapes[i].sharedMesh != hoop) hoopShapes[i].sharedMesh = hoop;
                 var c = r.Muted ? new Color(0.5f, 0.5f, 0.5f, 0.07f) : new Color(r.Color.r, r.Color.g, r.Color.b, 0.22f);
                 c.a *= r.Shown;
@@ -896,6 +909,7 @@ namespace Enso.UnityApp
                 {
                     shocks[i].localPosition = OrbitModel.PlaceOf(r, 0);
                     shocks[i].localScale = Vector3.one * shockSize;
+                    shockColor.a *= SeenAt(shocks[i].localPosition);
                     Ui3D.SetColor(shockMats[i], shockColor);
                 }
 
@@ -906,28 +920,15 @@ namespace Enso.UnityApp
                 ripples[i].localScale = Vector3.one * size;
                 var toRipple = ripples[i].position - EnsoRig.HeadPosition;
                 if (toRipple.sqrMagnitude > 1e-4f) ripples[i].rotation = Quaternion.LookRotation(toRipple);
+                rippleColor.a *= SeenAt(ripples[i].localPosition);
                 Ui3D.SetColor(rippleMats[i], rippleColor);
             }
             ShowShatters(); // before Fill, while each planet's last size is still that of the moment it broke
             dots.SetParticles(buffer, model.Fill(buffer));
             ShowBalls();
-            HideOrbs();
+            if (Seen != null && wasInReach) foreach (var o in orbs) o.LetGo();
+            wasInReach = Seen == null;
             FeelHands();
-        }
-
-        void HideOrbs()
-        {
-            if (!Hidden && !wasHidden) return;
-            if (!wasHidden) foreach (var o in orbs) o.LetGo();
-            wasHidden = Hidden;
-            // Every frame, because belts and the like are only made when they are needed.
-            for (int i = 0; i < transform.childCount; i++)
-            {
-                var child = transform.GetChild(i);
-                if (sky.Contains(child)) continue;
-                child.GetComponentsInChildren(true, onRings);
-                foreach (var r in onRings) r.forceRenderingOff = Hidden;
-            }
         }
 
         void BuildBalls()
@@ -969,8 +970,9 @@ namespace Enso.UnityApp
                     else shatters[i].Break(r.Views[k].Seed, r.Color, r.Views[k].Bright, r.Views[k].Size, r.BurstPlayed);
                 }
                 float age = OrbitModel.BurstProgress(r);
+                var center = OrbitModel.BurstCenter(r);
                 if (age >= 1f || r.Muted) shatters[i].Hide();
-                else shatters[i].Show(OrbitModel.BurstCenter(r), Turned(r.Views[Mathf.Min(orbit.LastArrived, orbit.Count - 1)]), age, r.BurstAge, r.Shown); // it goes on turning, too
+                else shatters[i].Show(center, Turned(r.Views[Mathf.Min(orbit.LastArrived, orbit.Count - 1)]), age, r.BurstAge, r.Shown * SeenAt(center)); // it goes on turning, too
             }
         }
 
@@ -1004,7 +1006,7 @@ namespace Enso.UnityApp
                 var r = o.Ring;
                 var v = r.Views[o.Index];
                 var c = r.Color;
-                c.a = v.Alpha * r.Shown;
+                c.a = v.Alpha * r.Shown * v.Seen;
                 bool on = o.Index < r.Voice.Orbit.Count && !r.Muted && c.a > 0.01f && !OrbitModel.Broken(r, o.Index);
                 if (balls[i].enabled != on) balls[i].enabled = on;
                 if (!on) continue;
@@ -1033,7 +1035,7 @@ namespace Enso.UnityApp
                 var r = o.Ring;
                 var v = r.Views[o.Index];
                 o.Belt = null;
-                if (v.Belt * r.Shown <= 0.01f || model.Fold >= 1f || o.Index >= r.Voice.Orbit.Count || r.Muted || beltShader == null) continue;
+                if (v.Belt * r.Shown * v.Seen <= 0.01f || model.Fold >= 1f || o.Index >= r.Voice.Orbit.Count || r.Muted || beltShader == null) continue;
                 if (used == belts.Count) belts.Add(NewBelt());
                 var belt = belts[used++];
                 // Its height follows from its width, so it always has the same shape.
@@ -1046,7 +1048,7 @@ namespace Enso.UnityApp
                 }
                 // The beams lie against the planet's front, and the belt is caught between the two.
                 if (OrbitModel.FromBeam(v.At, v.BeltRelease > 0f, out var toBeam, out float fromBeam)) belt.CrushedBy(toBeam, Mathf.Max(fromBeam, v.Size * 0.55f));
-                belt.Show(r.Color, r.Shown, v, model.Fold);
+                belt.Show(r.Color, r.Shown * v.Seen, v, model.Fold);
                 o.Belt = belt;
             }
             for (; used < belts.Count; used++) belts[used].Hide();
@@ -1064,7 +1066,7 @@ namespace Enso.UnityApp
         void Feel(Pointer p, int hand)
         {
             p.Touch = 0;
-            if (Hidden) return;
+            if (Seen != null) return;
             foreach (var o in orbs)
                 if (p.Tracked) p.Touch = Mathf.Max(p.Touch, o.Feel(hand, p.Origin));
                 else o.LoseHand(hand);
@@ -1091,6 +1093,22 @@ namespace Enso.UnityApp
 
         /// <summary>Upright ribbon of radius 1. Scaled up, distant rings get thicker, so all look equally fine from the middle.</summary>
         Mesh HoopMesh(int sides) => Band(sides, a => new Vector3(Mathf.Sin(a), -0.0018f, Mathf.Cos(a)), a => new Vector3(Mathf.Sin(a), 0.0018f, Mathf.Cos(a)));
+
+        /// <summary>This ring's own copy of the hoop, with as much of each part of it as you can see now.</summary>
+        Mesh CutHoop(int ring, Mesh whole, float radius)
+        {
+            int corners = whole.vertexCount, sides = corners / 2 - 1; // two at each place, see Band
+            if (cutHoops[ring] == null || cutHoops[ring].vertexCount != corners)
+            {
+                if (cutHoops[ring] != null) Destroy(cutHoops[ring]);
+                cutHoops[ring] = Instantiate(whole);
+            }
+            if (cutColors == null || cutColors.Length != corners) cutColors = new Color[corners];
+            for (int i = 0; i <= sides; i++)
+                cutColors[i * 2] = cutColors[i * 2 + 1] = new Color(1, 1, 1, SeenAt(OrbitModel.PointAt(360f * i / sides, radius)));
+            cutHoops[ring].colors = cutColors;
+            return cutHoops[ring];
+        }
 
         /// <summary>Thin circle of radius 1 in the XY plane.</summary>
         Mesh RippleMesh() => Band(48, a => new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0) * 0.95f, a => new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0));

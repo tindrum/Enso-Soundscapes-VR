@@ -56,7 +56,7 @@ namespace Enso.UnityApp
             for (int i = 0; i < shapes.Length; i++)
             {
                 var r = model.Rings[i];
-                float press = r.Muted || OrbitArray.Hidden ? 0f : r.NetPress * r.Shown; // the beams stay in sight when the orbs are hidden, and then nothing pushes them
+                float press = r.Muted ? 0f : r.NetPress * r.Shown * OrbitArray.SeenAt(r.NetAt); // a planet that you can't see doesn't push them
                 orbs[i] = new Vector4(r.NetAt.x, r.NetAt.y, r.NetAt.z, r.NetRadius);
                 holds[i] = new Vector4(press, r.NetBurst, r.NetSeed, r.NetSide);
                 if (shapes[i] == null) continue;

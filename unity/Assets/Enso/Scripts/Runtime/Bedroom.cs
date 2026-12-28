@@ -1,7 +1,7 @@
 // Enso Soundscapes (Unity port) — the bedroom beyond the monolith: a room as for Louis XIV, plain pale blue walls, and light
 // from nowhere. You find yourself in it when the light show ends. A waltz plays. The only way out is a doorway without a
-// door, and through it you see the moon, from the place where the monolith stood. The tempo orbs and Enso's own music
-// come back when you are through it.
+// door, and through it you see the moon, from the place where the monolith stood. The tempo orbs out there
+// are in sight too, but not the ones that pass through the room. Those, and Enso's own music, come back when you are through it.
 //
 // The room is where the ground, the hills and the outer planets are too. EnsoBedroomMask.shader keeps those out of it, so
 // nothing on the moon has to be hidden, and the view through the doorway is the real one.
@@ -75,6 +75,7 @@ namespace Enso.UnityApp
         const float FromWall = 0.25f, FromFurniture = 0.2f; // meters that your head keeps away when the thumbstick moves you
         const float NoseRoom = 0.1f;                // and when you walk up to a wall yourself
         const float Threshold = -0.12f;             // past this, you are through the doorway
+        const float OrbsFadeFrom = -0.36f, OrbsGoneAt = -0.15f; // where the middle of a tempo orb is then. The largest ones are 0.33 m from there to their surface
         const float WellClear = 0.65f, BesideIt = 1.05f; // meters from the middle of the monolith, in front of it and beside it
 
         const float WhiteFor = 0.6f, WhiteFades = 5f; // seconds
@@ -112,7 +113,7 @@ namespace Enso.UnityApp
         Locomotion walking;
         Func<Vector3, Vector3, Vector3> usualLimit;
         Func<float, float, float> usualGround;
-        float usualReach, age;
+        float usualReach, age, moonBack;
         bool inside, underway;
 
         // ---------------- coming in and going out ----------------
@@ -170,7 +171,7 @@ namespace Enso.UnityApp
             BringForward(walking.Lines);
             Shader.SetGlobalFloat(WhiteId, 1);
             room.SetActive(true);
-            OrbitArray.Hidden = true;
+            OrbitArray.Seen = OnTheMoon;
             EnsoAudio.Ambience = 0;
             KeepPlaying();
         }
@@ -192,18 +193,29 @@ namespace Enso.UnityApp
             foreach (var r in usualOrder) if (r.Key != null) r.Key.sortingOrder = r.Value;
             usualOrder.Clear();
             Shader.SetGlobalFloat(WhiteId, 0);
-            OrbitArray.Hidden = false;
-            StartCoroutine(BringMusicBack());
+            StartCoroutine(BringMoonBack());
         }
 
-        IEnumerator BringMusicBack()
+        /// <summary>
+        /// For OrbitArray: how much you see of what is on the rings at this place. In the room there is nothing, and what gets near the wall with
+        /// the doorway from outside fades away before any of it comes through. Once you are out, all of that comes back.
+        /// </summary>
+        float OnTheMoon(Vector3 at)
+        {
+            float z = transform.InverseTransformPoint(at).z;
+            return Mathf.Max(Mathf.SmoothStep(0, 1, Mathf.InverseLerp(OrbsGoneAt, OrbsFadeFrom, z)), moonBack);
+        }
+
+        /// <summary>Enso's music, and the tempo orbs and rings where the room was.</summary>
+        IEnumerator BringMoonBack()
         {
             for (float t = 0; t < MusicReturns; t += Time.deltaTime)
             {
-                EnsoAudio.Ambience = t / MusicReturns;
+                EnsoAudio.Ambience = moonBack = t / MusicReturns;
                 yield return null;
             }
             EnsoAudio.Ambience = 1;
+            OrbitArray.Seen = null;
         }
 
         void Leave()
@@ -213,7 +225,7 @@ namespace Enso.UnityApp
             walking.Reach = usualReach;
             underway = false;
             current = null;
-            Destroy(gameObject, 2 * MusicReturns); // the music may still be coming back
+            Destroy(gameObject, 2 * MusicReturns); // the music and the tempo orbs may still be coming back
             playerLeft?.Invoke();
         }
 
@@ -221,7 +233,8 @@ namespace Enso.UnityApp
         {
             foreach (var m in made) Destroy(m);
             if (current == this) current = null;
-            if (inside) { Pointer.Sees = ~0; Shader.SetGlobalFloat(WhiteId, 0); OrbitArray.Hidden = false; } // the app is closing
+            if (inside) { Pointer.Sees = ~0; Shader.SetGlobalFloat(WhiteId, 0); } // the app is closing
+            if (OrbitArray.Seen == OnTheMoon) OrbitArray.Seen = null;
         }
 
         /// <summary>Hands and rays are drawn after the room, or its walls would cover them.</summary>
