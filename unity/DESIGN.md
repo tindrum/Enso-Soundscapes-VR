@@ -436,6 +436,9 @@ The app centers your position at launch, but not the way you face. Going farther
 - Without the Steam Frame controller profile, the controllers pose as Oculus Touch ones, which have no bumpers.
 - Controllers without a bumper use A (right) and X (left) for its job, which Daniel chose. `EnsoRig.cs` reads them, and `Core/ButtonWords.cs` changes *bumper* to *A/X*
   in the app's own words. So always write "bumper" in the app and in `monolith-guide.txt`, never "A/X", and pass new text through `ButtonWords.Fit`.
+- Every shader needs the line `#pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON` as well as the `UNITY_..._STEREO` macros. The moon's four shaders lacked it,
+  and on the first PC run, with Android as the active build target, the moon base showed in the left eye only. That it was the cause isn't proven.
+- Five seconds after the headset is tracked, the Console gets a line that starts with `[Enso] VR:`. It gives the OpenXR runtime, render mode, build target, eye height and controllers.
 - In the PC version A and X work even if a bumper is reported, in case SteamVR presents another headset's controllers as the Frame's.
 - Steam's menu can open over Enso at launch, and nothing inside the app can close it. The helper in `SteamFrame` does. It must be installed once on each headset.
 - If Steam's poster shows an old number, restart the headset after installing.
