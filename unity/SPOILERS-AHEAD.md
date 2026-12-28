@@ -31,7 +31,7 @@ Point through the wall at it and press the trigger or the bumper to send the mon
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
 through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
-You see the tempo orbs on the moon through the doorway, but none that pass through the room, and they are out of reach. Enso's music plays on unheard. Both come back when you are through the doorway. If you had stopped the music, it starts again here.
+You see the tempo orbs on the moon through the doorway, but none that pass through the room, and they are out of reach. Enso's music plays on unheard. Both come back when you are through the doorway. If you had stopped the music, it starts again here. The first time you come within 2.4 m of the doorway, *Felt & Mist* starts from its beginning, unheard, with **Auto-cycle** on. So music is under way when you step out, and your own key is gone if you had picked one.
 The paintings turn on their nails but don't come off the wall. One that swings back may come to rest a little off level.
 
 The sound orbs play on while they are hidden. The red light pulses once in 4 seconds at first and twice a second at the end.
@@ -196,7 +196,7 @@ If you change one of those shared classes, try the journey again.
 ### The bedroom
 
 - **Daniel's rules:** plain pale walls and no visible lamps. You face the bed at first, held so until the white begins to clear. Paintings never come off the wall, may rest up to 3 degrees off, and snap when nearly level. Tempo orbs show through the doorway and never in the room.
-  Enso's music plays on unheard, and is started if you had stopped it. The panels stay away until you call them. Each piece is its own Blender file.
+  Enso's music plays on unheard, and is started if you had stopped it. *Felt & Mist*, for its forlorn sound, begins when you reach the place where the waltz softens (`SongOutside` in `Bedroom.cs`). The panels stay away until you call them. Each piece is its own Blender file.
 - **Claude's choices:** *The Hay Wain* as the pastoral, the closet opposite the sofa, the half-size Sputnik, the fleurs-de-lis, and when the waltz fades.
 - **Traps:** `EnsoBedroomMask.shader` draws the walls' depth before and after the moon, and Unity sorts by `sortingOrder` before the queue, so everything in the room is at 100 or above. The order of the desk, its shadow and the paper matters: the shadow once darkened the paper. The room has about
   179,000 triangles. If it stutters, simplify `bed.blend` and `sofa.blend` first.
