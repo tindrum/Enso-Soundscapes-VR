@@ -1,0 +1,83 @@
+Startup parameters:
+Set the default Orbit height to 2.5 meters. Don't save the adjusted height between saves. Always on a new run, put it at 2.5 meters.
+
+
+Sound orbs:
+The notes can't be played from the back side of sound orbs. Remove this restriction, but don't worry about superimposing the note names back there. That way, people can arrange the orbs back-to-back on their own and play them that way. Same pass-through rules as the front-side pass-through.
+
+Sound orb side controls are not in the same location when stacked. I know we like to rotate the sound orbs to get a different note at 12 o'clock. Well, this puts the controls all over the ring. Make controls slide around the orbs to line up when snapped together. The orientation they take is left-side for octave dial, right side for volume slider, left and right being the side points closes to the world X-Z plane as defined in Unity, as seen from the Z-forward side if that's the Z side that has the horizon display visible on it. For an exactly level, Z is pointing exactly Y or -Y, put the octave control on the left side as the player sees it and the vol. slider on the right. Both snapped-in sound orbs should migrate the controls to these positions, choosing the shortest arc for each orb, even if they'd move in opposite directions. For exact tie, go counter-clockwise. Additional single orbs conform to  the main group's orientation. Any other groupings, like two snapping to two, &c, the items being held/manipulated conform to the items that are not being held. If both orbs or groups of orbs are being held in opposite hands, the front items conform to the back items.
+
+Sound orb gimbal conflict: When face-rotating sound orbs and the controller ray passes through the X-Y plane (in Unity coordinates), the direction of rotation reverses. This makes sense mathematically, because, well, just because. Instead, fix the rotation directions at the time an object or group of them are grabbed. Until the grip-up event, continue to rotate the orb or group of orbs the same direction around the z (or zed) axis. I guess they only say "zed", they don't write it out. Or maybe they do.
+
+
+Energy Beams:
+The white energy beam proxy line, for when your head gets in the way, is extraneous. Remove it. The head bubble height is nice, and people can get the idea themselves. 
+
+The energy beams seem to, at higher Orbit heights, glance the tops of planets rather than contacting them right in the equator. Does the Orbit height move the sun and planet X group at a different rate from the tempo orbs group? I don't have a ladder to stand on in VR to be sure, but it seems like the tempo orbs are too high or the energy beam is too low.
+
+The Van Allen belts crush in at the energy beam, but just after the tempo orb explodes they flicker back into appearance and quickly fade back out. Please investigate this second appearance, and fade them out when the height of their deformation occurs if a simple cause can't be found. 
+
+All the tempo orbs but the inner ring of them seem to explode a tad later than I think they should. The quick fix is to set the explode angle a little farther away from the energy beam. The more cooler fix would be to do that AND have the filaments of the energy beam envelope the leading part of the tempo orb, spread around the front face 10 to 20 degrees, and perhaps even slow the planet down exponentially. That would crush a planet, right?
+
+Locomotion:
+Rename the two styles in the control panel to "Teleport" and "Smooth". Give the smooth option a Left button and a Right button. Reason for it next.
+
+We need a global snap-turn angle, settable in the control panel. Up-down arrow with possible values from 0 to 90, in steps of 5 degrees. Default value is 45 degrees.This snap turn angle will be what Teleport mode will use, and snap turning will be added to Smooth locomotion. Next to it, a "allow repeat" checkbox. Default is off for this checkbox.
+
+Also, a checkbox for "About face 180", that can disable 180-degree turns when the thumbstick is pulled back.
+
+In push-to-move "Smooth" locomotion, The left or right stick, as selected by the button, operates as it works now. 
+The off-hand thumbstick, though, will do these things:
+Starting straight forward or 15degrees either side of forward walks you forward that direction, and you can adjust the direction you walk at will after initiating this, even backing up or swerving around like a (fill in metaphor of your choice here).
+Left stick, or 15 degrees above or below that value, will snap turn your character left by the amount in the control panel. Likewise for right-stick.
+Pulling backwards on the thumb stick, again with the 15 degree either side allowance, reverses the player 180 degrees if the settings allow it. 
+Left, Right, and About-Face snap turns are single-shot actions unless "Allow repeat" is checked. If not checked, they shall not repeat if the user holds the stick constantly unless the thumb stick passes through a substantially neutral position (maybe 5 percent of top-dead-center). 
+If "Allow Repeat" is enabled, anything above that 5 percent top-dead-center that meets the 15 degree clockwise-or-counterclockwise restraint will repeat the action at an interval.
+The range of thumbstick values is from -1 to +1 on both axes. Do the math, but map any values beyond my off-the-cuff 15 degrees to trigger the turn/about face from every second down to every 10th of a second. Use a linear response at the lighter press end, then ramp it into a logarithmic curve the more the user deflects the stick, to keep them from spinning out.
+
+Planet X and the sun:
+The worley noise of the sun can be more tightly spaced. Maybe 25% more Worley?
+
+What is the light source for planet X? Just wondering.
+
+Grip-grabbing the sun is a bad idea. Grip-grabbing planet x? Maybe allowing rotation and gimbaling it would be fun. Keep the axis of rotation to the planet, so that the user can make it turn like Uranus. 
+
+As for trigger actions for these, how about a "time-dependent Gaussian function combined with an inverted Gaussian" erupting from the surface of the sun? Have it erupt from the surface of the sun at the same longitude where the user clicks, but at the opposite latitude. That way, players don't shoot themselves with space tubes. Shoot a flaming fireball out of the volcano's hole. The function is: 
+\(z(x,y,t)=H(t)\cdot e^{-\frac{x^{2}+y^{2}}{\sigma _{m}^{2}}}-C(t)\cdot e^{-\frac{x^{2}+y^{2}}{\sigma _{c}^{2}}}\)
+I think that's LaTeX. I copied google's version of a C# program that does it to Enso-Soundscapes-VR/unity/Assets/Functions/volcano.cs but you can write your own that suits dropping it on the surface of the sun.
+I put Volcano_how_it_works.txt file in there too.
+Draw me an animation of this function over time, please, for my own enjoyment, before you start on all these corrections and additions.
+
+If it won't affect the timing, or if the tempo plane can be made to move the same, make the sun-energy_beams-planetX structure rotate at half the speed of the hour-hand on a clock. I guess the sun doesn't need to rotate since it's kinda just there, but have it do it anyway in case I add more special effects to its surface.
+Even if the tempo plane doesn't rotate with it, the timing difference would be negligible. But rather than re-computing the position of the tempo orb demise line, and if nothing on the ground really depends on it, do the whole thing in rotation.
+Alas, hide the monolith as the energy beam approaches, disable its showing (and turn its light off) until the energy beams are clear. Add a little extra space to either side of this, so the beams don't seem like a danger to it. Do the de-rez animation slightly differently. Have the blue lines and panes cover the monolith, but stay there for two minutes as the energy beam gets close. Then, slide the color from blue to yellow slowly, about a minute duration, then slide the color through orange for a minute, then finally red. after thirty seconds of red, derez the lines and panels. I guess you can hide the actual black monolith as soon as the blue items cover it. If needed, make the blue panels more opaque. 
+If it's not too computationally costly, try an "oil spill" shader that blends through the colors I've listed. Google's blurb about it is in the file oil_spill_shader.txt.
+
+If it works, use the shader for the monolith's blue rez/derez panels with blue and nearly white colors. Add dark grey and dark blue if more colors make it better.
+
+
+
+
+Control Panel:
+The control panel needs a few centimeters of thickness. As-is, the text shows through the back of it. Put a blue bar or color the rectangle blue at the top where the Title and About buttons are (The about button will be removed, see below). Across the back too, so you can tell the top even from behind.
+
+Is this control panel a Unity object? Make it a unity object or group/hierarchy of them, with the buttons showing their methods/C# calls. I know that's what a Unity button does, you attach it to send a message to a particular C# script, or something like that. I can inspect the buttons and follow them down to the code that they invoke.
+
+Hatch 3:
+Move the about activation to a green button on the ground at 3 o'clock. Put the about info here. Make its title area green. 
+
+Hatch 9:
+Add a hatch at the nine o'clock position to pop out a panel. This panel is called "System". Same green light on the ground: click it to pop out the panel. The panel shows frame rate and cpu load, and is a movable panel. Model it on the control panel, with the top of it colored based on what you think is the load on the system: yellow for not too taxed, orange for moderately taxing, and red for "better turn on the air conditioning."  
+
+Move your debugging lines to the system panel.
+Move Orb control, Reset Layout, Head Bubble, Orbit Height, and Thumbstick to the new System panel, respecting the instructions of how they're made and what they do, of course.  
+
+Leave the Next: <music style> text on the main control panel.
+
+The three pop-out panels should be of the same class, and be objects in Unity. 
+The width of the three in this project should be the same, as well as the depth. 
+If the height would be within 65% taller or shorter than the other panels, make all the panels the same height too. 
+The width and height values can be parametric if that's supported. I might want to decorate them in the future, so if height and width, and perhaps even depth, are variables, this will be easier to manage later. The top color should be a variable too, so I can create a new pop-out panel for other purposes by just calling the instantiation method with some parameters like title, name (or object UID), title color, dimensions (h, w, d). Stuff like that. Make all the panels de-rez and re-rez the same. The smokey particles sucking into the hole is neat. 
+
+EagleCat:
+Can something be done about the aliasing of the eagleCat spaceship? It's really got a grainy unnatural look at the viewer's distance. Perhaps it's just too complex of a model for this kind of usage, or the details are too thin for viewing at these distances. Suggest a simplification like re-building it with way simpler polygons and see-through textures for the strut lattice. Don't make any changes now, but suggest how to make it not look so bad.

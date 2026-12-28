@@ -1,0 +1,16 @@
+For 1.1 release, not before.
+Musical sound orbs:
+-- make them start in the ground. We already have the mechanism whereby the user can get them from below the ground plane.
+-- you can throw them. Moon gravity, of course. They can roll for a while if they land right.
+-- I was gonna say "Keep them in-bounds of the play area" but,
+-- EagleCat flies out on a sortie to retrieve orbs that are thrown more than twice the distance out of bounds or land behind a hill.
+-- you bump them and push them out of your way if you run into them. Requires a simple rag-doll outline of what volume a space man's appendages, torso, head, and legs might occupy. (Maybe I make you build in support for Vive Ultimate Trackers for v1.2)
+-- initial placement of Settings panel doesn't obstruct the sound orbs. It's farther out at the edge of Moon Base Alpha, and the orbs, if above ground, are spaced the other 1/7th of the way around the moon base.
+-- As a visual, a thin static repulsor field effect acts as a Drum Stand to suspend them off the ground. Maybe some bobble-headed wobble and bounce when the user bumps them.
+-- If the sound orbs are underground, a surface-level note display copies the look of the Moon Base Alpha, simple white, simple geometry of the note wedges. Trigger-clickable, of course. (Foot stompable if using Ultimate Trackers v1.2)
+-- Shows notes display in MB Alpha model when placed underground. I've got a good idea for this one: I put an image and brief note in the 1.1 context.
+-- refine omega animation. Leaving a fluorescent trace where the circles move will leave a better (after)image of the letter being drawn, and makin the smaller circles even smaller will reach and illuminate all the little nooks and crannies.
+-- Project sun energy onto Moon Base Alpha with an Alpha character at some point, maybe if a fireball hits the base or something (hard to do because they come out the opposite hemisphere from where they go in)
+-- Let sound source (speaker) be separate from the notes orb objects.
+-- Spatial sound: Look into Atmoky TrueSpatial for Unity (or go whole hog and learn FMOD too). Costs money for commercial release but we can learn from it and show it to a few friends.
+

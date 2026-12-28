@@ -1,0 +1,33 @@
+Fixes:
+Pictures on the wall are blank.
+Tempo orbs exist in the blue room. Need to set them to invisible, at least ones at this angle, and only make them visible when the "exit the door" action triggers.
+Many textures are missing in the bedroom. Wood is white, not a deep, rich color. Certainly not Corinthian Leather.
+Floor patterns are missing.
+Furniture doesn't cast shadows.
+
+Tempo orbs should slow but not stop. decrease the rate of deceleration. 
+Check the consistency of the animation. The tempo orb planet stops cold, but then the explody bits move forward as they did when the orbs were moving.
+
+
+
+Finishing touches:
+Make the blanket on the bed drape closer to the floor.
+Ambient music needs to be already playing (muted until passing through door, then increasing in volume quickly to normal level). Hide all control panels during the trip, so we come back to an uncluttered moon.
+Start on a random "song", not always Luminous Drift.
+Transition to a random song, not always the next one.
+System panel's top color should reflect system load: Yellow for light, Orange for medium, Red for "burninating"
+The energy beams shouldn't shoot toward the approaching tempo orbs. They should spread out like a net or hammok, widening to catch and envelope the tempo orbs, cradling the orbs in their gentle energy, then blowing them up.
+The oily effect on the monolith needs some sheen or specular highlights. It's very flat looking.
+I think the "blue lines" on the monolith should stay while the Leave as if the beams were coming runs through its phases. The panes look a little naked without the blue lines there to give them a bit of extra dimension. I don't know the radius of those blue lines, I think they must be thin cylinders. 
+The monolith de-rezzing as the result of the red shield not being enough to protect it from the energy beam can have a sound. 
+Each cannon ball shooting out of the sun should last a bit longer but ablate to a smaller size, leaving a dissipating trail of smoke in its wake. The smoke only widens and dissipates, it doesn't blow in the (non-existent) wind or fall towards the surface. 
+Trigger-drags over the sound orbs should not trigger two adjacent notes. Suppress the triggering of the note (and any visuals) if the adjacent note was triggered. This way, chromatic scale will sound an order of magnitude better, and the circle of fifths ones will be a little more pleasantly spaced. Notes on different sound orbs, even if visually adjacent, trigger no matter. Only suppress adjacent notes within the same sound orb.
+A nice upshoot of this will be running the trigger around an orb. Every other note, but an odd number of notes, will give a nice tintinnabulation. 
+If two sound orbs are atop each other, just snap them together. As it is, they can be place just about over each other without triggering a snap-together. Now, agreed, if their faces are pointed different directions, then don't fling one around and snap it. 
+In fact, constrain movement of the sound orbs such that one can't be inside another. To assist in snapping, pushing one nearer another will gimbal the one you're holding to adjust to and eventually conform with the x-y plane of the other. For cases where both are held, conform the orb in the right hand to the one held in the left hand. 
+The "hand over the edge of the boat" effect only looks good on the mottled cloud colors as seen at about 00:23 of the video you posted. 
+For the musiclike section, let the user drop whole and half notes in neon colors. The XOR or composite effects look to leave a nasty ring around the shapes. Drop the notes on any of the three panes on either side, so some are farther behind.
+For the Mondrian section, drop circles of cyan, magenta, and dark orange. Again, if it keeps making the halos, don't do those effects, just use ones that multiply the color, again randomly on all three panes each side.
+For the hollow shapes, for one, they are all in basic lines as they fly towards the viewer. Randomize the vertical placement of the shapes that are there more. 
+The user can drop shapes, but the off-hand thumbstick will control the color value around an unseen color wheel!!!  The on-hand thumbstick will, at the four directions, do squares, triangles, hexagons, plus signs.
+On the part where it's above and below, the trigger pull adds triangles of mostly-opaque black. On-hand thumbstick controls size, up larger, down smaller. Off-hand thumbstick indicates the angle. It doesn't rotate the angle value slowly. Rather, the direction it's pushed, the triangle points that way. The triangles are equilateral and solid fill.
