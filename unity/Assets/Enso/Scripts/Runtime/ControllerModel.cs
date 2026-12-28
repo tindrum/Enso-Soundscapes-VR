@@ -3,7 +3,7 @@
 // The shape, its picture and the moving buttons come from the headset itself, through
 // Valve's Render Models feature, so there is no 3D model in the project and the picture
 // matches whatever controllers are in use. glTFast turns the headset's data into Unity
-// objects. If the headset offers no model, a plain handle stands in for it.
+// objects. If the headset offers no model, StandInController.cs stands in for it.
 //
 // Based on RenderModelLoader.cs in Valve's Render Model sample, Copyright (c) 2025
 // Valve Software, BSD 3-Clause (see Packages/com.valvesoftware.openxr.utils/LICENSE.md).
@@ -36,7 +36,7 @@ namespace Enso.UnityApp
         CancellationTokenSource loading;
         ulong modelId, failedId; // 0 for none
         Shown shown;
-        GameObject standIn;
+        StandInController standIn;
         float missing;
 
         /// <summary>A model that has finished loading.</summary>
@@ -58,7 +58,7 @@ namespace Enso.UnityApp
             go.transform.SetParent(origin, false);
             var c = go.AddComponent<ControllerModel>();
             c.userPath = userPath;
-            c.standIn = StandIn(name, origin);
+            c.standIn = StandInController.Create(name, origin, userPath == ValveOpenXRRenderModelFeature.UserPaths.LeftHand);
             c.loadBudget = go.AddComponent<TimeBudgetPerFrameDeferAgent>();
             // It wants a fraction of a frame, and counts 30 frames a second when no rate is set.
             c.loadBudget.SetFrameBudget(LoadSecondsPerFrame * (Application.targetFrameRate > 0 ? Application.targetFrameRate : 30));
@@ -87,13 +87,13 @@ namespace Enso.UnityApp
 
             missing = p.Tracked && !located ? missing + Time.unscaledDeltaTime : 0;
             bool useStandIn = missing > StandInAfter;
-            if (useStandIn && !standIn.activeSelf)
+            if (useStandIn && !standIn.gameObject.activeSelf)
                 Debug.LogWarning("[Enso] No controller model for " + userPath + ", so a plain handle is shown. Render models: " +
                     (feature == null ? "feature is off" : !feature.IsAvailable ? "not supported by this headset software" :
                      shown != null ? "loaded, but its position is unknown" : loading != null ? "still loading" :
                      failedId != 0 ? "failed to load" : "none offered"));
-            SetActive(standIn, useStandIn);
-            if (useStandIn) standIn.transform.SetPositionAndRotation(p.Origin, Quaternion.LookRotation(p.Direction));
+            SetActive(standIn.gameObject, useStandIn);
+            if (useStandIn) standIn.Show(p);
         }
 
         bool Place(Pose pose)
@@ -248,35 +248,12 @@ namespace Enso.UnityApp
             }
         }
 
-        static Material NewMaterial(Color color)
+        internal static Material NewMaterial(Color color)
         {
             var template = Resources.Load<Material>("EnsoMaterials/EnsoController");
             var m = template != null ? new Material(template) : new Material(Shader.Find("Enso/Controller"));
             m.SetColor(MaterialProperty.BaseColor, color);
             return m;
-        }
-
-        /// <summary>A handle and a head, just behind where the ray starts.</summary>
-        static GameObject StandIn(string name, Transform origin)
-        {
-            var root = new GameObject(name + " Stand-in Controller");
-            root.SetActive(false);
-            root.transform.SetParent(origin, false);
-            var mat = NewMaterial(new Color(0.35f, 0.37f, 0.42f));
-            Part(PrimitiveType.Sphere, new Vector3(0, -0.008f, -0.03f), Quaternion.identity, new Vector3(0.05f, 0.035f, 0.06f));
-            Part(PrimitiveType.Capsule, new Vector3(0, -0.045f, -0.08f), Quaternion.Euler(55, 0, 0), new Vector3(0.032f, 0.055f, 0.032f));
-            return root;
-
-            void Part(PrimitiveType type, Vector3 pos, Quaternion rot, Vector3 size)
-            {
-                var go = GameObject.CreatePrimitive(type);
-                Destroy(go.GetComponent<Collider>()); // the ray must not hit your own controller
-                go.transform.SetParent(root.transform, false);
-                go.transform.localPosition = pos;
-                go.transform.localRotation = rot;
-                go.transform.localScale = size;
-                go.GetComponent<MeshRenderer>().sharedMaterial = mat;
-            }
         }
     }
 }

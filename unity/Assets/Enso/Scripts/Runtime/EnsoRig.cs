@@ -9,6 +9,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR;
+using UnityEngine.XR.OpenXR;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -235,6 +236,29 @@ namespace Enso.UnityApp
             if (rumble > 0) dev.SendHapticImpulse(0, rumble, 0.05f);
         }
 
+        /// <summary>
+        /// Once per run, a few seconds after the headset is tracked: how VR is set up, for finding out why a headset
+        /// shows something wrong. A right picture has both eyes, and eyes at your real height above the floor.
+        /// </summary>
+        void Report()
+        {
+            if (reported || !headTracked || (trackedFor += Time.unscaledDeltaTime) < ReportAfter) return;
+            reported = true;
+            Debug.Log("[Enso] VR: " + OpenXRRuntime.name + " " + OpenXRRuntime.version + ", headset " + InputDevices.GetDeviceAtXRNode(XRNode.Head).name +
+                ", " + SystemInfo.graphicsDeviceType + ", " + XRSettings.stereoRenderingMode + ", " + BuiltFor +
+                ". Floor " + (floorKnown ? "known" : "NOT known, so 1.6 m is assumed") + ", eyes " + Head.position.y.ToString("0.00") + " m above it. Controllers: " +
+                (controllerName == "" ? "none yet" : controllerName) + ".");
+        }
+
+#if UNITY_ANDROID
+        const string BuiltFor = "build target Android";
+#else
+        const string BuiltFor = "build target PC";
+#endif
+        const float ReportAfter = 5; // seconds
+        float trackedFor;
+        bool reported;
+
         static void Tilt(Pointer p) => p.Tilting?.Tilt(p.Stick, p.StickClick);
 
         void Update()
@@ -255,6 +279,7 @@ namespace Enso.UnityApp
                 UpdateController(left, XRNode.LeftHand, ref leftHasBumper);
                 UpdateController(right, XRNode.RightHand, ref rightHasBumper);
                 if (left.Tracked || right.Tracked) ButtonWords.NoBumper = !(left.Tracked && leftHasBumper || right.Tracked && rightHasBumper);
+                Report();
                 Tilt(left);
                 Tilt(right);
             }

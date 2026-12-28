@@ -107,6 +107,8 @@ namespace Enso.UnityApp
         bool wasPressed;
         bool sweeping;                // the trigger went down on nothing that uses it, so it plays the sound orbs it comes across
         const float GripOn = 0.25f, GripOff = 0.15f; // lets go at a looser squeeze than it takes hold, so it doesn't flicker
+        /// <summary>The grip is squeezed hard enough to hold something.</summary>
+        public bool Gripping => gripping;
         bool gripping, wasBumper;
         const float BumperSettle = 0.05f; // seconds that the bumper must stay up to count as let go, in case its switch bounces
         float bumperSeen = -1;

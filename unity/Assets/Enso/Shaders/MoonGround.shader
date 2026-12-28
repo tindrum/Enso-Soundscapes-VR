@@ -20,6 +20,7 @@ Shader "Enso/Moon Ground"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON
             #include "UnityCG.cginc"
             #include "MoonLight.cginc"
 
