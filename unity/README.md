@@ -363,8 +363,7 @@ OpenXR is already in the project's package list, so there is nothing to install.
 
 #### Your controllers in VR
 
-There are no controller models in the project: the headset supplies them, so they match
-the controllers you hold. Two packages do the work, and both arrive with the project:
+The headset supplies the models of the controllers, so they match the ones you hold. Two packages do the work, and both arrive with the project:
 
 - **Valve OpenXR Utilities** 1.1.0 asks the headset for the models. It is a copy inside
   `Packages/com.valvesoftware.openxr.utils`, because installing it from GitHub needs Git
@@ -376,8 +375,18 @@ the controllers you hold. Two packages do the work, and both arrive with the pro
 Models** for PC and Android whenever the project opens, along with the **Steam Frame
 Controller Profile**, which Enso needs for the bumpers. Leave Valve's other features off.
 
-If the headset offers no model within 3 seconds, a plain gray controller with labels appears instead, and
-the log says why (search it for `No controller model`).
+If the headset offers no model within 3 seconds, Enso shows one of its own, with labels, and
+the log says why (search it for `No controller model`). On a PC with SteamVR it has models for three kinds of headset:
+
+| Headset | Controllers shown |
+|---|---|
+| VIVE XR Elite, Focus 3 | HTC's, with the ring |
+| Meta Quest 3 and 3S | Touch Plus |
+| VIVE and VIVE Pro series | The wands with a round touchpad. Only the model: Enso hasn't been tried with them |
+
+Any other headset gets a plain gray controller. Enso reads the headset's name from SteamVR's settings file
+(`steamvr.vrsettings`). Search the Console for `SteamVR's headset` to see that name and which model Enso chose. The models are in
+`Resources/EnsoControllers`, and `KnownHeadsets.cs` matches them to the names.
 
 ### Play on the Frame from a PC (SteamVR) — easiest to start with
 
@@ -401,7 +410,7 @@ Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequ
 
 6. For **Real room**, turn on **MR with passthrough** in VIVE Hub's VIVE Streaming settings. Without it the room is black. If the option isn't there, [HTC's post](https://forum.htc.com/topic/16076-pc-vrvbs-vive-streaming-mr-with-passthrough-update-sep19-2024/) says how to unlock it.
 
-The controllers show as gray stand-ins with lettered buttons. SteamVR does offer models of them, but Enso can't find out where they are: two red lines
+Enso brings its own models of these controllers. SteamVR does offer models of them, but Enso can't find out where they are: two red lines
 in the Console say `xrLocateSpace failed with XrResult HandleInvalid`, one per hand. They do no other harm.
 
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
@@ -518,7 +527,7 @@ Other differences from the web version:
 Original [Enso Soundscapes](https://enso.btribble.com/) by Bill Tribble
 ([source code](https://github.com/BillTribble/Enso-Soundscapes), MIT license). Piano samples: Salamander Grand
 Piano V3 by Alexander Holm (CC BY 3.0). Controller models: Valve OpenXR Utilities
-(BSD 3-Clause) and Unity glTFast.
+(BSD 3-Clause), Unity glTFast and the WebXR Input Profiles (MIT).
 
 [CREDITS.md](CREDITS.md) lists everything made by others, with its source and license. The app shows the
 short version on the **About** panel. If you add something made by someone else, add it to both; the panel's words are in `AboutPanel.cs`.

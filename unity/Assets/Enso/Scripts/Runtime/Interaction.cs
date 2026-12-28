@@ -76,6 +76,9 @@ namespace Enso.UnityApp
     {
         public Vector3 Origin, Direction = Vector3.forward;
         public Quaternion Rotation = Quaternion.identity; // of the hand. The mouse has the ray's
+        public Vector3 GripOrigin;    // the middle of the controller's handle, in your palm
+        public Quaternion GripRotation = Quaternion.identity; // and how the handle is turned
+        public string DeviceName = ""; // what the headset software calls the controller
         public Vector2 Stick;         // thumbstick, -1..1 (right and forward = +1)
         /// <summary>The thumbstick, for the control that the trigger holds. Zero until it has been in the middle, so a push that began earlier doesn't move it.</summary>
         public Vector2 ControlStick => stickFresh ? Stick : Vector2.zero;

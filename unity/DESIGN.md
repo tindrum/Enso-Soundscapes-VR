@@ -426,9 +426,9 @@ The app centers your position at launch, but not the way you face. Going farther
 
 **What it does.** The headset supplies the controllers' models. "Real room" shows its cameras in place of the sky and the moon.
 
-**Claude's choices.** A gray controller with a labeled trigger, grip and A or X stands in if no model arrives within 3 seconds; the log then says why. Its labels only show while you look at your hand, so they don't cover the music. Real room is off at launch. Quitting ends the Android process, because Steam otherwise says Resume and not Play.
+**Claude's choices.** A controller with a labeled trigger, grip and A or X stands in if no model arrives within 3 seconds; the log then says why. On a PC it is a model of the real one for three kinds of headset (VIVE XR Elite, Quest 3, VIVE Pro), and plain gray for all others. Its labels only show while you look at your hand, so they don't cover the music. Real room is off at launch. Quitting ends the Android process, because Steam otherwise says Resume and not Play.
 
-**Files.** `ControllerModel.cs`, `StandInController.cs` (sizes, places and colors at the top and in `Build`), `PassThrough.cs`, `AndroidLaunch.cs`, `Editor/EnsoOpenXRFeatures.cs`, `Editor/EnsoAndroidManifest.cs`, `SteamFrame/enso-start-fix.py`, `Packages/com.valvesoftware.openxr.utils`.
+**Files.** `ControllerModel.cs`, `StandInController.cs` (sizes, places and colors at the top and in `Build`), `ReadyModel.cs` and `Core/KnownHeadsets.cs` (Enso's own models, and which headset gets which), `Resources/EnsoControllers`, `PassThrough.cs`, `AndroidLaunch.cs`, `Editor/EnsoOpenXRFeatures.cs`, `Editor/EnsoAndroidManifest.cs`, `SteamFrame/enso-start-fix.py`, `Packages/com.valvesoftware.openxr.utils`.
 
 **Traps**
 
@@ -439,13 +439,15 @@ The app centers your position at launch, but not the way you face. Going farther
 - Every shader needs the line `#pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON` as well as the `UNITY_..._STEREO` macros. The moon's four shaders lacked it,
   and on the first PC run, with Android as the active build target, the moon base showed in the left eye only. That it was the cause isn't proven.
 - Five seconds after the headset is tracked, the Console gets a line that starts with `[Enso] VR:`. It gives the OpenXR runtime, render mode, build target, eye height and controllers.
-- On the XR Elite, SteamVR's controller models load, but Valve's package can't locate them (`xrLocateSpace`: HandleInvalid), so the gray stand-ins show. Not known yet: whether the bad handle is the model's or Unity's.
+- On the XR Elite, SteamVR's controller models load, but Valve's package can't locate them (`xrLocateSpace`: HandleInvalid), so Enso's own model shows. Not known yet: whether the bad handle is the model's or Unity's.
+- SteamVR calls most controllers Oculus Touch, so `ReadyModel.cs` reads the headset's name from `steamvr.vrsettings`. What it says for the XR Elite isn't known yet; if it doesn't match, the Console line `SteamVR's headset` has the words to add to `KnownHeadsets.cs`.
+- Enso's own models have their middle at the grip pose. A new one from the WebXR Input Profiles fits without measuring; any other must be moved to that point first.
 - In the PC version A and X work even if a bumper is reported, in case SteamVR presents another headset's controllers as the Frame's.
 - Steam's menu can open over Enso at launch, and nothing inside the app can close it. The helper in `SteamFrame` does. It must be installed once on each headset.
 - If Steam's poster shows an old number, restart the headset after installing.
 - Unity's Built-in Render Pipeline, which Enso uses, is marked for removal but supported through 6.7.
 
-**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. A Windows build of the PC version; on an HTC Vive XR Elite it has only run from the Editor.
+**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. Enso's own controller models on any headset. The VIVE wands: they have a touchpad, a menu button and no A or X, so nothing does the bumper's job, and Unity's HTC Vive Controller Profile is off. A Windows build of the PC version; on an HTC Vive XR Elite it has only run from the Editor.
 
 ## Photosensitive safe
 

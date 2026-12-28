@@ -216,6 +216,9 @@ namespace Enso.UnityApp
             p.Origin = origin.TransformPoint(pos);
             p.Rotation = origin.rotation * rot;
             p.Direction = p.Rotation * Vector3.forward;
+            bool palm = dev.TryGetFeatureValue(CommonUsages.devicePosition, out Vector3 gripAt) & dev.TryGetFeatureValue(CommonUsages.deviceRotation, out Quaternion gripTurned);
+            p.GripOrigin = palm ? origin.TransformPoint(gripAt) : p.Origin;
+            p.GripRotation = palm ? origin.rotation * gripTurned : p.Rotation;
             bool trig = false;
             if (dev.TryGetFeatureValue(CommonUsages.triggerButton, out bool tb)) trig = tb;
             if (!trig && dev.TryGetFeatureValue(CommonUsages.trigger, out float tv)) trig = tv > 0.55f;
@@ -225,7 +228,7 @@ namespace Enso.UnityApp
             hasBumper = dev.TryGetFeatureValue(BumperUsage, out bool bumper);
             p.Bumper = bumper;
             if (!hasBumper || FaceButtonToo) p.Bumper |= dev.TryGetFeatureValue(CommonUsages.primaryButton, out bool a) && a;
-            controllerName = dev.name;
+            controllerName = p.DeviceName = dev.name;
             p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
             p.StickClick = dev.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool click) && click;
             p.Update();

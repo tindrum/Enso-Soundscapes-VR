@@ -1,9 +1,10 @@
 // Enso Soundscapes (Unity port) — shows the controller you are holding.
 //
 // The shape, its picture and the moving buttons come from the headset itself, through
-// Valve's Render Models feature, so there is no 3D model in the project and the picture
+// Valve's Render Models feature, so the picture
 // matches whatever controllers are in use. glTFast turns the headset's data into Unity
 // objects. If the headset offers no model, StandInController.cs stands in for it.
+// The one exception is ReadyModel.cs: a few well-known controllers, for when that fails on a PC.
 //
 // Based on RenderModelLoader.cs in Valve's Render Model sample, Copyright (c) 2025
 // Valve Software, BSD 3-Clause (see Packages/com.valvesoftware.openxr.utils/LICENSE.md).
@@ -58,10 +59,10 @@ namespace Enso.UnityApp
             go.transform.SetParent(origin, false);
             var c = go.AddComponent<ControllerModel>();
             c.userPath = userPath;
-            c.standIn = StandInController.Create(name, origin, userPath == ValveOpenXRRenderModelFeature.UserPaths.LeftHand);
             c.loadBudget = go.AddComponent<TimeBudgetPerFrameDeferAgent>();
             // It wants a fraction of a frame, and counts 30 frames a second when no rate is set.
             c.loadBudget.SetFrameBudget(LoadSecondsPerFrame * (Application.targetFrameRate > 0 ? Application.targetFrameRate : 30));
+            c.standIn = StandInController.Create(name, origin, userPath == ValveOpenXRRenderModelFeature.UserPaths.LeftHand, c.loadBudget);
             var settings = OpenXRSettings.Instance;
             var feature = settings != null ? settings.GetFeature<ValveOpenXRRenderModelFeature>() : null;
             if (feature != null && feature.enabled)
@@ -88,7 +89,7 @@ namespace Enso.UnityApp
             missing = p.Tracked && !located ? missing + Time.unscaledDeltaTime : 0;
             bool useStandIn = missing > StandInAfter;
             if (useStandIn && !standIn.gameObject.activeSelf)
-                Debug.LogWarning("[Enso] No controller model for " + userPath + ", so a plain handle is shown. Render models: " +
+                Debug.LogWarning("[Enso] No controller model for " + userPath + ", so Enso shows one of its own. Render models: " +
                     (feature == null ? "feature is off" : !feature.IsAvailable ? "not supported by this headset software" :
                      shown != null ? "loaded, but its position is unknown" : loading != null ? "still loading" :
                      failedId != 0 ? "failed to load" : "none offered"));
@@ -198,19 +199,19 @@ namespace Enso.UnityApp
         }
 
         /// <summary>Builds the objects, and remembers which is which: names in the hierarchy can be changed or repeated.</summary>
-        sealed class Nodes : GameObjectInstantiator
+        internal sealed class Nodes : GameObjectInstantiator
         {
             readonly GltfImport gltf;
 
             public Nodes(GltfImport gltf, Transform parent) : base(gltf, parent, null,
                 new InstantiationSettings { Mask = ComponentType.Mesh, SceneObjectCreation = SceneObjectCreation.Never }) => this.gltf = gltf;
 
-            public Transform Find(string name)
+            public Transform Find(string name, bool optional = false)
             {
                 var all = gltf.GetSourceRoot().Nodes;
                 for (int i = 0; i < all.Count; i++)
                     if (all[i].name == name && m_Nodes.TryGetValue((uint)i, out var go)) return go.transform;
-                Debug.LogWarning("[Enso] The controller model has no part called " + name + ".");
+                if (!optional) Debug.LogWarning("[Enso] The controller model has no part called " + name + ".");
                 return null;
             }
         }
@@ -221,7 +222,7 @@ namespace Enso.UnityApp
         /// Uses Enso's own shader instead of glTFast's. Theirs need Unity lights, which this scene doesn't have,
         /// and variants that a build strips unless it is told about them.
         /// </summary>
-        sealed class ControllerMaterials : MaterialGenerator
+        internal sealed class ControllerMaterials : MaterialGenerator
         {
             protected override Material GenerateDefaultMaterial(bool pointsSupport = false) => NewMaterial(Color.gray);
 
