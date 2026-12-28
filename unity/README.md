@@ -200,7 +200,7 @@ Every piece is a file of its own, so you can change or replace one without touch
 | Bed, with bedding and pillows | `bed.blend` | `bed.fbx` |
 | Ottoman, sofa, desk | `ottoman.blend`, `sofa.blend`, `desk.blend` | the same names |
 | Ink jar, quill and paper | `ink-and-quill.blend` | `ink-and-quill.fbx` |
-| Paintings with their frames | `painting-pastoral.blend`, `painting-portrait.blend`, `painting-gallery.blend` | the same names |
+| Paintings with their frames | `painting-pastoral.blend`, `painting-portrait.blend`, `painting-gallery.blend`, `painting-hidden.blend` | the same names |
 
 - **Colors, gloss and relief:** the materials are in `Resources/EnsoBedroom/Materials`. Click one, such as *Turquoise fabric*, and change it in the
   Inspector. Everything of that material changes.
@@ -211,8 +211,8 @@ Every piece is a file of its own, so you can change or replace one without touch
 - **Materials go by name.** A material in Blender called *Wood* gets `Wood.mat`. If you use a new name, make a material with that name in the Materials
   folder, with the shader **Enso → Bedroom**. In the closet doors, the part that turns must be called *Handle*, with its origin on the spindle.
 - **Something else in the closet:** export it as a new model, and put its name in the **Layout** table where `sputnik` is.
-- **The hidden painting:** save its picture as `painting-hidden.png` in the Textures folder, and it hangs behind the painting named in `HidesBehind` in `Bedroom.cs`,
-  as large as that one can cover. Without the picture there is only wall.
+- **The hidden painting:** `painting-hidden.blend`, in an alcove in the wall behind the pastoral, over the bed. To give it a better picture, save that over
+  `painting-hidden.png`, cropped to the canvas (it is 0.50 x 0.64 m, so about 4 wide to 5 high). The alcove itself is part of `room.blend`, with *Bone white* on its sides.
 - **How the paintings swing:** the numbers are at the top of `PictureSwing.cs`. More *Scrape* stops them sooner and lets them rest at a steeper slant.
 - **The leather on the desk** is one picture, `desk-leather.png`, gold border included.
 - **Light:** there are no lamps. Where less light reaches, under the bed or in a corner, is stored in each model's vertex colors, called *Light*. A new
@@ -225,6 +225,7 @@ Every piece is a file of its own, so you can change or replace one without touch
 | `painting-portrait.png` | *Girl with a Pearl Earring* by Johannes Vermeer, about 1665. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg), public domain |
 | `painting-pastoral.png` | *The Hay Wain* by John Constable, 1821. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_(1821).jpg), public domain |
 | `painting-gallery.png` | *A picture gallery with two men examining a seal and a red chalk drawing, and a monkey present* by David Teniers the Younger, 17th century. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:David_Teniers_II_-_A_picture_gallery_with_two_men_examining_a_seal_and_a_red_chalk_drawing,_and_a_monkey_present.jpg), public domain |
+| `painting-hidden.png` | *Sunset* by Elton Crotser, straightened from a photo by Daniel |
 | `painting-scrape.ogg` | Made for this app |
 | `door-handle-down.ogg`, `door-handle-up.ogg` | Cut from `sounds/vladlen230-doorhandle_01-339239.mp3` by vladlen230, Pixabay (Pixabay Content License) |
 
