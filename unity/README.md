@@ -211,7 +211,7 @@ Every piece is a file of its own, so you can change or replace one without touch
 - **Materials go by name.** A material in Blender called *Wood* gets `Wood.mat`. If you use a new name, make a material with that name in the Materials
   folder, with the shader **Enso → Bedroom**. In the closet doors, the part that turns must be called *Handle*, with its origin on the spindle.
 - **Something else in the closet:** export it as a new model, and put its name in the **Layout** table where `sputnik` is.
-- **The hidden painting:** `painting-hidden.blend`, in an alcove in the wall behind the picture gallery. To give it a better picture, save that over
+- **The hidden painting:** `painting-hidden.blend`, in an alcove in the wall behind the pastoral, over the bed. To give it a better picture, save that over
   `painting-hidden.png`, cropped to the canvas (it is 0.50 x 0.64 m, so about 4 wide to 5 high). The alcove itself is part of `room.blend`, with *Bone white* on its sides.
 - **How the paintings swing:** the numbers are at the top of `PictureSwing.cs`. More *Scrape* stops them sooner and lets them rest at a steeper slant.
 - **The leather on the desk** is one picture, `desk-leather.png`, gold border included.

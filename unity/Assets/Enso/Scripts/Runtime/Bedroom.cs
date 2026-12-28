@@ -41,10 +41,10 @@ namespace Enso.UnityApp
             new Place("door-casing", 0, 0, DoorWall, 0),
             new Place("bed", 0, 0, FarWall, 180),
             new Place("painting-pastoral", 0, 2.28f, FarWall, 180),
+            new Place(HiddenPainting, 0, 2.28f, FarWall + AlcoveDepth, 180),
             new Place("ottoman", 0, 0, FarWall - 2.18f, 180),
             new Place("sofa", -Width / 2, 0, Middle, 90),
             new Place("painting-gallery", -Width / 2, 1.76f, Middle, 90),
-            new Place(HiddenPainting, -Width / 2 - AlcoveDepth, 1.76f, Middle, 90),
             new Place("desk", Width / 2, 0, DeskAt, -90),
             new Place("ink-and-quill", Width / 2 - 0.41f, 0.7705f, DeskAt + 0.17f, -90),
             new Place("painting-portrait", Width / 2, 1.85f, DeskAt, -90),
@@ -56,7 +56,7 @@ namespace Enso.UnityApp
             new Place("sputnik", Width / 2 + 0.62f, 0, Middle, -90),
         };
 
-        // The wall behind the picture gallery has an alcove, 1.10 x 0.86 m, which is part of the model of the room. The hidden painting hangs
+        // The wall behind the pastoral has an alcove, 1.20 x 0.84 m, which is part of the model of the room. The hidden painting hangs
         // in it. To give it a better picture, save that over painting-hidden.png in the Textures folder.
         const string HiddenPainting = "painting-hidden";
         const float AlcoveDepth = 0.064f;
