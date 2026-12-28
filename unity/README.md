@@ -213,6 +213,9 @@ Every piece is a file of its own, so you can change or replace one without touch
 - **Something else in the closet:** export it as a new model, and put its name in the **Layout** table where `sputnik` is.
 - **The hidden painting:** `painting-hidden.blend`, in an alcove in the wall behind the pastoral, over the bed. To give it a better picture, save that over
   `painting-hidden.png`, cropped to the canvas (it is 0.50 x 0.64 m, so about 4 wide to 5 high). The alcove itself is part of `room.blend`, with *Bone white* on its sides.
+- **In the other alcoves:** behind the picture gallery, 1.10 x 0.86 m and 45 cm deep, stands `icosahedron.blend`; behind the portrait, 0.53 x 0.63 m and 40 cm deep,
+  `dodecahedron.blend`. Their colors are the materials *Dark blue* and *Yellow*. To put something else there, export it as a new model and change the name in the
+  **Layout** table. The alcoves themselves are part of `room.blend`.
 - **How the paintings swing:** the numbers are at the top of `PictureSwing.cs`. More *Scrape* stops them sooner and lets them rest at a steeper slant.
 - **The leather on the desk** is one picture, `desk-leather.png`, gold border included.
 - **Light:** there are no lamps. Where less light reaches, under the bed or in a corner, is stored in each model's vertex colors, called *Light*. A new
