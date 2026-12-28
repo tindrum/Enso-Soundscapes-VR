@@ -77,8 +77,8 @@ notes appear above it, and a letter on every note. They fade when you look for s
 |---|---|
 | More brown ground | Louder. At full volume the nose points almost straight down, and it is all ground |
 | More blue sky | Quieter. When muted the nose points almost straight up: all sky, and gray |
-| The airplane banks left, so the horizon tips clockwise | A deeper octave |
-| The airplane banks right, so the horizon tips counterclockwise | A higher octave |
+| The horizon turns counterclockwise, so the black line leans left | A deeper octave |
+| The horizon turns clockwise, so the black line leans right | A higher octave |
 | The black line across the horizon | It is upright at the middle of the octaves, and always in sight, even when the horizon isn't. The white marks on the edge are one octave apart |
 
 You don't turn the gauge itself. It only follows the bumper's drags.

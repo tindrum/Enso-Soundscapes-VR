@@ -36,7 +36,7 @@ the mouse and keyboard.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - On the notes, the trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down
     for the volume, all the way down to mute. The core shows both like an airplane's artificial horizon: more ground is louder, more sky
-    is quieter, and it banks left for deeper and right for higher. **Orb control: Advanced** on the System panel lets one slanted drag change both. Click the bumper to switch between all 12 notes and the key.
+    is quieter, and its black line leans left for deeper and right for higher. **Orb control: Advanced** on the System panel lets one slanted drag change both. Click the bumper to switch between all 12 notes and the key.
     Volumes start low, with plenty of room to turn up.
   - Each orb also has an octave dial on its left side and a volume slider on its right, for the trigger. In a stack, orbs use the first one's octave and
     volume, unless you open the blue cover under the dial and flip the switch to LOCAL. The dial and slider keep the orb's own settings meanwhile,
