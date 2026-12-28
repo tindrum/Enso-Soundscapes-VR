@@ -11,7 +11,7 @@ What isn't repeated here:
 - One part of the app has its notes in [SPOILERS-AHEAD.md](SPOILERS-AHEAD.md) instead. **Read its builder's notes before you change code in `Scripts/Runtime`,** because
   several shared classes have hooks for it.
 
-Written 2026-12-28, at pull request #85, from the project's working notes and checked against the code. Where the two disagree later, the code is right.
+Written 2026-12-28, at pull request #85 and brought up to #90, from the project's working notes and checked against the code. Where the two disagree later, the code is right.
 
 **How to read them.** *Daniel's rules* were asked for, so check with Daniel before you change them. *Claude's choices* filled a gap and nobody
 asked for them, so change them freely. *Tune* names the numbers to turn. File names are in `Assets/Enso/Scripts/Runtime` unless a folder is given;
@@ -56,7 +56,7 @@ Most changes were compiled and drawn outside Unity, merged, and then tried by Da
 | #71 | Snapping, and sweeps that skip neighboring notes, are well liked. Asked for the changes in #77 to #79 |
 
 **Nothing after #71 has been reported on the headset yet.** That is: Reset layout on the control panel (#74), three craters (#75), the horizon turning the other way (#77),
-panels and sound orbs starting at the city's edge (#78), and beams that a planet pushes apart (#79). A few older things have also never been commented on. They are named under *Not tried* below.
+panels and sound orbs starting at the city's edge (#78), beams that a planet pushes apart (#79), and calmer notes on the sound orbs (#88). A few older things have also never been commented on. They are named under *Not tried* below.
 "Not tried" means that no report is known, not that it is broken.
 
 ## Rules for the whole app
@@ -450,9 +450,11 @@ The app centers your position at launch, but not the way you face. Going farther
 
 **Files.** `Photosensitive.cs`; the words are `SafeText` and `UnsafeText` in `ControlPanel.cs`.
 
+**Tune.** `CalmRise`, `CalmMusicRise` and `CalmFade` in `VoiceOrb.cs`: with the box checked, a note lights slowly and takes 2 seconds to fade, so one that is repeated stays lit and doesn't flash (#88).
+
 **For anything new that flashes:** ask `Photosensitive.Safe` in a script, multiply a crackle's clock by `Photosensitive.Pace`, or read `_FlashesAllowed` in a shader, where 0 means safe.
 
-**Traps.** It doesn't calm the notes on the sound orbs, the snap rings, the hatch domes, the real room or your own movement. The flash rate of most effects has never been measured, and nobody has tested the app officially. So promise nothing. Keep `HEALTH-AND-SAFETY.md` and `docs/health-and-safety.md` in step.
+**Traps.** It doesn't calm a quick sweep, which still lights many different notes one after another, the snap rings, the hatch domes, the real room or your own movement. Only the notes and one other effect have been measured, on pictures drawn outside the headset, and nobody has tested the app officially. So promise nothing. Keep `HEALTH-AND-SAFETY.md` and `docs/health-and-safety.md` in step.
 
 ## What is saved
 
