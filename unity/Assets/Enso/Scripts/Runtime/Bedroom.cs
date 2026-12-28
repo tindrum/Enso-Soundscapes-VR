@@ -21,7 +21,7 @@ namespace Enso.UnityApp
         /// The song that is playing when you step out, by its name on the control panel: Sunlit Atrium, Luminous Drift, Cathedral Glass,
         /// Weightless Orbit, Felt & Mist or Moss & Reel. It starts, unheard, when you first come near the doorway.
         /// </summary>
-        const string SongOutside = "Moss & Reel";
+        const string SongOutside = "Felt & Mist";
 
         // The room, in meters. Its length is the golden ratio times its width, and it is 18 feet high.
         const float Width = 9.6f, Length = 15.534f, Height = 5.486f;
