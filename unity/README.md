@@ -404,7 +404,7 @@ Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequ
 The controllers show as plain gray handles.
 
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
-SteamVR is expected to present them as **Oculus Touch**, which is why that profile must stay in the list above.
+SteamVR presents them as **Oculus Touch**, which is why that profile must stay in the list above.
 
 ### Standalone APK on the Frame
 
