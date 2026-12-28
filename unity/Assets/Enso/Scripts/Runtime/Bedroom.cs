@@ -84,6 +84,11 @@ namespace Enso.UnityApp
         // Unity goes by a renderer's sortingOrder before it looks at the queue, and some glows on the moon have one of up to 6. So
         // everything in the room has a higher one.
         const int RoomOrder = 100;
+        // Within the room, each shadow comes after what it falls on and before what stands there. It is drawn a little closer than
+        // it is, or it would flicker, and drawn last it would come through a thin thing just above it, such as the paper on the desk.
+        const int FloorShadows = RoomOrder + 1, Pieces = RoomOrder + 2, DeskShadows = RoomOrder + 3, OnDesk = RoomOrder + 4;
+        const int DoorwayOrder = RoomOrder + 5, HandsOrder = RoomOrder + 10;
+        const string ShadowPart = "Floor shadow"; // what it is called in the models
         const int ClearQueue = 3300, DoorwayQueue = 3390, HandsQueue = 3500, RaysQueue = 3600;
         const int RoomLayer = 8;
         const string Folder = "EnsoBedroom/";
@@ -219,7 +224,7 @@ namespace Enso.UnityApp
             foreach (var r in renderers)
             {
                 if (!usualOrder.ContainsKey(r)) usualOrder[r] = r.sortingOrder;
-                r.sortingOrder = RoomOrder + usualOrder[r];
+                r.sortingOrder = HandsOrder + usualOrder[r];
                 foreach (var m in r.sharedMaterials)
                 {
                     if (m == null || usualQueue.ContainsKey(m)) continue;
@@ -355,7 +360,19 @@ namespace Enso.UnityApp
             waltz.volume = 0;
 
             foreach (var t in room.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = RoomLayer;
-            foreach (var r in room.GetComponentsInChildren<Renderer>(true)) if (!first.Contains(r)) r.sortingOrder = RoomOrder;
+            foreach (var r in room.GetComponentsInChildren<Renderer>(true)) if (!first.Contains(r)) r.sortingOrder = OrderOf(r);
+        }
+
+        /// <summary>When this is drawn, among the things in the room.</summary>
+        int OrderOf(Renderer r)
+        {
+            if (r.sharedMaterial == doorwayWhite) return DoorwayOrder;
+            Transform piece = r.transform;
+            while (piece.parent != room.transform) piece = piece.parent;
+            if (piece.name == "room" || piece.name == "closet") return RoomOrder;
+            bool shadow = r.name == ShadowPart;
+            if (piece.name == "ink-and-quill") return shadow ? DeskShadows : OnDesk;
+            return shadow ? FloorShadows : Pieces;
         }
 
         /// <summary>One model at its place, in the app's materials.</summary>
