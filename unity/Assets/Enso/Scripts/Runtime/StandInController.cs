@@ -144,13 +144,14 @@ namespace Enso.UnityApp
                 {
                     gray.SetActive(false);
                     TakeOver(face, ready.Settings);
+                    if (p.IsWand) face.Label.text = "Menu: settings";
                     TakeOver(trigger, ready.Trigger);
                     TakeOver(grip, ready.Grip);
                 }
             }
             bool real = ready != null && ready.Loaded;
             if (real) ready.Show(p);
-            bool letters = ButtonWords.NoBumper;
+            bool letters = ButtonWords.Now != ButtonWords.Kind.Bumper;
             if (faceOnly.activeSelf != letters) faceOnly.SetActive(letters);
             if (bumper.At.gameObject.activeSelf == letters) bumper.At.gameObject.SetActive(!letters);
 
@@ -164,7 +165,7 @@ namespace Enso.UnityApp
             Vector3 toHand = transform.TransformPoint(HeadAt) - head.position;
             float wanted = Mathf.Min(Mathf.InverseLerp(LookGone, LookFull, Vector3.Angle(head.forward, toHand)), Mathf.InverseLerp(ArmGone, ArmFull, toHand.magnitude));
             shown = Mathf.MoveTowards(shown, wanted, Time.unscaledDeltaTime / FadeSeconds);
-            Label(face, head, letters && (!real || face.Real != null) ? shown : 0); // the wands have no A or X
+            Label(face, head, letters && (!real || face.Real != null) ? shown : 0);
             Label(bumper, head, letters || real ? 0 : shown);
             Label(trigger, head, shown);
             Label(grip, head, shown);

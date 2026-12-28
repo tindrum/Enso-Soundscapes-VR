@@ -434,7 +434,7 @@ The app centers your position at launch, but not the way you face. Going farther
 
 - Reading the blend mode while Play mode ends can crash the Editor, a Unity bug. So `PassThrough.cs` reads it once, half a second after switching on.
 - Without the Steam Frame controller profile, the controllers pose as Oculus Touch ones, which have no bumpers.
-- Controllers without a bumper use A (right) and X (left) for its job, which Daniel chose. `EnsoRig.cs` reads them, and `Core/ButtonWords.cs` changes *bumper* to *A/X*
+- Controllers without a bumper use A (right) and X (left) for its job, which Daniel chose. `EnsoRig.cs` reads them, and `Core/ButtonWords.cs` changes *bumper* to *A/X*, or to *menu button* on the VIVE wands,
   in the app's own words. So always write "bumper" in the app and in `monolith-guide.txt`, never "A/X", and pass new text through `ButtonWords.Fit`.
 - Every shader needs the line `#pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON` as well as the `UNITY_..._STEREO` macros. The moon's four shaders lacked it,
   and on the first PC run, with Android as the active build target, the moon base showed in the left eye only. That it was the cause isn't proven.
@@ -442,12 +442,13 @@ The app centers your position at launch, but not the way you face. Going farther
 - On the XR Elite, SteamVR's controller models load, but Valve's package can't locate them (`xrLocateSpace`: HandleInvalid), so Enso's own model shows. Not known yet: whether the bad handle is the model's or Unity's.
 - SteamVR calls most controllers Oculus Touch, so `ReadyModel.cs` reads the headset's name from `steamvr.vrsettings`. What it says for the XR Elite isn't known yet; if it doesn't match, the Console line `SteamVR's headset` has the words to add to `KnownHeadsets.cs`.
 - Enso's own models have their middle at the grip pose. A new one from the WebXR Input Profiles fits without measuring; any other must be moved to that point first.
+- SteamVR picks one of the controller profiles that Enso offers. Unity's HTC Vive Controller Profile is on for the wands; if the XR Elite ever reports *HTC Vive Controller* and not *Oculus Touch* on the System panel, that profile is why.
 - In the PC version A and X work even if a bumper is reported, in case SteamVR presents another headset's controllers as the Frame's.
 - Steam's menu can open over Enso at launch, and nothing inside the app can close it. The helper in `SteamFrame` does. It must be installed once on each headset.
 - If Steam's poster shows an old number, restart the headset after installing.
 - Unity's Built-in Render Pipeline, which Enso uses, is marked for removal but supported through 6.7.
 
-**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. Enso's own controller models on any headset. The VIVE wands: they have a touchpad, a menu button and no A or X, so nothing does the bumper's job, and Unity's HTC Vive Controller Profile is off. A Windows build of the PC version; on an HTC Vive XR Elite it has only run from the Editor.
+**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. Enso's own controller models on any headset. The VIVE wands. `Core/Touchpad.cs` makes a thumbstick of their touchpad, and only a press counts, which is Claude's choice. A Windows build of the PC version; on an HTC Vive XR Elite it has only run from the Editor.
 
 ## Photosensitive safe
 

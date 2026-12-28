@@ -81,7 +81,7 @@ namespace Enso.UnityApp
         BeamZone zone;
         float cover;        // how long the cover waits this time, seconds: 0 when you put the monolith away
         float age, shown, read, longest, wait, knockUntil;
-        bool writtenNoBumper; // which words the text uses, see ButtonWords
+        ButtonWords.Kind written; // which words the text uses, see ButtonWords
         bool paused;
         Pointer dragger;
         float dragHeight;
@@ -186,7 +186,7 @@ namespace Enso.UnityApp
         /// <summary>Sets all the text, naming the buttons that your controllers have.</summary>
         void Write()
         {
-            writtenNoBumper = ButtonWords.NoBumper;
+            written = ButtonWords.Now;
             var file = Resources.Load<TextAsset>("EnsoGuide/monolith-guide");
             if (file == null) Debug.LogWarning("[Enso] monolith-guide.txt is missing from Resources/EnsoGuide, so the monolith is blank.");
             var text = new GuideText(file != null ? ButtonWords.Fit(file.text) : "", LetterSize, Column, GuideLetters.Advance);
@@ -384,7 +384,7 @@ namespace Enso.UnityApp
 
         void Update()
         {
-            if (writtenNoBumper != ButtonWords.NoBumper) Write();
+            if (written != ButtonWords.Now) Write();
             bool beams = MakeWay();
             StayInside();
             bool resting = state == State.In || state == State.Out;

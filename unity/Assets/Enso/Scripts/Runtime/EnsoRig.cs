@@ -79,7 +79,7 @@ namespace Enso.UnityApp
         void Build()
         {
             Instance = this;
-            ButtonWords.NoBumper = false; // until a controller says otherwise
+            ButtonWords.Now = ButtonWords.Kind.Bumper; // until a controller says otherwise
             origin = transform;
             Cam = Camera.main;
             if (Cam == null)
@@ -231,6 +231,14 @@ namespace Enso.UnityApp
             controllerName = p.DeviceName = dev.name;
             p.Stick = dev.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 stick) ? stick : Vector2.zero;
             p.StickClick = dev.TryGetFeatureValue(CommonUsages.primary2DAxisClick, out bool click) && click;
+            if (p.IsWand)
+            {
+                // A VIVE wand has neither a thumbstick nor A or X, but a touchpad and a menu button.
+                p.Pad.Update(p.Stick.x, p.Stick.y, p.StickClick);
+                p.Stick = new Vector2(p.Pad.X, p.Pad.Y);
+                p.StickClick = p.Pad.Click;
+                p.Bumper |= dev.TryGetFeatureValue(CommonUsages.menuButton, out bool menu) && menu;
+            }
             p.Update();
             // Each pulse outlasts a frame, so together they feel continuous, and stop soon after you let go.
             float rumble = p.Rumble > 0 ? p.Rumble : p.Held == null && p.Active == null && p.Switching == null ? p.Touch : 0;
@@ -281,7 +289,9 @@ namespace Enso.UnityApp
                 Locomotion.Tick(right, Time.unscaledDeltaTime, !Locomotion.LeftStickMoves);
                 UpdateController(left, XRNode.LeftHand, ref leftHasBumper);
                 UpdateController(right, XRNode.RightHand, ref rightHasBumper);
-                if (left.Tracked || right.Tracked) ButtonWords.NoBumper = !(left.Tracked && leftHasBumper || right.Tracked && rightHasBumper);
+                if (left.Tracked || right.Tracked) ButtonWords.Now =
+                    left.Tracked && leftHasBumper || right.Tracked && rightHasBumper ? ButtonWords.Kind.Bumper :
+                    left.Tracked && left.IsWand || right.Tracked && right.IsWand ? ButtonWords.Kind.Wand : ButtonWords.Kind.Letters;
                 Report();
                 Tilt(left);
                 Tilt(right);

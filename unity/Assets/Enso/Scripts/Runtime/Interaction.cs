@@ -79,6 +79,9 @@ namespace Enso.UnityApp
         public Vector3 GripOrigin;    // the middle of the controller's handle, in your palm
         public Quaternion GripRotation = Quaternion.identity; // and how the handle is turned
         public string DeviceName = ""; // what the headset software calls the controller
+        /// <summary>It is one of the long controllers of the VIVE and VIVE Pro. This is Unity's name for them.</summary>
+        public bool IsWand => DeviceName.IndexOf("Vive Controller", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        public readonly Touchpad Pad = new Touchpad(); // only used on those
         public Vector2 Stick;         // thumbstick, -1..1 (right and forward = +1)
         /// <summary>The thumbstick, for the control that the trigger holds. Zero until it has been in the middle, so a push that began earlier doesn't move it.</summary>
         public Vector2 ControlStick => stickFresh ? Stick : Vector2.zero;

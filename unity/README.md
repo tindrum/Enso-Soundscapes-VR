@@ -373,7 +373,7 @@ The headset supplies the models of the controllers, so they match the ones you h
 
 `EnsoOpenXRFeatures` switches on **Valve Utils: Display Time** and **Valve Utils: Render
 Models** for PC and Android whenever the project opens, along with the **Steam Frame
-Controller Profile**, which Enso needs for the bumpers. Leave Valve's other features off.
+Controller Profile**, which Enso needs for the bumpers, and for PC the **HTC Vive Controller Profile**, for the VIVE wands. Leave Valve's other features off.
 
 If the headset offers no model within 3 seconds, Enso shows one of its own, with labels, and
 the log says why (search it for `No controller model`). On a PC with SteamVR it has models for three kinds of headset:
@@ -382,7 +382,7 @@ the log says why (search it for `No controller model`). On a PC with SteamVR it 
 |---|---|
 | VIVE XR Elite, Focus 3 | HTC's, with the ring |
 | Meta Quest 3 and 3S | Touch Plus |
-| VIVE and VIVE Pro series | The wands with a round touchpad. Only the model: Enso hasn't been tried with them |
+| VIVE and VIVE Pro series | The wands with a round touchpad. Enso hasn't been tried with them |
 
 Any other headset gets a plain gray controller. Enso reads the headset's name from SteamVR's settings file
 (`steamvr.vrsettings`). Search the Console for `SteamVR's headset` to see that name and which model Enso chose. The models are in
