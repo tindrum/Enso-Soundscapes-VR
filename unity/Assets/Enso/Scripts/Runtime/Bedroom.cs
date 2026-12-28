@@ -81,7 +81,8 @@ namespace Enso.UnityApp
         const float WhiteFor = 0.6f, WhiteFades = 5f; // seconds
         const float FacedUntil = WhiteFor + 0.4f;   // until then you are kept facing the bed. The white has only just begun to fade, by about 2%
         const float WaltzAfter = 3.5f, WaltzFades = 5f, WaltzLoudness = 0.4f;
-        const float WaltzFadesFrom = 2.4f, WaltzGoneAt = 0.35f; // meters from the doorway
+        const float WaltzFadesFrom = 2.4f, WaltzInDoorway = 0.35f; // meters from the doorway, and how much of it is left when you stand there
+        const float WaltzEnds = 1.2f;               // seconds that the rest takes to fade outside, while Enso's music comes back
         const float MusicReturns = 1.5f;            // seconds that Enso's music, which plays on unheard, takes to its usual loudness outside
 
         // After everything on the moon. The room's own queues are in its shaders: 3320 and 3340.
@@ -113,7 +114,7 @@ namespace Enso.UnityApp
         Locomotion walking;
         Func<Vector3, Vector3, Vector3> usualLimit;
         Func<float, float, float> usualGround;
-        float usualReach, age, moonBack;
+        float usualReach, age, moonBack, waltzLeft;
         bool inside, underway;
 
         // ---------------- coming in and going out ----------------
@@ -186,6 +187,7 @@ namespace Enso.UnityApp
         void Vanish()
         {
             inside = false;
+            waltzLeft = waltz.volume;
             Destroy(room);
             Pointer.Sees = ~0;
             foreach (var m in usualQueue) if (m.Key != null) m.Key.renderQueue = m.Value;
@@ -206,14 +208,16 @@ namespace Enso.UnityApp
             return Mathf.Max(Mathf.SmoothStep(0, 1, Mathf.InverseLerp(OrbsGoneAt, OrbsFadeFrom, z)), moonBack);
         }
 
-        /// <summary>Enso's music, and the tempo orbs and rings where the room was.</summary>
+        /// <summary>Enso's music, which the waltz makes way for, and the tempo orbs and rings where the room was.</summary>
         IEnumerator BringMoonBack()
         {
             for (float t = 0; t < MusicReturns; t += Time.deltaTime)
             {
                 EnsoAudio.Ambience = moonBack = t / MusicReturns;
+                waltz.volume = waltzLeft * (1 - Mathf.SmoothStep(0, 1, t / WaltzEnds));
                 yield return null;
             }
+            waltz.Stop();
             EnsoAudio.Ambience = 1;
             OrbitArray.Seen = null;
         }
@@ -266,11 +270,11 @@ namespace Enso.UnityApp
                 Shader.SetGlobalFloat(WhiteId, white);
                 if (doorwayWhite != null) Ui3D.SetColor(doorwayWhite, new Color(1, 1, 1, white));
 
-                float toDoorway = new Vector2(head.x, head.z - DoorWall).magnitude;
-                float near = head.z < DoorWall ? 1 : Mathf.SmoothStep(0, 1, Mathf.InverseLerp(WaltzFadesFrom, WaltzGoneAt, toDoorway));
+                float toDoorway = new Vector2(head.x, Mathf.Max(0, head.z - DoorWall)).magnitude;
+                float loud = Mathf.Lerp(WaltzInDoorway, 1, Mathf.SmoothStep(0, 1, toDoorway / WaltzFadesFrom));
                 EnsoAudio.Ambience = 0;
                 if (waltz.clip != null && !waltz.isPlaying && age - Time.deltaTime < WaltzAfter && age >= WaltzAfter) waltz.Play();
-                waltz.volume = WaltzLoudness * (1 - near) * Mathf.Clamp01((age - WaltzAfter) / WaltzFades);
+                waltz.volume = WaltzLoudness * loud * Mathf.Clamp01((age - WaltzAfter) / WaltzFades);
 
                 if (head.z < Threshold) Vanish();
                 else KeepIn(head);
@@ -372,7 +376,7 @@ namespace Enso.UnityApp
             made.Add(doorwayWhite);
             quad.GetComponent<MeshRenderer>().sharedMaterial = doorwayWhite;
 
-            waltz = room.AddComponent<AudioSource>();
+            waltz = gameObject.AddComponent<AudioSource>(); // not in the room, because it still fades when that is gone
             waltz.clip = Resources.Load<AudioClip>(Folder + "Sounds/blue-danube");
             if (waltz.clip == null) Debug.LogWarning("[Enso] blue-danube is missing from Resources/EnsoBedroom/Sounds, so the bedroom is silent.");
             waltz.playOnAwake = false;
