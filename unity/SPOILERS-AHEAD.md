@@ -156,3 +156,53 @@ Every piece is a file of its own, so you can change or replace one without touch
 | `Models/Bedroom` | The Blender files of its pieces |
 | `Bedroom.cs`, `DoorHandle.cs`, `WallPainting.cs`, `PictureSwing.cs` | The room, its door handles and its paintings |
 | `Resources/EnsoBedroom.shader` | Everything in the bedroom (in `Bedroom.cginc`). `EnsoBedroomMask.shader` keeps the moon out of it. |
+
+## Builder's notes
+
+The companion of [DESIGN.md](DESIGN.md), which leaves the surprise out. *Daniel's rules* were asked for. *Claude's choices* filled gaps and can be changed freely.
+
+### How the parts connect
+
+`Monolith.cs` starts everything, and each part hands over to the next:
+
+| Call | Does |
+|---|---|
+| `StargateShow.Begin(look, done)`, `Cancel()` | Runs the show, facing the way you look, and calls `done` when everything is white |
+| `Bedroom.Begin(monolith, playerLeft)` | Opens the room, and calls `playerLeft` when you are through the doorway |
+| `Locomotion.Limit`, `GroundAt`, `MoveTo` | Where you may go, and putting you somewhere |
+| `Pointer.Only`, `Pointer.Sees` | Which one collider, or which layers, the rays reach |
+| `OrbitArray.Seen` | Which tempo orbs are drawn, by where they are |
+| `EnsoAudio.Ambience` | How loud Enso's own music is meanwhile |
+
+If you change one of those shared classes, try the journey again.
+
+### Inside the monolith
+
+- **Daniel's rules:** built around you, it holds you, and stops you short of its walls. Almost black inside, but bright things show. The hatch light must stay visible and usable: it is the way out. Panels, domes,
+  the EagleCat and the sound orbs are hidden. The light is a dim exit-sign red and pulses faster as the time comes. Thirty seconds, once in each run. Afterward the monolith is blank until it is put away and called up again.
+- **Claude's choices:** ending the show with the red light doesn't use up the one journey. Stepping out in your real room frees you. The energy beams don't take the monolith away during a journey. The pulse stops at twice a second, always,
+  because fast red flashing is the riskiest.
+- **Tune:** `JourneyAfter` and the numbers around it in `Monolith.cs`; `ExitPace` and `ExitFastest` in `HatchDome.cs`.
+- **Trap:** draw order. The dark box is at queue 3900, the show at 3910 to 4000, and the hatch light at 4010, so that it shows through both.
+
+### The light show
+
+- **Daniel's rules:** after the end of *2001*, without the eyes. Every picture, material and sound can be swapped. Each part gets its own thing to drop, steered by the thumbsticks, and nothing that leaves rings around shapes. The rippling circles are only for the clouds.
+  The colorful pictures are far off, the plainer ones near, see-through and at the edge of those behind, so that you are led to look around.
+- **Claude's choices:** the music, an original piece made from free samples. Slightly different flag colors for each eye. The nearest three eighths of the pictures are the plainest. The show measures how plain each picture is, so new ones need no setup.
+- **Tune:** everything is at the top of `StargateShow.cs`. `StartAt` skips ahead. The numbers for the calm version start with `Calm`.
+- **Traps:** the times are in `Tools/stargate_music.py` too. Keep `CalmBright` at 0.35 or less, or its swings count as flashes. `Stargate.cginc` has room for 16 drops on each plane. The show also uses layer 30, like the panels' camera.
+
+### The bedroom
+
+- **Daniel's rules:** plain pale walls and no visible lamps. You face the bed at first, held so until the white begins to clear. Paintings never come off the wall, may rest up to 3 degrees off, and snap when nearly level. Tempo orbs show through the doorway and never in the room.
+  Enso's music plays on unheard, and is started if you had stopped it. The panels stay away until you call them. Each piece is its own Blender file.
+- **Claude's choices:** *The Hay Wain* as the pastoral, the closet opposite the sofa, the half-size Sputnik, the fleurs-de-lis, and when the waltz fades.
+- **Traps:** `EnsoBedroomMask.shader` draws the walls' depth before and after the moon, and Unity sorts by `sortingOrder` before the queue, so everything in the room is at 100 or above. The order of the desk, its shadow and the paper matters: the shadow once darkened the paper. The room has about
+  179,000 triangles. If it stutters, simplify `bed.blend` and `sofa.blend` first.
+- **Known:** the floor pattern looks slightly stretched along the shorter side. That was put off to 1.1.
+
+### What has been tried on the headset
+
+In build #62, being held inside, the show, leaving by the light and going in again all worked. **No later change to the surprise has been reported on the headset.** That includes: the things you drop in each part, the sheen and the breaking sound (#71), hidden sound orbs and the faster pulse (#72),
+the near and far pictures (#76), the bedroom's fixes (#80, #81), the hidden painting and the alcoves (#82, #83), and tempo orbs through the doorway (#84). Daniel did open the bedroom from the Editor's menu at #76.

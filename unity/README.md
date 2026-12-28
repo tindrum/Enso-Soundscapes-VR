@@ -445,6 +445,8 @@ is selected. Headphones give the strongest effect.
 
 ## How the code is organized
 
+**[DESIGN.md](DESIGN.md)** says why each part is the way it is, where to tune it, and what goes wrong when you change it.
+
 | Folder | What's there |
 |---|---|
 | `Scripts/Core` | The music, as plain C# with no Unity dependency. `ProbabilityEngine` (dice rolls), `VoiceOrbit` (when they come, and holding planets back), `PhraseEngine` (piano phrases, chord progressions, key locking), `AutoCycler` (circle-of-fifths track changes), `Conductor` (tracks, play/stop, your key/mode), `CoreGesture` (clicks and drags of the bumper on a sound orb), `PullGesture` (yanking one out of a stack), `EnsoData` (generated data). |
