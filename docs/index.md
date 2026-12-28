@@ -20,7 +20,7 @@ Both hands work the same way. Point with the ray, then:
 |---|---|
 | **Trigger** | Play notes, and work buttons, sliders, dials and switches |
 | **Grip** | Move things |
-| **Bumper**, above the trigger | Change a sound orb's octave, volume and notes. Open the menu on a tempo orb. Hide a panel |
+| **Bumper**, above the trigger. Without one: **A** or **X** | Change a sound orb's octave, volume and notes. Open the menu on a tempo orb. Hide a panel |
 
 With empty hands, the thumbstick moves you: push it forward and let go to teleport, left or right to turn, and back to turn around.
 

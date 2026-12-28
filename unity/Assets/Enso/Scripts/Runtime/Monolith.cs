@@ -81,6 +81,7 @@ namespace Enso.UnityApp
         BeamZone zone;
         float cover;        // how long the cover waits this time, seconds: 0 when you put the monolith away
         float age, shown, read, longest, wait, knockUntil;
+        bool writtenNoBumper; // which words the text uses, see ButtonWords
         bool paused;
         Pointer dragger;
         float dragHeight;
@@ -132,17 +133,12 @@ namespace Enso.UnityApp
             box.center = new Vector3(0, Height / 2, 0);
             box.size = new Vector3(Width, Height, Depth);
 
-            var file = Resources.Load<TextAsset>("EnsoGuide/monolith-guide");
-            if (file == null) Debug.LogWarning("[Enso] monolith-guide.txt is missing from Resources/EnsoGuide, so the monolith is blank.");
-            float column = Width - 2 * Margin;
-            var text = new GuideText(file != null ? file.text : "", LetterSize, column, GuideLetters.Advance);
-            page = Letters("Guide", -column / 2, 0);
-            page.Set(text.Letters);
+            page = Letters("Guide", -Column / 2, 0);
+            playing = Letters("Playing", 0, FootFirst);
+            pausedLine = Letters("Paused", 0, FootFirst);
+            below = Letters("Below", 0, FootSecond);
+            Write();
             page.Material.SetVector("_Window", new Vector4(at.y + WindowBottom, at.y + WindowTop, FadeOver, 0));
-            longest = Mathf.Max(0, text.Height - (StartTop - EndBottom));
-            playing = Foot("Playing", text.Playing, FootFirst);
-            pausedLine = Foot("Paused", text.Paused, FootFirst);
-            below = Foot("Below", text.Below, FootSecond);
 
             breaking = slab.gameObject.AddComponent<AudioSource>();
             breaking.clip = Resources.Load<AudioClip>("EnsoMonolithBreak");
@@ -185,11 +181,22 @@ namespace Enso.UnityApp
             return g;
         }
 
-        GuideLetters Foot(string name, string line, float height)
+        const float Column = Width - 2 * Margin;
+
+        /// <summary>Sets all the text, naming the buttons that your controllers have.</summary>
+        void Write()
         {
-            var g = Letters(name, 0, height);
-            g.Set(GuideText.OneLine(line, FootSize, Ink.Small, GuideLetters.Advance));
-            return g;
+            writtenNoBumper = ButtonWords.NoBumper;
+            var file = Resources.Load<TextAsset>("EnsoGuide/monolith-guide");
+            if (file == null) Debug.LogWarning("[Enso] monolith-guide.txt is missing from Resources/EnsoGuide, so the monolith is blank.");
+            var text = new GuideText(file != null ? ButtonWords.Fit(file.text) : "", LetterSize, Column, GuideLetters.Advance);
+            page.Set(text.Letters);
+            longest = Mathf.Max(0, text.Height - (StartTop - EndBottom));
+            read = Mathf.Min(read, longest);
+            void Foot(GuideLetters g, string line) => g.Set(GuideText.OneLine(line, FootSize, Ink.Small, GuideLetters.Advance));
+            Foot(playing, text.Playing);
+            Foot(pausedLine, text.Paused);
+            Foot(below, text.Below);
         }
 
         void OnDestroy()
@@ -377,6 +384,7 @@ namespace Enso.UnityApp
 
         void Update()
         {
+            if (writtenNoBumper != ButtonWords.NoBumper) Write();
             bool beams = MakeWay();
             StayInside();
             bool resting = state == State.In || state == State.Out;

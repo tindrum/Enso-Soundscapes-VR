@@ -16,6 +16,7 @@ These are the rules that nothing in the app reminds you of. The **off hand** is 
 | Take one orb out of a stack | Grip it and yank |
 | Give one orb in a stack its own volume and octave | Open the blue cover on its left side and flip the switch up to LOCAL |
 | Switch between all 12 notes and the key | Click the bumper on the orb, quickly and without moving |
+| Use the bumper on controllers that have none | Press **A** on the right hand or **X** on the left |
 | Unmute an orb that went gray | Hold the bumper on it and drag up |
 | Find a panel you lost | Hide it with its green dome, then bring it back the same way |
 | Start over with everything in its place | **Reset layout** on the control panel |
