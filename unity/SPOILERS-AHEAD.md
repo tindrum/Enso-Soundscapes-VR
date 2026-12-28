@@ -43,7 +43,7 @@ To start the journey at once in the Unity Editor, press Play, bring the monolith
 
 | Point at | Trigger | Grip and hold | Bumper |
 |---|---|---|---|
-| The planes of light in the Stargate show | Hold to drop things on them, four a second (two with **Photosensitive safe** checked). See *In the Stargate show* below | – | – |
+| The planes of light in the Stargate show | Hold to drop things on them, four a second (at most two with **Photosensitive safe** checked, however fast you click and with both hands together). See *In the Stargate show* below | – | – |
 | Door handle in the bedroom | – | Turn it down as far as your hand goes; it springs back | – |
 | Painting in the bedroom | – | Push it aside; let go and it swings back. Set it nearly level and it snaps to level | – |
 
@@ -100,7 +100,7 @@ slightly different colors, which the brain mixes into a shimmer that no flat scr
 ### With "Photosensitive safe" checked
 
 The show runs at a tenth of its speed and much dimmer, pure red turns to coral, both eyes see the same colors, and the trigger
-drops two things a second. The numbers start with `Calm` at the top of `StargateShow.cs`.
+drops at most two things a second, however fast you click and with both hands together. The numbers start with `Calm` at the top of `StargateShow.cs`.
 
 ## The bedroom beyond the monolith
 
