@@ -17,6 +17,12 @@ namespace Enso.UnityApp
 {
     public sealed class Bedroom : MonoBehaviour
     {
+        /// <summary>
+        /// The song that is playing when you step out, by its name on the control panel: Sunlit Atrium, Luminous Drift, Cathedral Glass,
+        /// Weightless Orbit, Felt & Mist or Moss & Reel. It starts, unheard, when you first come near the doorway.
+        /// </summary>
+        const string SongOutside = "Moss & Reel";
+
         // The room, in meters. Its length is the golden ratio times its width, and it is 18 feet high.
         const float Width = 9.6f, Length = 15.534f, Height = 5.486f;
         const float DoorWall = 0.18f;               // from the middle of the monolith to the wall with the doorway
@@ -115,7 +121,7 @@ namespace Enso.UnityApp
         Func<Vector3, Vector3, Vector3> usualLimit;
         Func<float, float, float> usualGround;
         float usualReach, age, moonBack, waltzLeft;
-        bool inside, underway;
+        bool inside, underway, songStarted;
 
         // ---------------- coming in and going out ----------------
 
@@ -182,6 +188,23 @@ namespace Enso.UnityApp
 
         /// <summary>Enso plays on unheard while you are in the room, also if you had stopped it, so that you come back to its music and moving orbs.</summary>
         static void KeepPlaying() => EnsoApp.Instance.Conductor.SetPlaying(true); // does nothing if it is playing already
+
+        /// <summary>
+        /// Starts SongOutside from its beginning, with auto-cycle on, so that you step out into music that has just got going, and not into
+        /// one of its quiet stretches. After that it goes on as usual, however long you stay.
+        /// </summary>
+        static void StartSong()
+        {
+            var conductor = EnsoApp.Instance.Conductor;
+            conductor.Cycler.SetEnabled(true);
+            foreach (var song in EnsoData.Presets)
+            {
+                if (song.Value.Name != SongOutside) continue;
+                conductor.SelectTrack(song.Key);
+                return;
+            }
+            Debug.LogWarning("[Enso] There is no song called \"" + SongOutside + "\", so the music just plays on. See SongOutside in Bedroom.cs.");
+        }
 
         /// <summary>You are through the doorway. What is behind you goes, and only the moon is left.</summary>
         void Vanish()
@@ -271,6 +294,7 @@ namespace Enso.UnityApp
                 if (doorwayWhite != null) Ui3D.SetColor(doorwayWhite, new Color(1, 1, 1, white));
 
                 float toDoorway = new Vector2(head.x, Mathf.Max(0, head.z - DoorWall)).magnitude;
+                if (!songStarted && toDoorway < WaltzFadesFrom) { songStarted = true; StartSong(); } // once, or it would start over each time you come near
                 float loud = Mathf.Lerp(WaltzInDoorway, 1, Mathf.SmoothStep(0, 1, toDoorway / WaltzFadesFrom));
                 EnsoAudio.Ambience = 0;
                 if (waltz.clip != null && !waltz.isPlaying && age - Time.deltaTime < WaltzAfter && age >= WaltzAfter) waltz.Play();
