@@ -404,7 +404,7 @@ Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequ
 2. Connect the headset with VIVE Hub, by USB-C cable or 5 GHz Wi-Fi, and check that SteamVR's home shows in it.
 3. In SteamVR, open **Settings → OpenXR** and make SteamVR the current OpenXR runtime.
 4. In Unity, make Windows the active platform: **File → Build Profiles → Windows → Switch Platform**. Switch back to Android for the Frame's APK.
-   Under **Project Settings → XR Plug-in Management → OpenXR**, on the PC tab, set **Render Mode** to **Multi-pass**. With the usual single pass, the first try showed the moon base in the left eye only.
+   On a PC Enso always draws each eye on its own (**Multi-pass**), whatever **Render Mode** says in the OpenXR settings (`PcStereo.cs`). With the usual single pass, the moon base showed in the left eye only.
    Then press **Play**, or **Build** in Build Profiles.
 5. Look at the bottom of the System panel (Hatch 9). It names the controllers, and shows **A/X PRESSED** while you hold A or X.
 
