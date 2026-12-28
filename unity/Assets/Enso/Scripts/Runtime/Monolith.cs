@@ -241,7 +241,7 @@ namespace Enso.UnityApp
         /// <summary>You are held in there, and it is closed: the squares cover everything whenever this begins or ends.</summary>
         bool Confined => held && (state == State.Out || state == State.Arriving && age >= SolidAt || state == State.Leaving && Stage <= CoverFrom);
 
-        /// <summary>Leaves you nothing to use but the way out: hides the decorations, the panels and the other hatches' lights.</summary>
+        /// <summary>Leaves you nothing to use but the way out: hides the instruments, the decorations, the panels and the other hatches' lights.</summary>
         void Confine(bool on)
         {
             if (confined == on) return;
@@ -250,6 +250,7 @@ namespace Enso.UnityApp
             HatchDome.Alone = on ? dome : null;
             PanelHatch.AllAway = on;
             MoonGround.DecorationsShown = !on;
+            if (EnsoApp.Instance != null) EnsoApp.Instance.InstrumentsShown = !on;
         }
 
         void StayInside()
@@ -381,6 +382,7 @@ namespace Enso.UnityApp
             dome.Dark = beams && state == State.In;
             dome.Pulsing = state == State.In && !beams;
             dome.Usable = dome.Pulsing || state == State.Out && journey != Journey.Room || Waiting;
+            dome.Hurry = journey == Journey.None && !travelled ? insideFor / JourneyAfter : 0;
             dome.Beacon = dome.Usable && state != State.In && (held || HeadInside);
             if (!resting || state == State.Out) Draw();
 
