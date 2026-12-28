@@ -568,5 +568,5 @@ Original [Enso Soundscapes](https://enso.btribble.com/) by Bill Tribble
 Piano V3 by Alexander Holm (CC BY 3.0). Controller models: Valve OpenXR Utilities
 (BSD 3-Clause) and Unity glTFast.
 
-The app shows these credits on the **About** panel. If you add
-something made by someone else, credit it there too, in `AboutPanel.cs`.
+[CREDITS.md](CREDITS.md) lists everything made by others, with its source and license. The app shows the
+short version on the **About** panel. If you add something made by someone else, add it to both; the panel's words are in `AboutPanel.cs`.
