@@ -426,9 +426,9 @@ The app centers your position at launch, but not the way you face. Going farther
 
 **What it does.** The headset supplies the controllers' models. "Real room" shows its cameras in place of the sky and the moon.
 
-**Claude's choices.** A gray handle stands in if no model arrives within 3 seconds; the log then says why. Real room is off at launch. Quitting ends the Android process, because Steam otherwise says Resume and not Play.
+**Claude's choices.** A gray controller with a labeled trigger, grip and A or X stands in if no model arrives within 3 seconds; the log then says why. Its labels only show while you look at your hand, so they don't cover the music. Real room is off at launch. Quitting ends the Android process, because Steam otherwise says Resume and not Play.
 
-**Files.** `ControllerModel.cs`, `PassThrough.cs`, `AndroidLaunch.cs`, `Editor/EnsoOpenXRFeatures.cs`, `Editor/EnsoAndroidManifest.cs`, `SteamFrame/enso-start-fix.py`, `Packages/com.valvesoftware.openxr.utils`.
+**Files.** `ControllerModel.cs`, `StandInController.cs` (sizes, places and colors at the top and in `Build`), `PassThrough.cs`, `AndroidLaunch.cs`, `Editor/EnsoOpenXRFeatures.cs`, `Editor/EnsoAndroidManifest.cs`, `SteamFrame/enso-start-fix.py`, `Packages/com.valvesoftware.openxr.utils`.
 
 **Traps**
 

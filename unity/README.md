@@ -376,7 +376,7 @@ the controllers you hold. Two packages do the work, and both arrive with the pro
 Models** for PC and Android whenever the project opens, along with the **Steam Frame
 Controller Profile**, which Enso needs for the bumpers. Leave Valve's other features off.
 
-If the headset offers no model within 3 seconds, a plain grey handle appears instead, and
+If the headset offers no model within 3 seconds, a plain gray controller with labels appears instead, and
 the log says why (search it for `No controller model`).
 
 ### Play on the Frame from a PC (SteamVR) — easiest to start with
@@ -401,7 +401,7 @@ Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequ
 
 6. For **Real room**, turn on **MR with passthrough** in VIVE Hub's VIVE Streaming settings. Without it the room is black. If the option isn't there, [HTC's post](https://forum.htc.com/topic/16076-pc-vrvbs-vive-streaming-mr-with-passthrough-update-sep19-2024/) says how to unlock it.
 
-The controllers show as plain gray handles.
+The controllers show as gray stand-ins with lettered buttons, because SteamVR offers Enso no model of them.
 
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
 SteamVR presents them as **Oculus Touch**, which is why that profile must stay in the list above.
