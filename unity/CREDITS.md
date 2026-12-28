@@ -56,6 +56,7 @@ These are tributes. Enso is not connected with, or endorsed by, the owners of ei
 |---|---|
 | [Valve OpenXR Utilities](https://github.com/ValveSoftware/Unity), for the controllers | BSD 3-Clause, below |
 | [Unity glTFast](https://github.com/Unity-Technologies/com.unity.cloud.gltfast), which loads the controller models | © 2023 Unity Technologies and the Unity glTFast authors, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| [WebXR Input Profiles](https://github.com/immersive-web/webxr-input-profiles), the models of the VIVE Focus 3, Quest 3 and VIVE controllers for PC VR. The makers' names and logos on them are their trademarks | © 2019 Amazon, MIT: the text is in `Assets/Enso/Resources/EnsoControllers/SOURCES.txt` |
 
 ## License texts
 

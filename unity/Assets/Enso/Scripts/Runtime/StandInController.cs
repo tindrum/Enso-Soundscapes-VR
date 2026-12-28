@@ -2,6 +2,9 @@
 // model is missing or cannot be located (see ControllerModel.cs). It has a trigger, a grip, a thumbstick and the
 // lettered buttons, about where most controllers have them. Each of the three that do Enso's jobs has
 // its own color, lights up while you press it, and has a label that shows while you look at your hand.
+// For a few well-known headsets on a PC, a model of the real controller takes the place of the gray shapes (see
+// ReadyModel.cs). It gets the same light and labels.
+using GLTFast;
 using UnityEngine;
 
 namespace Enso.UnityApp
@@ -23,12 +26,19 @@ namespace Enso.UnityApp
             public Transform At;
             public Material Look;
             public Color Color;
+            public Renderer Real; // the same button on a model of the real controller, if that shows
             public TextMesh Label;
             public LineRenderer Line;
             public float Side, Up; // where its label goes, as you see it: 1 is right or up
+
+            public Vector3 Middle => Real != null ? Real.bounds.center : At.position;
         }
 
         float inward; // the side the lettered buttons are on: the thumb side of each hand. 1 is right
+        GameObject gray;       // the plain shapes
+        ReadyModel ready;      // the real controller instead, or null
+        bool chosen;           // which of the two it is has been decided
+        IDeferAgent loadBudget;
         Transform stick;
         Quaternion stickRest;
         Part face, bumper, trigger, grip;
@@ -36,13 +46,14 @@ namespace Enso.UnityApp
         Material lineLook;
         float shown;           // how clearly the labels show, 0 to 1
 
-        public static StandInController Create(string hand, Transform origin, bool isLeft)
+        public static StandInController Create(string hand, Transform origin, bool isLeft, IDeferAgent loadBudget)
         {
             var go = new GameObject(hand + " Stand-in Controller");
             go.SetActive(false);
             go.transform.SetParent(origin, false);
             var c = go.AddComponent<StandInController>();
             c.inward = isLeft ? 1 : -1;
+            c.loadBudget = loadBudget;
             c.Build(isLeft ? "X" : "A", isLeft ? "Y" : "B");
             return c;
         }
@@ -53,25 +64,27 @@ namespace Enso.UnityApp
             var dark = ControllerModel.NewMaterial(Dark);
             var slope = Quaternion.Euler(55, 0, 0);
             var handle = new Vector3(0, -0.045f, -0.08f);
-            Shape(transform, PrimitiveType.Sphere, HeadAt, Quaternion.identity, HeadSize, plastic);
-            Shape(transform, PrimitiveType.Capsule, handle, slope, new Vector3(0.032f, 0.055f, 0.032f), plastic);
+            gray = new GameObject("Gray");
+            gray.transform.SetParent(transform, false);
+            Shape(gray.transform, PrimitiveType.Sphere, HeadAt, Quaternion.identity, HeadSize, plastic);
+            Shape(gray.transform, PrimitiveType.Capsule, handle, slope, new Vector3(0.032f, 0.055f, 0.032f), plastic);
 
             // Outward of the lettered buttons, as on the Touch and Vive controllers.
-            stick = Shape(transform, PrimitiveType.Cylinder, OnTop(-inward * 0.009f, -0.022f), Quaternion.identity, new Vector3(0.017f, 0.005f, 0.017f), dark);
+            stick = Shape(gray.transform, PrimitiveType.Cylinder, OnTop(-inward * 0.009f, -0.022f), Quaternion.identity, new Vector3(0.017f, 0.005f, 0.017f), dark);
             stickRest = stick.localRotation;
 
             faceOnly = new GameObject("Lettered buttons");
-            faceOnly.transform.SetParent(transform, false);
+            faceOnly.transform.SetParent(gray.transform, false);
             face = Job(SettingsColor, first + ": settings", inward, 0);
             face.At = Button(first, OnTop(inward * 0.012f, -0.045f), face.Look);
             Button(second, OnTop(inward * 0.018f, -0.03f), dark);
 
             bumper = Job(SettingsColor, "Bumper: settings", inward, 0);
-            bumper.At = Shape(transform, PrimitiveType.Cube, new Vector3(0, -0.006f, 0.004f), Quaternion.identity, new Vector3(0.03f, 0.008f, 0.01f), bumper.Look);
+            bumper.At = Shape(gray.transform, PrimitiveType.Cube, new Vector3(0, -0.006f, 0.004f), Quaternion.identity, new Vector3(0.03f, 0.008f, 0.01f), bumper.Look);
             trigger = Job(TriggerColor, "Trigger: play, press", -inward, 1);
-            trigger.At = Shape(transform, PrimitiveType.Capsule, new Vector3(0, -0.026f, -0.012f), Quaternion.Euler(-20, 0, 0), new Vector3(0.014f, 0.014f, 0.016f), trigger.Look);
+            trigger.At = Shape(gray.transform, PrimitiveType.Capsule, new Vector3(0, -0.026f, -0.012f), Quaternion.Euler(-20, 0, 0), new Vector3(0.014f, 0.014f, 0.016f), trigger.Look);
             grip = Job(GripColor, "Grip: move", -inward, -1);
-            grip.At = Shape(transform, PrimitiveType.Sphere, handle + slope * new Vector3(inward * 0.013f, 0.012f, 0), slope, new Vector3(0.012f, 0.036f, 0.018f), grip.Look);
+            grip.At = Shape(gray.transform, PrimitiveType.Sphere, handle + slope * new Vector3(inward * 0.013f, 0.012f, 0), slope, new Vector3(0.012f, 0.036f, 0.018f), grip.Look);
         }
 
         /// <summary>A place on top of the head, x to the right and z forward.</summary>
@@ -123,6 +136,20 @@ namespace Enso.UnityApp
         public void Show(Pointer p)
         {
             transform.SetPositionAndRotation(p.Origin, p.Rotation);
+            if (!chosen)
+            {
+                if (ready == null) ready = ReadyModel.ForHeadset(p, inward > 0, transform, loadBudget);
+                chosen = ready == null || !ready.Loading;
+                if (chosen && ready != null && ready.Loaded)
+                {
+                    gray.SetActive(false);
+                    TakeOver(face, ready.Settings);
+                    TakeOver(trigger, ready.Trigger);
+                    TakeOver(grip, ready.Grip);
+                }
+            }
+            bool real = ready != null && ready.Loaded;
+            if (real) ready.Show(p);
             bool letters = ButtonWords.NoBumper;
             if (faceOnly.activeSelf != letters) faceOnly.SetActive(letters);
             if (bumper.At.gameObject.activeSelf == letters) bumper.At.gameObject.SetActive(!letters);
@@ -137,10 +164,21 @@ namespace Enso.UnityApp
             Vector3 toHand = transform.TransformPoint(HeadAt) - head.position;
             float wanted = Mathf.Min(Mathf.InverseLerp(LookGone, LookFull, Vector3.Angle(head.forward, toHand)), Mathf.InverseLerp(ArmGone, ArmFull, toHand.magnitude));
             shown = Mathf.MoveTowards(shown, wanted, Time.unscaledDeltaTime / FadeSeconds);
-            Label(face, head, letters ? shown : 0);
-            Label(bumper, head, letters ? 0 : shown);
+            Label(face, head, letters && (!real || face.Real != null) ? shown : 0); // the wands have no A or X
+            Label(bumper, head, letters || real ? 0 : shown);
             Label(trigger, head, shown);
             Label(grip, head, shown);
+        }
+
+        void OnDestroy() => ready?.Release();
+
+        /// <summary>The model's own button lights up and gets the label from now on.</summary>
+        static void TakeOver(Part part, Renderer[] button)
+        {
+            if (button.Length == 0) return;
+            part.Real = button[0];
+            part.Look = new Material(button[0].sharedMaterial); // the whole model shares one, and only this part must light up
+            foreach (var r in button) r.sharedMaterial = part.Look;
         }
 
         static void Light(Part part, bool pressed) => part.Look.SetColor(GLTFast.Materials.MaterialProperty.EmissiveFactor, pressed ? part.Color * 0.4f : Color.black);
@@ -155,7 +193,7 @@ namespace Enso.UnityApp
                 part.Line.gameObject.SetActive(on);
             }
             if (!on) return;
-            Vector3 from = part.At.position, at = from + head.right * (part.Side * LabelAside) + head.up * (part.Up * LabelApart);
+            Vector3 from = part.Middle, at = from + head.right * (part.Side * LabelAside) + head.up * (part.Up * LabelApart);
             part.Label.transform.SetPositionAndRotation(at, Quaternion.LookRotation(at - head.position, head.up));
             var color = part.Color;
             color.a = alpha;
