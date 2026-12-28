@@ -38,7 +38,7 @@ namespace Enso.UnityApp
             Rule();
             Line("Inspired by the ambient and generative music of Brian Eno", 0.026f, Ui3D.TextColor, 0.02f);
             Line("VR version", 0.026f, Ui3D.MutedText, 0.02f);
-            Line("Made by tindrum, with Claude", 0.031f, Ui3D.TextColor, 0.009f);
+            Line("Made by Daniel Henderson, with Claude", 0.031f, Ui3D.TextColor, 0.009f);
             Line("github.com/tindrum/Enso-Soundscapes-VR", 0.028f, Ui3D.Accent, 0.009f);
 
             Rule();
