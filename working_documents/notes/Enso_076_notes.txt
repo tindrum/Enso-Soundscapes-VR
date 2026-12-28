@@ -1,0 +1,10 @@
+Enso #076 notes:
+Level 4: The tempo orbs should be playing. I know I just chose Go To Bedroom off a menu, but there's a chance the player stopped the music and then trapped him in the monolith. So, one thing to do at the building of the bedroom scene is to (mute the volume like you have then) start the play.
+
+Level 3: The parchment on the desk is a little too low on the desk, so it's getting under the green at some distances.
+
+Level 3: Make the tin ceiling tiles 1 x 1 in each of their depressions. slightly larger if you need to hide unsightly edges.
+
+Level 5: At the latest possible time, make sure the player is facing the ottoman. He may have spun around during the Stargate sequence. Encourage him to see the bed as soon as he comes back to reality.
+
+Level 1: the bedroom floor texture may be stretched more in the shorter dimension than in the longer. It seems to be tiling not quite square. I know with the golden ratio it can't be exactly exact, but with a room that size and the repeat frequency of the floor pattern, it should be imperceptible. I'm percepting it. Perceiving it. "I know there's something going on" -- Frida, best known from ABBA
