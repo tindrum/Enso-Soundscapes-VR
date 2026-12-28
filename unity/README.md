@@ -225,7 +225,7 @@ Every piece is a file of its own, so you can change or replace one without touch
 | `painting-portrait.png` | *Girl with a Pearl Earring* by Johannes Vermeer, about 1665. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg), public domain |
 | `painting-pastoral.png` | *The Hay Wain* by John Constable, 1821. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_(1821).jpg), public domain |
 | `painting-gallery.png` | *A picture gallery with two men examining a seal and a red chalk drawing, and a monkey present* by David Teniers the Younger, 17th century. [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:David_Teniers_II_-_A_picture_gallery_with_two_men_examining_a_seal_and_a_red_chalk_drawing,_and_a_monkey_present.jpg), public domain |
-| `painting-hidden.png` | A painting in private hands, straightened from a photo by Daniel |
+| `painting-hidden.png` | *Sunset* by Elton Crotser, straightened from a photo by Daniel |
 | `painting-scrape.ogg` | Made for this app |
 | `door-handle-down.ogg`, `door-handle-up.ogg` | Cut from `sounds/vladlen230-doorhandle_01-339239.mp3` by vladlen230, Pixabay (Pixabay Content License) |
 

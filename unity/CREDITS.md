@@ -20,13 +20,15 @@ credit reads: an interactive research piece and an homage to Brian Eno.
 
 ## Paintings
 
-The photographs come from Wikimedia Commons, which marks them as public domain.
+The photographs of these come from Wikimedia Commons, which marks them as public domain.
 
 | Painting | Museum |
 |---|---|
 | [*Girl with a Pearl Earring*](https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg) by Johannes Vermeer, about 1665 | Mauritshuis, The Hague |
 | [*The Hay Wain*](https://commons.wikimedia.org/wiki/File:John_Constable_-_The_Hay_Wain_(1821).jpg) by John Constable, 1821 | National Gallery, London |
 | [*A picture gallery with two men examining a seal and a red chalk drawing, and a monkey present*](https://commons.wikimedia.org/wiki/File:David_Teniers_II_-_A_picture_gallery_with_two_men_examining_a_seal_and_a_red_chalk_drawing,_and_a_monkey_present.jpg) by David Teniers the Younger, 17th century | Not recorded here; see its page |
+
+*Sunset* by Elton Crotser hangs in the bedroom too. It was photographed for this app, and is not on Wikimedia Commons.
 
 ## Space
 
