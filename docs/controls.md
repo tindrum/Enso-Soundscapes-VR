@@ -4,7 +4,7 @@ title: Controls
 ---
 # Controls
 
-Both hands work the same way. **If your controllers have no bumper,** use **A** on the right hand and **X** on the left wherever this page says bumper. The app itself then says **A/X**.
+Both hands work the same way. **If your controllers have no bumper,** use **A** on the right hand and **X** on the left wherever this page says bumper. The app itself then says **A/X**. **If you have the long controllers of the HTC VIVE or VIVE Pro,** use the **menu button** above the touchpad as the bumper, and press the **touchpad** down near an edge to push the way a thumbstick would. Press its middle where this page says to press the thumbstick in.
 
 ## Pointing at something
 

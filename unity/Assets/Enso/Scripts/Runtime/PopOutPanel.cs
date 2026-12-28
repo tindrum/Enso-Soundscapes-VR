@@ -64,7 +64,7 @@ namespace Enso.UnityApp
         Material bar;
         TextMesh title, hint;
         const string HintText = "grip to move, bumper to hide";
-        bool hintNoBumper; // which words it shows, see ButtonWords
+        ButtonWords.Kind hintFor; // which words it shows, see ButtonWords
 
         /// <summary>Makes a panel and its hatch's dome while the app runs. It starts inside the hatch, unless startsOut.</summary>
         public static PopOutPanel Create(string title, string id, Color titleColor, float height = UsualHeight, float width = UsualWidth, float depth = UsualDepth, int hatchHour = 12, bool startsOut = false)
@@ -126,8 +126,8 @@ namespace Enso.UnityApp
 
         void Update()
         {
-            if (hintNoBumper == ButtonWords.NoBumper || hint == null) return;
-            hintNoBumper = ButtonWords.NoBumper;
+            if (hintFor == ButtonWords.Now || hint == null) return;
+            hintFor = ButtonWords.Now;
             hint.text = ButtonWords.Fit(HintText);
         }
 

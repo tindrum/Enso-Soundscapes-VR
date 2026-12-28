@@ -230,6 +230,10 @@ frames missing. It takes about 2 seconds to go up and 4 to come back down.
 do everything that this page says of the bumper. The words in the app follow: the panels, the monolith and the System panel then say **A/X** in place of *bumper*.
 A Steam Frame that runs the APK uses only its bumpers. In the PC version A and X always work too, whichever controllers you have.
 
+**The long controllers of the HTC VIVE and VIVE Pro** have a round touchpad and no thumbstick, A or X. On a PC the **menu button**, above the touchpad, does everything that this page says of the bumper.
+The **touchpad** stands in for the thumbstick, but only while you press it down, so a resting thumb doesn't move you: press near an edge to push that way, and slide to change direction.
+Where this page says to press the thumbstick in, press the middle of the touchpad. The button below the touchpad belongs to SteamVR. The app then says *menu button* and *touchpad*. Nobody has tried this on real ones yet.
+
 The bottom of the System panel shows what each controller reports: how hard the grip is
 squeezed, from 0 to 1 (it takes hold at 0.25), whether the bumper is pressed, and the
 controller's name.

@@ -44,12 +44,12 @@ namespace Enso.UnityApp
         /// <summary>Starts loading the model for the headset in use. Null if Enso has none.</summary>
         public static ReadyModel ForHeadset(Pointer p, bool isLeft, Transform parent, IDeferAgent budget)
         {
-            string name = Which(p.DeviceName);
+            string name = p.IsWand ? KnownHeadsets.ViveWand : Which(p.DeviceName);
             if (name == null) return null;
             var file = Resources.Load<TextAsset>("EnsoControllers/" + name + (name == KnownHeadsets.ViveWand ? "" : isLeft ? "-left" : "-right"));
             if (file == null) return null;
             var m = new ReadyModel();
-            m.Load(file, parent, budget, isLeft ? "x_button" : "a_button");
+            m.Load(file, parent, budget, p.IsWand ? "menu" : isLeft ? "x_button" : "a_button");
             return m;
         }
 
@@ -146,7 +146,7 @@ namespace Enso.UnityApp
         static string Which(string controller)
         {
             // Others, such as the Steam Frame's and the Index's, don't fit any of these models whatever the headset is.
-            if (controller.IndexOf("Touch", StringComparison.OrdinalIgnoreCase) < 0 && controller.IndexOf("Vive", StringComparison.OrdinalIgnoreCase) < 0) return null;
+            if (controller.IndexOf("Touch", StringComparison.OrdinalIgnoreCase) < 0) return null;
             if (looked) return found;
             looked = true;
             if (OpenXRRuntime.name.IndexOf("SteamVR", StringComparison.OrdinalIgnoreCase) < 0) return null;
