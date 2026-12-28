@@ -19,8 +19,8 @@ films of it. With it checked, no part did. The show keeps the setting that it st
 
 - **To avoid it completely:** don't stand on that spot when you call up the monolith.
 - **If you are inside:** point at the red light on Hatch 6 and press the trigger or the bumper within the 30 seconds.
-- **Once the show has begun:** take the headset off. That is the quickest and surest way. The same red light should also end the show, but nobody has
-  tried that on a headset yet.
+- **Once the show has begun:** take the headset off. That is the quickest and surest way. The same red light should also end the show. Leaving
+  by that light has worked on a headset, but we don't know whether anyone has tried it during the show.
 
 ## Inside the monolith
 
