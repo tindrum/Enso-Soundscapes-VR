@@ -87,13 +87,13 @@ namespace Enso.UnityApp
 
             bumper = Job(SettingsColor, "Bumper: settings", inward, 0);
             bumper.At = Shape(gray.transform, PrimitiveType.Cube, new Vector3(0, -0.006f, 0.004f), Quaternion.identity, new Vector3(0.03f, 0.008f, 0.01f), bumper.Look);
-            exit = Job(ExitColor, "Noob\nEjector", -inward, -1.4f); // between the trigger's label and the grip's: see MakeRoom
+            exit = Job(ExitColor, "Noob\nEjector", -inward, -1.4f); // below the trigger's label: see MakeRoom
             exit.Lines = 2;
             exit.Aside = ExitAside;
             exit.Back = ExitBack;
             trigger = Job(TriggerColor, "Trigger: play, press", -inward, 1);
             trigger.At = Shape(gray.transform, PrimitiveType.Capsule, new Vector3(0, -0.026f, -0.012f), Quaternion.Euler(-20, 0, 0), new Vector3(0.014f, 0.014f, 0.016f), trigger.Look);
-            grip = Job(GripColor, "Grip: move", -inward, -1);
+            grip = Job(GripColor, "Grip: move", inward, -1); // the side its button is on
             grip.At = Shape(gray.transform, PrimitiveType.Sphere, handle + slope * new Vector3(inward * 0.013f, 0.012f, 0), slope, new Vector3(0.012f, 0.036f, 0.018f), grip.Look);
         }
 
@@ -158,10 +158,9 @@ namespace Enso.UnityApp
                     exit.At = ready.Exit;
                     if (ready.IsWand)
                     {
-                        exit.Side = inward; // below the menu button's label
+                        PutOnSide(exit, inward); // below the menu button's label
                         exit.Up = -1.5f;
-                        exit.Label.anchor = inward > 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
-                        exit.Label.alignment = inward > 0 ? TextAlignment.Left : TextAlignment.Right;
+                        PutOnSide(grip, -inward); // out of its way: wands have a grip button on both sides
                     }
                     TakeOver(trigger, ready.Trigger);
                     TakeOver(grip, ready.Grip);
@@ -183,7 +182,7 @@ namespace Enso.UnityApp
             Vector3 toHand = transform.TransformPoint(HeadAt) - head.position;
             float wanted = Mathf.Min(Mathf.InverseLerp(LookGone, LookFull, Vector3.Angle(head.forward, toHand)), Mathf.InverseLerp(ArmGone, ArmFull, toHand.magnitude));
             shown = Mathf.MoveTowards(shown, wanted, Time.unscaledDeltaTime / FadeSeconds);
-            MakeRoom(head, real);
+            MakeRoom(head, letters, real);
             Label(face, head, letters && (!real || face.Real != null) ? shown : 0);
             Label(bumper, head, letters || real ? 0 : shown);
             Label(exit, head, real && exit.At != null ? shown : 0);
@@ -204,14 +203,21 @@ namespace Enso.UnityApp
 
         static void Light(Part part, bool pressed) => part.Look.SetColor(GLTFast.Materials.MaterialProperty.EmissiveFactor, pressed ? part.Color * 0.4f : Color.black);
 
+        static void PutOnSide(Part part, float side)
+        {
+            part.Side = side;
+            part.Label.anchor = side > 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+            part.Label.alignment = side > 0 ? TextAlignment.Left : TextAlignment.Right;
+        }
+
         /// <summary>Tilting the hand brings the buttons, and so their labels, closer together as you see them. The trigger's label then
-        /// moves up and the grip's down, so that the exit button's between them covers neither.</summary>
-        void MakeRoom(Transform head, bool real)
+        /// moves up, clear of the exit button's, and the grip's moves down, clear of the settings button's.</summary>
+        void MakeRoom(Transform head, bool letters, bool real)
         {
             trigger.Shift = grip.Shift = 0;
-            if (!real || exit.At == null || exit.Side != trigger.Side) return;
-            trigger.Shift = Mathf.Max(0, Overlap(trigger, exit, head));
-            grip.Shift = -Mathf.Max(0, Overlap(exit, grip, head, true));
+            if (real && exit.At != null && exit.Side == trigger.Side) trigger.Shift = Mathf.Max(0, Overlap(trigger, exit, head));
+            var settings = letters || real ? face : bumper;
+            if (grip.Side == settings.Side) grip.Shift = -Mathf.Max(0, Overlap(settings, grip, head, true));
         }
 
         /// <summary>How far one of the two must move for the upper label to clear the lower one, as you see them, in meters.</summary>
