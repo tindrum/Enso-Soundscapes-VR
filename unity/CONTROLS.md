@@ -41,7 +41,11 @@ controls. Each has one job:
 | **9** | To your left | **System:** frame rate and CPU load, the settings below, and what the controllers report | Yellow, orange or red, with the load |
 
 Each hatch's green dome is always there. It pulses while its panel is inside, and glows faintly while the panel is out. A panel always comes back to its
-usual place above the hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the domes also show in the real room. The app always starts with the control panel out and the other two inside.
+usual place at the edge of the moon base, straight out from its hatch, facing you, even if you had moved it far away. The music plays on meanwhile, and the domes also show in the real room. The app always starts with the control panel out and the other two inside.
+
+**Where things start:** the panels and the six sound orbs start on one circle, 2.35 m from the middle, just outside the base's buildings.
+The Felt Piano is halfway between Hatches 12 and 3, and the DX7 Glass Bell halfway between Hatches 9 and 12. The other four are spread evenly behind you: from Hatch 3
+round to Hatch 9, the Sub-Bass Pedal, Revox Tape Loop, CS-80 Ribbon Pad and Spectral Choir. **Reset layout** puts everything back there.
 
 **Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome works the same way: it pulses while the
 monolith is inside. The monolith arrives in a barrier of blue light, 4 m behind where you start and

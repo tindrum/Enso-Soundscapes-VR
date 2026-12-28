@@ -30,6 +30,10 @@ namespace Enso.UnityApp
         /// <summary>The ground has to be level out to here for the base to sit on it.</summary>
         public const float LevelRadius = MapHalf * 1.42f;
 
+        /// <summary>Meters from the middle to the circle round the edge of the base, where the panels and the sound orbs start. The farthest
+        /// building ends at 2.15 m. Only the thin tubes, the launch pads and the small stores at their ends reach farther out.</summary>
+        public const float CityEdge = 2.35f;
+
         // ---- the hatches, by their hour on a clock lying on the floor. Hatch 12 is found by the name of its door, so
         // that it can be moved in Blender. The others are copies of it, unless the model has a door named for that hour ----
         const string HatchParts = "Hatch 12 ", ApronPart = "Hatch 12 Apron";
