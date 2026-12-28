@@ -19,7 +19,7 @@ namespace Enso.EditorTools
         static void GoToBedroom()
         {
             var monolith = Object.FindAnyObjectByType<Enso.UnityApp.Monolith>();
-            if (monolith != null) Enso.UnityApp.Bedroom.Begin(monolith.transform, () => Debug.Log("[Enso] You left the bedroom."));
+            if (monolith != null) Enso.UnityApp.Bedroom.Begin(monolith, () => Debug.Log("[Enso] You left the bedroom."));
         }
 
         [MenuItem("Enso/Go To Bedroom", validate = true)]

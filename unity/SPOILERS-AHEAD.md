@@ -168,7 +168,7 @@ The companion of [DESIGN.md](DESIGN.md), which leaves the surprise out. *Daniel'
 | Call | Does |
 |---|---|
 | `StargateShow.Begin(look, done)`, `Cancel()` | Runs the show, facing the way you look, and calls `done` when everything is white |
-| `Bedroom.Begin(monolith, playerLeft)` | Opens the room, and calls `playerLeft` when you are through the doorway |
+| `Bedroom.Begin(monolith)` | Opens the room in the monolith's place. It calls the monolith's `MakeRoom()` at once, and `StandAgain()` when you are through the doorway |
 | `Locomotion.Limit`, `GroundAt`, `MoveTo` | Where you may go, and putting you somewhere |
 | `Pointer.Only`, `Pointer.Sees` | Which one collider, or which layers, the rays reach |
 | `OrbitArray.Seen` | Which tempo orbs are drawn, by where they are |
@@ -196,6 +196,7 @@ If you change one of those shared classes, try the journey again.
 ### The bedroom
 
 - **Daniel's rules:** plain pale walls and no visible lamps. You face the bed at first, held so until the white begins to clear. Paintings never come off the wall, may rest up to 3 degrees off, and snap when nearly level. Tempo orbs show through the doorway and never in the room.
+  The monolith always stands there when you have walked out, however you got into the room. `Bedroom.Begin` sees to that, so use it for any new way in.
   Enso's music plays on unheard, and is started if you had stopped it. *Felt & Mist*, for its forlorn sound, begins when you reach the place where the waltz softens (`SongOutside` in `Bedroom.cs`). The panels stay away until you call them. Each piece is its own Blender file.
 - **Claude's choices:** *The Hay Wain* as the pastoral, the closet opposite the sofa, the half-size Sputnik, the fleurs-de-lis, and when the waltz fades.
 - **Traps:** `EnsoBedroomMask.shader` draws the walls' depth before and after the moon, and Unity sorts by `sortingOrder` before the queue, so everything in the room is at 100 or above. The order of the desk, its shadow and the paper matters: the shadow once darkened the paper. The room has about
@@ -205,4 +206,4 @@ If you change one of those shared classes, try the journey again.
 ### What has been tried on the headset
 
 In build #62, being held inside, the show, leaving by the light and going in again all worked. **No later change to the surprise has been reported on the headset.** That includes: the things you drop in each part, the sheen and the breaking sound (#71), hidden sound orbs and the faster pulse (#72),
-the near and far pictures (#76), the bedroom's fixes (#80, #81), the hidden painting and the alcoves (#82, #83), tempo orbs through the doorway (#84), the limit on fast clicking in the show (#89), and the waltz that plays on softly in the doorway and ends just outside (#90). Daniel did open the bedroom from the Editor's menu at #76.
+the near and far pictures (#76), the bedroom's fixes (#80, #81), the hidden painting and the alcoves (#82, #83), tempo orbs through the doorway (#84), the limit on fast clicking in the show (#89), the waltz that plays on softly in the doorway and ends just outside (#90), and the song that you step out to (#91). Daniel did open the bedroom from the Editor's menu at #76.

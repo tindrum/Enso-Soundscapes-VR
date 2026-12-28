@@ -107,6 +107,7 @@ namespace Enso.UnityApp
         static Bedroom current;
         static readonly int WhiteId = Shader.PropertyToID("_EnsoRoomWhite"), FarId = Shader.PropertyToID("_Far");
 
+        Monolith monolith;
         Action playerLeft;
         WalkPlan plan;
         GameObject room;
@@ -141,25 +142,28 @@ namespace Enso.UnityApp
         }
 
         /// <summary>
-        /// Puts you in the bedroom, all white at first. Its doorway stands where the monolith does, and leads out on the side
-        /// with the text. playerLeft is called once, when you are well clear of that place. The room is gone by then.
+        /// Puts you in the bedroom, all white at first. This is the only way in, whatever leads to it. Its doorway stands in the monolith's place, and
+        /// leads out on the side with the text. When you are well clear of that place, the room is gone and the monolith stands there, even if
+        /// it didn't when you came in. Then playerLeft is called, once.
         /// </summary>
-        public static void Begin(Transform monolith, Action playerLeft)
+        public static void Begin(Monolith monolith, Action playerLeft = null)
         {
             var b = Get();
             if (b.underway) return;
             b.Enter(monolith, playerLeft);
         }
 
-        void Enter(Transform monolith, Action left)
+        void Enter(Monolith monolith, Action left)
         {
             StopAllCoroutines();
             if (room == null) Build();
+            this.monolith = monolith;
+            monolith.MakeRoom();
             underway = inside = true;
             playerLeft = left;
             age = 0;
-            transform.SetPositionAndRotation(new Vector3(monolith.position.x, 0, monolith.position.z),
-                Quaternion.Euler(0, monolith.eulerAngles.y, 0));
+            transform.SetPositionAndRotation(new Vector3(monolith.transform.position.x, 0, monolith.transform.position.z),
+                Quaternion.Euler(0, monolith.transform.eulerAngles.y, 0));
 
             var rig = EnsoRig.Instance;
             rig.PassThrough.Set(false); // the way out leads to the moon
@@ -253,6 +257,7 @@ namespace Enso.UnityApp
             underway = false;
             current = null;
             Destroy(gameObject, 2 * MusicReturns); // the music and the tempo orbs may still be coming back
+            monolith.StandAgain();
             playerLeft?.Invoke();
         }
 

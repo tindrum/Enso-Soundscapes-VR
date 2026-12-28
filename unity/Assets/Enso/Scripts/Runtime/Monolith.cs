@@ -285,16 +285,29 @@ namespace Enso.UnityApp
         void EnterRoom()
         {
             if (journey != Journey.Lights) return;
-            journey = Journey.Room;
             travelled = true;
-            held = false;
-            Confine(false);
-            Draw();
-            Bedroom.Begin(transform, LeaveRoom);
+            Bedroom.Begin(this);
         }
 
-        /// <summary>You are out on the moon again, and it stands where the room was.</summary>
-        void LeaveRoom()
+        /// <summary>
+        /// For Bedroom: the room opens in its place. From here on it counts as standing there, even if it was in its hatch, on its way or gone
+        /// for the beams, so that it is there when you come out, however you got in. Until then the room is where it stands.
+        /// </summary>
+        public void MakeRoom()
+        {
+            if (journey == Journey.Lights && !travelled) StargateShow.Cancel(); // you didn't come by the end of the show
+            state = State.Out;
+            journey = Journey.Room;
+            held = false;
+            cover = age = 0;
+            dragger = null;
+            breaking.Stop();
+            Confine(false);
+            Draw();
+        }
+
+        /// <summary>For Bedroom: you are out on the moon again, and it stands where the room was.</summary>
+        public void StandAgain()
         {
             if (journey != Journey.Room) return;
             journey = Journey.None;
