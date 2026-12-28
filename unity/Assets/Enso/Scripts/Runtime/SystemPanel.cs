@@ -17,8 +17,6 @@ namespace Enso.UnityApp
 
         // ---------------- what the buttons call ----------------
 
-        public void ResetLayout() => EnsoApp.Instance.ResetLayout();
-
         public void UseTeleport() => Move.Smooth = false;
         public void UseSmooth() => Move.Smooth = true;
         public void MoveWithLeftStick() => Move.LeftStickMoves = true;
@@ -39,7 +37,7 @@ namespace Enso.UnityApp
         public override void Build(PopOutPanel onPanel, Transform page)
         {
             panel = onPanel;
-            const float pitch = 0.077f, first = -0.155f, second = 0.0125f; // rows apart, and where their controls start
+            const float pitch = 0.09f, first = -0.155f, second = 0.0125f; // rows apart, and where their controls start
             float left = -panel.Width / 2 + 0.03f, right = -left, y = panel.Height / 2 - 0.115f;
             var half = new Vector2(0.265f, 0.058f);
             void Name(string text) => Ui3D.PanelText(page, text, 0.024f, Ui3D.MutedText, new Vector2(left, y), TextAnchor.MiddleLeft);
@@ -64,12 +62,8 @@ namespace Enso.UnityApp
             cpu = Ui3D.PanelText(page, "", 0.024f, Ui3D.TextColor, new Vector2(left, y), TextAnchor.MiddleLeft);
             Rule(y - 0.032f);
 
-            y -= 0.08f;
-            Name("Layout");
-            Ui3D.Button(page, half, new Vector2(-0.0225f, y), "Reset layout", 0.024f).Calls(ResetLayout);
-
             // How the thumbsticks move you
-            y -= pitch;
+            y -= 0.08f;
             Name("Thumbstick");
             Choice("Teleport", UseTeleport, () => !Move.Smooth, "Smooth", UseSmooth);
             y -= pitch;

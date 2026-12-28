@@ -1,6 +1,6 @@
 // Enso Soundscapes (Unity port) — what is on the control panel, which pops out of Hatch 12:
 // Play/Stop, the master volume, the six tracks, auto-cycling, your own key and mode, whether
-// you see the moon or your real room, "Photosensitive safe", and what comes next. How it moves and hides is in
+// you see the moon or your real room, "Photosensitive safe", Reset layout, and what comes next. How it moves and hides is in
 // PopOutPanel.cs. Each button calls one of the public methods below.
 using UnityEngine;
 
@@ -55,6 +55,9 @@ namespace Enso.UnityApp
 
         public void TogglePhotosensitiveSafe() => Photosensitive.Safe = !Photosensitive.Safe;
 
+        /// <summary>Panels, orbs and planets back to where they started, and you in the middle.</summary>
+        public void ResetLayout() => EnsoApp.Instance.ResetLayout();
+
         // ---------------- what is where ----------------
 
         public override void Build(PopOutPanel panel, Transform page)
@@ -103,6 +106,7 @@ namespace Enso.UnityApp
             // Whether anything may flash fast
             y -= 0.084f;
             Ui3D.Checkbox(page, 0.044f, new Vector2(left + 0.022f, y), "Photosensitive safe", 0.26f, 0.027f, () => Photosensitive.Safe).Calls(TogglePhotosensitiveSafe);
+            Ui3D.Button(page, half, new Vector2(0.255f, y + 0.004f), "Reset layout", 0.026f).Calls(ResetLayout);
             flashInfo = Ui3D.PanelText(page, SafeText, 0.0245f, Ui3D.MutedText, new Vector2(left, y - 0.077f), TextAnchor.MiddleLeft);
 
             status = Ui3D.PanelText(page, "", 0.022f, Ui3D.TextColor, new Vector2(0, -panel.Height / 2 + 0.032f));
