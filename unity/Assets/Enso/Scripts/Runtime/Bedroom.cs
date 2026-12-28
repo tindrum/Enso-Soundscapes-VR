@@ -44,6 +44,7 @@ namespace Enso.UnityApp
             new Place("ottoman", 0, 0, FarWall - 2.18f, 180),
             new Place("sofa", -Width / 2, 0, Middle, 90),
             new Place("painting-gallery", -Width / 2, 1.76f, Middle, 90),
+            new Place(HiddenPainting, -Width / 2 - AlcoveDepth, 1.76f, Middle, 90),
             new Place("desk", Width / 2, 0, DeskAt, -90),
             new Place("ink-and-quill", Width / 2 - 0.41f, 0.7705f, DeskAt + 0.17f, -90),
             new Place("painting-portrait", Width / 2, 1.85f, DeskAt, -90),
@@ -55,11 +56,10 @@ namespace Enso.UnityApp
             new Place("sputnik", Width / 2 + 0.62f, 0, Middle, -90),
         };
 
-        // The hidden painting: save its picture as painting-hidden.png in the Textures folder, and it is there. It gets as large as
-        // the painting that it hides behind lets it, without showing. Until then there is only wall.
-        const string HidesBehind = "painting-gallery";
-        const float HiddenInside = 0.05f;           // meters, on every side
-        const float HiddenOffWall = 0.003f;
+        // The wall behind the picture gallery has an alcove, 1.10 x 0.86 m, which is part of the model of the room. The hidden painting hangs
+        // in it. To give it a better picture, save that over painting-hidden.png in the Textures folder.
+        const string HiddenPainting = "painting-hidden";
+        const float AlcoveDepth = 0.064f;
 
         /// <summary>What you can't walk through and the ray stops at: the middle and the size of a box, in the room.</summary>
         static readonly (Vector3 at, Vector3 size)[] Furniture =
@@ -100,7 +100,6 @@ namespace Enso.UnityApp
         Action playerLeft;
         WalkPlan plan;
         GameObject room;
-        Mesh madeMesh;
         AudioSource waltz;
         Material doorwayWhite;
         readonly List<Material> made = new List<Material>();
@@ -219,7 +218,6 @@ namespace Enso.UnityApp
         void OnDestroy()
         {
             foreach (var m in made) Destroy(m);
-            if (madeMesh != null) Destroy(madeMesh);
             if (current == this) current = null;
             if (inside) { Pointer.Sees = ~0; Shader.SetGlobalFloat(WhiteId, 0); OrbitArray.Hidden = false; } // the app is closing
         }
@@ -346,8 +344,7 @@ namespace Enso.UnityApp
                 if (place.Model == "room" || place.Model == "closet") Mask(piece);
                 var lever = place.Model.StartsWith("closet-door") ? Find(piece, "Handle") : null;
                 if (lever != null) DoorHandle.Create(piece, lever, down, up);
-                if (place.Model == HidesBehind) Hide(piece);
-                if (place.Model.StartsWith("painting-")) WallPainting.Create(piece, scrape);
+                if (place.Model.StartsWith("painting-") && place.Model != HiddenPainting) WallPainting.Create(piece, scrape);
             }
             Colliders();
 
@@ -401,33 +398,6 @@ namespace Enso.UnityApp
                 r.sharedMaterials = mats;
             }
             return piece;
-        }
-
-        /// <summary>Puts the hidden painting on the wall behind this one, if its picture is there.</summary>
-        void Hide(Transform behind)
-        {
-            var picture = Resources.Load<Texture2D>(Folder + "Textures/painting-hidden");
-            if (picture == null) return;
-            Bounds cover = WallPainting.SizeOf(behind);
-            float wide = cover.size.x - 2 * HiddenInside, high = cover.size.y - 2 * HiddenInside;
-            float shape = picture.width / (float)picture.height;
-            var size = new Vector2(Mathf.Min(wide, high * shape), Mathf.Min(high, wide / shape)) / 2;
-            var mesh = new Mesh { name = "Hidden painting" };
-            // Seen from the room, its left is at +X.
-            mesh.vertices = new[] { new Vector3(size.x, -size.y), new Vector3(-size.x, -size.y), new Vector3(-size.x, size.y), new Vector3(size.x, size.y) };
-            mesh.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
-            mesh.normals = new[] { Vector3.forward, Vector3.forward, Vector3.forward, Vector3.forward };
-            mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white };
-            mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
-            madeMesh = mesh;
-            var go = new GameObject("Hidden painting");
-            go.transform.SetParent(room.transform, false);
-            go.transform.localRotation = behind.localRotation;
-            go.transform.localPosition = behind.localPosition + behind.localRotation * new Vector3(cover.center.x, cover.center.y, HiddenOffWall);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var material = new Material(Named("Portrait painting")) { name = "Hidden painting", mainTexture = picture };
-            made.Add(material);
-            go.AddComponent<MeshRenderer>().sharedMaterial = material;
         }
 
         Material Named(string name)

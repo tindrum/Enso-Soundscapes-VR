@@ -6,7 +6,7 @@ namespace Enso
 {
     public sealed class PictureSwing
     {
-        public const float Most = 80f;              // as far as it can be pushed aside
+        public const float Most = 165f;             // as far as it can be pushed aside: nearly upside down, clear of what is behind it
         public const float Level = 2f;              // closer to level than this, a hand sets it exactly level
         const double Pull = 14, Drag = 1.3;         // of its weight, and of the air and the string, per second
         const double Scrape = 0.75;                 // of the wall. Scrape / Pull is the steepest slant it can rest at: 3 degrees
