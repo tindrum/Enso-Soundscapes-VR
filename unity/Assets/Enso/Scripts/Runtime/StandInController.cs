@@ -1,5 +1,5 @@
-// Enso Soundscapes (Unity port) — a plain gray controller, for headsets whose software offers no
-// model of the real one (see ControllerModel.cs). It has a trigger, a grip, a thumbstick and the
+// Enso Soundscapes (Unity port) — a plain gray controller, for when the headset's own
+// model is missing or cannot be located (see ControllerModel.cs). It has a trigger, a grip, a thumbstick and the
 // lettered buttons, about where most controllers have them. Each of the three that do Enso's jobs has
 // its own color, lights up while you press it, and has a label that shows while you look at your hand.
 using UnityEngine;

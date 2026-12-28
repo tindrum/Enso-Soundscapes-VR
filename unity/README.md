@@ -401,7 +401,8 @@ Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequ
 
 6. For **Real room**, turn on **MR with passthrough** in VIVE Hub's VIVE Streaming settings. Without it the room is black. If the option isn't there, [HTC's post](https://forum.htc.com/topic/16076-pc-vrvbs-vive-streaming-mr-with-passthrough-update-sep19-2024/) says how to unlock it.
 
-The controllers show as gray stand-ins with lettered buttons, because SteamVR offers Enso no model of them.
+The controllers show as gray stand-ins with lettered buttons. SteamVR does offer models of them, but Enso can't find out where they are: two red lines
+in the Console say `xrLocateSpace failed with XrResult HandleInvalid`, one per hand. They do no other harm.
 
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
 SteamVR presents them as **Oculus Touch**, which is why that profile must stay in the list above.

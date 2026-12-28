@@ -342,7 +342,7 @@ been steady for 0.15 seconds. Slanting out of the 15° pauses the turning.
 Choose between Teleport and Smooth on the System panel. After you let go of something, let the
 thumbstick spring back to the middle before it moves you again.
 
-**If your controllers show as plain gray ones,** the headset gave Enso no model of the real ones. The parts that do something have a color, and light up while you press them:
+**If your controllers show as plain gray ones,** Enso could not show the headset's own models of them. The parts that do something have a color, and light up while you press them:
 yellow for the trigger, green for the grip, and blue for the bumper, or for **A** and **X** without one. Look at your hand to see their names. **B** and **Y** are dark.
 
 **B** and **Y** aren't used, and neither are **A** and **X** when the bumpers do their job.
