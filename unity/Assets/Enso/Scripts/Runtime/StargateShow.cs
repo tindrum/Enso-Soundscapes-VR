@@ -165,6 +165,7 @@ namespace Enso.UnityApp
         readonly Vector4[] dropPlaces = new Vector4[Planes * 2 * DropsEach], dropLooks = new Vector4[Planes * 2 * DropsEach], dropCounts = new Vector4[Planes * 2];
         readonly Dictionary<Pointer, Dropper> droppers = new Dictionary<Pointer, Dropper>();
         Pointer lastDropper;
+        float lastDropAt;
         int nextPlane, nextLook, lastGel;
         float lastHue;
         bool droppedOnFlags;
@@ -556,8 +557,16 @@ namespace Enso.UnityApp
             float every = calm ? CalmDropEvery : DropEvery;
             d.Since = d.Since < 0 ? every : d.Since + dt;
             if (d.Since < every) return;
+            if (calm)
+            {
+                // Clicking fast and using both hands must not make more flashes than holding one trigger: they share the time. They take turns.
+                if (time - lastDropAt < CalmDropEvery) return;
+                if (hand.Other != null && Of(hand.Other).Since > d.Since) return;
+            }
             d.Since = Mathf.Min(d.Since - every, every);
-            if (Let(hand, d, onFlags)) hand.Feel(DropRumble);
+            if (!Let(hand, d, onFlags)) return;
+            lastDropAt = time;
+            hand.Feel(DropRumble);
         }
 
         static Vector2 OtherStick(Pointer hand)
