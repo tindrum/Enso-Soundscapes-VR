@@ -7,7 +7,7 @@
 // decides about that. Afterward the extra ones let go of the sun and fade out toward Planet X.
 //
 // The ends move here, on flat paper that SpherePress puts onto the two balls (see SphereShapes.cs).
-// The path and crackle of the beams are in Energy.cginc. Where a planet comes near, they spread into a net: see BeamNet.cs.
+// The path and crackle of the beams are in Energy.cginc. A planet that runs into them pushes them aside: see BeamThreads.cs.
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -232,7 +232,7 @@ namespace Enso.UnityApp
             return m;
         }
 
-        /// <summary>Thinner ribbons, for BeamNet. Each corner holds how far along it is (0 to 1), its side (-1 or 1), its thread, and how many there are.</summary>
+        /// <summary>Thinner ribbons, for BeamThreads. Each corner holds how far along it is (0 to 1), its side (-1 or 1), its thread, and how many there are.</summary>
         public static Mesh ThreadMesh(int threads, int steps)
         {
             var corners = new List<Vector4>();
