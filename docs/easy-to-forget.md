@@ -15,7 +15,7 @@ These are the rules that nothing in the app reminds you of. The **off hand** is 
 | Roll a sound orb like a wheel | Grip it and push that same hand's thumbstick left or right |
 | Take one orb out of a stack | Grip it and yank |
 | Give one orb in a stack its own volume and octave | Open the blue cover on its left side and flip the switch up to LOCAL |
-| Switch between all 12 notes and the key | Click the bumper on the orb, quickly and without moving |
+| Switch between all 12 notes and only the notes in the song's key signature | Click the bumper on the orb, quickly and without moving |
 | Use the bumper on controllers that have none | Press **A** on the right hand or **X** on the left |
 | Unmute an orb that went gray | Hold the bumper on it and drag up |
 | Find a panel you lost | Hide it with its green dome, then bring it back the same way |
@@ -48,7 +48,7 @@ A sound orb is always in one of two modes. Nothing on the orb shows which one.
 
 - **To make one,** bring an orb close in front of or behind another and let go.
 - **Watch the rings on the edges.** They pulse when you are close, turn gold when the orbs have snapped, and flash when you let go and they join.
-- **Only the same kind fits.** An orb that shows all 12 notes won't snap to one that shows the key. If the rings stay dark, click the
+- **Only the same kind fits.** An orb that shows all 12 notes won't snap to one that shows only the notes in the song's key signature. If the rings stay dark, click the
   bumper on one of them to switch it.
 - **Orbs that face opposite ways don't snap.** You can still rest them back to back.
 - **A stack acts as one.** Grip any orb to move, tilt or roll all of them. Clicking the bumper on one switches the notes of them all.
@@ -107,11 +107,11 @@ The core of a sound orb is an airplane's artificial horizon. The yellow airplane
 | Kept when you restart | Starts fresh every time |
 |---|---|
 | Where the sound orbs are, their tilt and roll, and the stacks | Each sound orb's own volume |
-| Each orb's octave, its choice of 12 notes or the key, and FOLLOW or LOCAL | How many tempo orbs there are, and their spacing |
+| Each orb's octave, its choice of all 12 notes or the song's key signature, and FOLLOW or LOCAL | How many tempo orbs there are, and their spacing |
 | The master volume | Muted, which is always off at the start |
 | Teleport or Smooth, and the turn settings | Orbit height, back to 2.5 m |
 | Orb control and Head bubble | Photosensitive safe, which is always checked |
-| | The track, which is picked at random, and your own key |
+| | The track, which is picked at random, and your own key signature |
 | | Moon or real room, back to the Moon |
 
 **Reset layout** puts the panels and sound orbs back, takes stacks apart, makes the orbs face you, brings back the usual tempo orbs and orbit height, and

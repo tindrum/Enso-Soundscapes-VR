@@ -38,9 +38,9 @@ title: Glossary
 
 ## What sound orbs do
 
-**All 12 notes / the key**
+**All 12 notes / the key signature**
 : The two sets of notes a halo can show. A click of the bumper switches between them. All 12 rise counterclockwise in order of pitch, with C at the top.
-  The key shows only the notes that fit the music, in the order of the circle of fifths.
+  The other set shows only the seven notes in the current song's key signature, in the order of the circle of fifths.
 
 **FOLLOW**
 : The orb uses the volume and octave of the front orb in its stack. This has nothing to do with facing you.
@@ -118,10 +118,10 @@ title: Glossary
 ## Music words
 
 **Circle of fifths**
-: An order of notes in which neighbors sound good together. In the key view, the halo uses it.
+: An order of notes in which neighbors sound good together. The halo uses it when it shows only the notes in the key signature.
 
-**Key**
-: The set of notes a piece uses, named after its home note.
+**Key, or key signature**
+: The set of notes a song uses, named after its home note. In this guide it never means a piano key or one of the notes on a sound orb.
 
 **Loop**
 : The time between one turn of an instrument and the next. All six are different, which is why the music never repeats.
@@ -130,13 +130,13 @@ title: Glossary
 : The flavor of a key. The same home note sounds bright in Lydian and darker in Aeolian.
 
 **Octave**
-: The distance from one C to the next. The six marks on the octave dial are octaves.
+: The distance from one C to the next. The six marks on the octave dial are octaves. A sound orb plays the current song's key signature in the octave you choose.
 
 **Semitone**
 : The smallest step between two notes, one key on a piano.
 
 **Tonic**
-: The home note of a key. In the key view, it is at the top of the halo.
+: The home note of a key. It is at the top of the halo when the orb shows only the notes in the key signature.
 
 **Track**
 : One of the six pieces. Each has its own key, pace and sound: Sunlit Atrium, Luminous Drift, Cathedral Glass, Weightless Orbit, Felt & Mist, and Moss & Reel.
