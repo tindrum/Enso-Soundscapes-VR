@@ -30,7 +30,7 @@ other hatches' domes are out of sight until you are free, and the rays reach onl
 Point through the wall at it and press the trigger or the bumper to send the monolith away. Once the light show has begun, the panels are inside their hatches, and stay there when you are back on the moon.
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
-through the doorway without a door, on foot or with the thumbsticks. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
+through the doorway without a door, on foot or with the thumbsticks. You can teleport through it to any place on the moon that you can see and that is within your usual reach. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
 You see the tempo orbs on the moon through the doorway, but none that pass through the room, and they are out of reach. Enso's music plays on unheard. Both come back when you are through the doorway. If you had stopped the music, it starts again here. The first time you come within 2.4 m of the doorway, *Felt & Mist* starts from its beginning, unheard, with **Auto-cycle** on. So music is under way when you step out, and your own key is gone if you had picked one.
 The paintings turn on their nails but don't come off the wall. One that swings back may come to rest a little off level.
 

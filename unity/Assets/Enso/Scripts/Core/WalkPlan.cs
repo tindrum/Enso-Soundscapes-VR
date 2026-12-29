@@ -53,6 +53,16 @@ namespace Enso
             z = bestZ;
         }
 
+        /// <summary>
+        /// Whether the straight way from one place to another, which is past the wall at this z, goes through an opening in it that reaches this
+        /// far to both sides. From in the opening or past the wall, it always does.
+        /// </summary>
+        public static bool Through(float fromX, float fromZ, float toX, float toZ, float wall, float halfWidth)
+        {
+            if (fromZ <= wall) return true;
+            return Math.Abs(fromX + (toX - fromX) * (fromZ - wall) / (fromZ - toZ)) < halfWidth;
+        }
+
         bool Free(float x, float z)
         {
             bool inside = false;
