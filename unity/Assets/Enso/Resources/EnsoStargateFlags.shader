@@ -32,6 +32,8 @@ Shader "Enso/Stargate Flags"
 
             float4 Flags(Spot s, float plane, float eye)
             {
+                float side = saturate(1.35 - abs(s.across) / 24);
+                if (side * s.dark <= 0) return 0; // too far away to see
                 float along = (s.along + _Travel * (1 + 0.2 * plane)) / _Pennant + plane * 0.37;
                 float x = s.across + (plane - 1) * _Row * 0.2, row = floor(x / _Row + 0.5);
                 float out_ = abs(x - row * _Row) / (_Row / 2); // 0 on the pole in the middle of a row, 1 at its edge
@@ -51,7 +53,6 @@ Shader "Enso/Stargate Flags"
                 float rim = inside * (_Row / 2), width = max(0.09, s.high + s.wide * _Row / _Pennant); // a bright edge around each flag
                 float glow = 0.35 / (0.35 + abs(rim));
                 float lit = inside > 0 ? 1 : 0.1; // and little light outside it
-                float side = saturate(1.35 - abs(s.across) / 24);
                 float line_ = saturate(1.2 - abs(rim) / width) + glow * glow * glow * 0.4;
                 color = lerp(color, float3(1, 1, 1), saturate(line_) * 0.75);
                 return float4(color, saturate(max(strip * lit, line_)) * side * s.dark);

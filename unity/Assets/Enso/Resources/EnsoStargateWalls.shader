@@ -48,11 +48,11 @@ Shader "Enso/Stargate Walls"
                 white = 0;
                 float along = s.along + _Travel * (1 + 0.17 * plane) + plane * 31;
                 float column = floor(along / Column), wall = plane * 7 + s.side * 23 + 60;
-                float3 h = Hash3(float3(column, wall, 11)), g = Hash3(float3(column, wall, 23));
                 // What is in a column is settled where it comes out of the dark, so that nothing changes before your eyes.
                 float born = ((column + 0.5) * Column - plane * 31 - _Far * 0.9) / (1 + 0.17 * plane);
                 float crowd = saturate((born - _Crowding.x) / (_Crowding.y - _Crowding.x)) * 0.8 + 0.2;
                 if (born < _Crowding.x) return 0;
+                float3 h = Hash3(float3(column, wall, 11));
                 float turned = saturate((born - _Turns.x) / (_Turns.y - _Turns.x)) + saturate((born - _Turns.z) / (_Turns.w - _Turns.z));
                 float act = floor(min(turned + h.x, 2.999)); // new things show up among the old ones first
                 float2 p = float2(along - (column + 0.5) * Column, s.across);
@@ -64,6 +64,7 @@ Shader "Enso/Stargate Walls"
                 if (act < 0.5)
                 {
                     if (h.y > crowd) return 0;
+                    float3 g = Hash3(float3(column, wall, 23));
                     if (g.x < 0.5)
                     {
                         // Upright bars, 2 to 7 side by side.
@@ -74,7 +75,7 @@ Shader "Enso/Stargate Walls"
                         p.y -= (h.z - 0.5) * 3;
                         light = Neon(Box(p, float2(0.03 + 0.05 * b.y, lerp(1.2, 5, b.z * h.z + 0.2))), 0.08, soft);
                         light *= saturate(1.6 - s.wide / apart);
-                        color = Paint(0, floor((b.x > 0.75 ? b.y : g.z) * 8));
+                        color = PaintOne(0, floor((b.x > 0.75 ? b.y : g.z) * 8));
                     }
                     else
                     {
@@ -84,12 +85,12 @@ Shader "Enso/Stargate Walls"
                         float staff = clamp(round(p.y / apart), -2, 2);
                         float2 q = float2(p.x, p.y - staff * apart);
                         light = Neon(Box(q, float2(Column / 2 - 1.1, 0.016)), 0.04, max(s.high, 0.012) + 0.004);
-                        color = Paint(0, floor(g.z * 8));
+                        color = PaintOne(0, floor(g.z * 8));
                         float beat = clamp(floor(p.x / 1.2), -2, 1);
                         float3 b = Hash3(float3(column * 5 + beat, wall, 83));
                         float2 n = p - float2((beat + 0.5) * 1.2, (floor(b.x * 9) - 4) * apart / 2);
                         float2 note = b.y < 0.6 ? Neon(length(n * float2(0.8, 1)) - apart * 0.36, 0.2, soft) * smoothstep(0.6, 0.35, abs(n.x)) : 0;
-                        color = lerp(color, Paint(0, floor(b.z * 8)), saturate((note.x + note.y) / max(note.x + note.y + light.x + light.y, 1e-3) * 1.6 - 0.3));
+                        color = lerp(color, PaintOne(0, floor(b.z * 8)), saturate((note.x + note.y) / max(note.x + note.y + light.x + light.y, 1e-3) * 1.6 - 0.3));
                         light = saturate(light * (1 - note.x) + note);
                     }
                 }
@@ -113,7 +114,7 @@ Shader "Enso/Stargate Walls"
                     float edge = Box(p - (low + high) / 2, (high - low) / 2 - 0.14);
                     light = Neon(edge, 0.5, soft);
                     light.x *= lerp(0.55, 1, smoothstep(-0.7, 0, edge)); // brightest along its edge
-                    color = Paint(1, floor(c.y * 8));
+                    color = PaintOne(1, floor(c.y * 8));
                     window = smoothstep(Column / 2, Column / 2 - 0.14, abs(p.x));
                 }
                 else
@@ -133,7 +134,7 @@ Shader "Enso/Stargate Walls"
                     float edge = sides < 2.5 ? Box(q, radius * float2(0.95, 0.55)) : Polygon(q, sides, radius);
                     float inner = abs(edge) - 0.035, second = abs(edge + 0.26) - 0.012; // and a thin one inside
                     light = max(Neon(inner, 0.07, soft), Neon(second, 0.03, soft) * 0.7);
-                    color = Paint(2, floor(a.y * 8));
+                    color = PaintOne(2, floor(a.y * 8));
                 }
                 white = light.x * light.x * window;
                 float edgeOfWall = smoothstep(_Tall, _Tall * 0.6, abs(s.across));
@@ -167,9 +168,11 @@ Shader "Enso/Stargate Walls"
                     float4 l = 0;
                     things[n] = Dropped(s, 2 - n);
                     Water water = Ripples(s, 2 - n);
-                    if (wispy < 1) l = Lights(s, plane, white);
+                    // Nothing of its own shows above and below a wall, or at its ends in the dark. That is much of what you see.
+                    bool lit = abs(s.across) < _Tall && s.dark > 0;
+                    if (lit && wispy < 1) l = Lights(s, plane, white);
                     l.a *= 1 - wispy;
-                    if (wispy > 0)
+                    if (lit && wispy > 0)
                     {
                         float4 w = Wisps(s, plane);
                         w.a *= wispy;
