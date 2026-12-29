@@ -38,8 +38,9 @@ namespace Enso.UnityApp
             Rule();
             Line("Inspired by the ambient and generative music of Brian Eno", 0.026f, Ui3D.TextColor, 0.02f);
             Line("VR version made by Daniel Henderson", 0.031f, Ui3D.TextColor, 0.02f);
-            Line("Special thanks to my amazing wife DK Henderson", 0.031f, Color.white, 0.009f);
-            Line("Made with Claude. github.com/tindrum/Enso-Soundscapes-VR", 0.025f, Ui3D.Accent, 0.009f);
+            Line("Special thanks to my amazing wife", 0.028f, Ui3D.TextColor, 0.012f);
+            Line("Deborah Henderson", 0.046f, Color.white, 0.004f);
+            Line("Made with Claude. github.com/tindrum/Enso-Soundscapes-VR", 0.021f, Ui3D.Accent, 0.01f);
 
             Rule();
             Line("Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0", 0.021f, Ui3D.MutedText, 0.02f);
@@ -49,11 +50,10 @@ namespace Enso.UnityApp
             Line("Voices and orchestra: MuseScore_General and Fluid R3 GM, MIT license", 0.021f, Ui3D.MutedText, 0.008f);
             Line("Space pictures: NASA, ESA, CSA, STScI, and ESA/Hubble & NASA, CC BY 4.0", 0.021f, Ui3D.MutedText, 0.008f);
             Line("Moon: Apollo 15 landing site by NASA. Planet X: NASA/JPL/SSI and USGS", 0.021f, Ui3D.MutedText, 0.008f);
-            Line("Door handle sound: vladlen230 on Pixabay", 0.021f, Ui3D.MutedText, 0.008f);
-            Line("Controllers: Valve OpenXR Utilities, BSD 3-Clause, and Unity glTFast", 0.021f, Ui3D.MutedText, 0.008f);
-            Line("A tribute to Space: 1999 (Moonbase Alpha, the Eagle) and 2001: A Space", 0.021f, Ui3D.TextColor, 0.02f);
-            Line("Odyssey (the monolith). Not connected with their owners, or with NASA.", 0.021f, Ui3D.TextColor, 0.006f);
-            Line("All sources and licenses: unity/CREDITS.md, on the unity-port branch", 0.021f, Ui3D.TextColor, 0.02f);
+            Line("Door handle: vladlen230, Pixabay. Controllers: Valve (BSD 3-Clause), glTFast", 0.02f, Ui3D.MutedText, 0.008f);
+            Line("A tribute to Space: 1999 (Moonbase Alpha, the Eagle) and 2001: A Space", 0.021f, Ui3D.TextColor, 0.015f);
+            Line("Odyssey (the monolith). Not connected with their owners, or with NASA.", 0.021f, Ui3D.TextColor, 0.005f);
+            Line("All sources and licenses: unity/CREDITS.md, on the unity-port branch", 0.021f, Ui3D.TextColor, 0.015f);
         }
     }
 }
