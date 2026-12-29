@@ -9,6 +9,14 @@ app shows the short version. When you add something made by someone else, add it
 [source code](https://github.com/BillTribble/Enso-Soundscapes). The README there gives the license as MIT. Bill's own
 credit reads: an interactive research piece and an homage to Brian Eno.
 
+## The VR version
+
+Made by Daniel Henderson.
+
+Special thanks to my amazing wife DK Henderson
+
+Made with Claude.
+
 ## Sound
 
 | What | Who and where | License |

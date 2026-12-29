@@ -37,9 +37,9 @@ namespace Enso.UnityApp
 
             Rule();
             Line("Inspired by the ambient and generative music of Brian Eno", 0.026f, Ui3D.TextColor, 0.02f);
-            Line("VR version", 0.026f, Ui3D.MutedText, 0.02f);
-            Line("Made by Daniel Henderson, with Claude", 0.031f, Ui3D.TextColor, 0.009f);
-            Line("github.com/tindrum/Enso-Soundscapes-VR", 0.028f, Ui3D.Accent, 0.009f);
+            Line("VR version made by Daniel Henderson", 0.031f, Ui3D.TextColor, 0.02f);
+            Line("Special thanks to my amazing wife DK Henderson", 0.031f, Color.white, 0.009f);
+            Line("Made with Claude. github.com/tindrum/Enso-Soundscapes-VR", 0.025f, Ui3D.Accent, 0.009f);
 
             Rule();
             Line("Piano: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0", 0.021f, Ui3D.MutedText, 0.02f);
