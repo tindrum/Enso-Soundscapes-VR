@@ -188,7 +188,7 @@ namespace Enso.UnityApp
             return found;
         }
 
-        static string Read(string path)
+        internal static string Read(string path)
         {
             using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) // SteamVR may be writing it
             using (var reader = new StreamReader(file)) return reader.ReadToEnd();

@@ -428,7 +428,7 @@ The app centers your position at launch, but not the way you face. Going farther
 
 **Claude's choices.** A controller with a labeled trigger, grip and A or X stands in if no model arrives within 3 seconds; the log then says why. On a PC it is a model of the real one for three kinds of headset (VIVE XR Elite, Quest 3, VIVE Pro), and plain gray for all others. On those models a red label, *Noob Ejector* (Daniel's words), marks the system button, which Daniel rated a 5 for players new to VR. On the XR Elite and Quest 3 that is the lower button on both hands: Enso uses neither. That label stands on two lines below the trigger's, close to the controller and a little toward you, because it covered the trigger's (Daniel saw it). The grip's label is on the A or X side, where its button is (Daniel's choice); on the VIVE wands, which have a grip button on both sides, it is on the other. Where tilting your hand would bring labels together, the trigger's moves up and the grip's down (`MakeRoom`). Its labels only show while you look at your hand, so they don't cover the music. Real room is off at launch. Quitting ends the Android process, because Steam otherwise says Resume and not Play.
 
-**Files.** `ControllerModel.cs`, `StandInController.cs` (sizes, places and colors at the top and in `Build`), `ReadyModel.cs` and `Core/KnownHeadsets.cs` (Enso's own models, and which headset gets which), `Resources/EnsoControllers`, `PassThrough.cs`, `AndroidLaunch.cs`, `Editor/EnsoOpenXRFeatures.cs`, `Editor/EnsoAndroidManifest.cs`, `SteamFrame/enso-start-fix.py`, `Packages/com.valvesoftware.openxr.utils`.
+**Files.** `ControllerModel.cs`, `StandInController.cs` (sizes, places and colors at the top and in `Build`), `ReadyModel.cs` and `Core/KnownHeadsets.cs` (Enso's own models, and which headset gets which), `Resources/EnsoControllers`, `PassThrough.cs`, `AndroidLaunch.cs`, `SteamMenu.cs` (closes SteamVR's menu at launch, in a Windows build), `Editor/EnsoOpenXRFeatures.cs`, `Editor/EnsoAndroidManifest.cs`, `SteamFrame/enso-start-fix.py`, `Packages/com.valvesoftware.openxr.utils`.
 
 **Traps**
 
@@ -448,7 +448,7 @@ The app centers your position at launch, but not the way you face. Going farther
 - If Steam's poster shows an old number, restart the headset after installing.
 - Unity's Built-in Render Pipeline, which Enso uses, is marked for removal but supported through 6.7.
 
-**Not tried, or not reported.** The helper after a headset restart. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. Enso's own controller models on any headset. The VIVE wands. `Core/Touchpad.cs` makes a thumbstick of their touchpad, and only a press counts, which is Claude's choice. A Windows build of the PC version; on an HTC Vive XR Elite it has only run from the Editor.
+**Not tried, or not reported.** The helper after a headset restart. `SteamMenu.cs` on any headset. Play and not Resume after every way of quitting. Whether Enso closes when the headset sleeps. Whether the real controller models appear in the APK. Enso's own controller models on any headset. The VIVE wands. `Core/Touchpad.cs` makes a thumbstick of their touchpad, and only a press counts, which is Claude's choice. A Windows build of the PC version; on an HTC Vive XR Elite it has only run from the Editor.
 
 ## Photosensitive safe
 

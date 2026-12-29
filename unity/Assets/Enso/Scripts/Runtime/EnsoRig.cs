@@ -299,6 +299,9 @@ namespace Enso.UnityApp
                     left.Tracked && leftHasBumper || right.Tracked && rightHasBumper ? ButtonWords.Kind.Bumper :
                     left.Tracked && left.IsWand || right.Tracked && right.IsWand ? ButtonWords.Kind.Wand : ButtonWords.Kind.Letters;
                 Report();
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+                SteamMenu.Tick();
+#endif
                 Tilt(left);
                 Tilt(right);
             }

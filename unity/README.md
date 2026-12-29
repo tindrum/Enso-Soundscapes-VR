@@ -418,9 +418,9 @@ SteamVR presents them as **Oculus Touch**, which is why that profile must stay i
 
 A build has no Console. Its messages are in `%USERPROFILE%\AppData\LocalLow\tindrum\Enso Soundscapes\Player.log`, from the last time you ran it.
 
-If SteamVR's own menu is in front of Enso when Steam starts it as a non-Steam game: in SteamVR, open **Settings**, set **Advanced Settings** to **Show**, and under
-**Dashboard** turn off **Present Non-VR Applications on Theater Screen Upon Launch**. [One player reports](https://steamcommunity.com/app/250820/discussions/3/798965318967038820/)
-that this setting cured it for another VR game. Not tried with Enso on a PC yet; on the Frame it didn't help.
+SteamVR's own menu, with a **Resume** button, opens in front of Enso at launch, whether Steam or a double-click on the `.exe` starts it. Enso closes it with
+SteamVR's own command, `vrcmd --hidedashboard`, until the controllers work (`SteamMenu.cs`). Not tried in a headset yet: `Player.log` says `Asked SteamVR to close its menu` each time.
+Turning off **Present Non-VR Applications on Theater Screen Upon Launch** in SteamVR's settings didn't help.
 
 ### Standalone APK on the Frame
 
