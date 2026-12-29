@@ -33,8 +33,8 @@ title: Glossary
 **Snap rings**
 : Thin rings of light on the front and back edges. They pulse when another orb is close, turn gold when it snaps, and flash when they join.
 
-**White line**
-: The bright line on the halo, with a magenta glow. It marks where the octave starts.
+**Glowing pink bar**
+: The bar of light across the halo. It marks where the octave starts.
 
 ## What sound orbs do
 
