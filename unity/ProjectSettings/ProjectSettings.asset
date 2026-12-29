@@ -284,7 +284,7 @@ PlayerSettings:
   useCustomProguardFile: 0
   AndroidTargetArchitectures: 2
   AndroidSplashScreenScale: 0
-  androidSplashScreen: {fileID: 10309, guid: 0000000000000000f000000000000000, type: 0}
+  androidSplashScreen: {fileID: 0}
   AndroidKeystoreName: 
   AndroidKeyaliasName: 
   AndroidEnableArmv9SecurityFeatures: 0
@@ -328,6 +328,31 @@ PlayerSettings:
   - m_BuildTarget: Android
     m_Icons:
     - m_Textures: []
+      m_Width: 640
+      m_Height: 360
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures: []
+      m_Width: 480
+      m_Height: 270
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures: []
+      m_Width: 320
+      m_Height: 180
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures: []
+      m_Width: 240
+      m_Height: 135
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures: []
+      m_Width: 160
+      m_Height: 90
+      m_Kind: 3
+      m_SubKind: 
+    - m_Textures: []
       m_Width: 432
       m_Height: 432
       m_Kind: 2
@@ -356,31 +381,6 @@ PlayerSettings:
       m_Width: 81
       m_Height: 81
       m_Kind: 2
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 640
-      m_Height: 360
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 480
-      m_Height: 270
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 320
-      m_Height: 180
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 240
-      m_Height: 135
-      m_Kind: 3
-      m_SubKind: 
-    - m_Textures: []
-      m_Width: 160
-      m_Height: 90
-      m_Kind: 3
       m_SubKind: 
   m_BuildTargetBatching: []
   m_UseLegacyStaticBatchingDefault: 0
