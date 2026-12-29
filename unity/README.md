@@ -398,7 +398,7 @@ Any other headset gets a plain gray controller. Enso reads the headset's name fr
 
 ### Play on an HTC Vive XR Elite from a PC (SteamVR)
 
-Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequence and the real room. HTC's own streaming app sends SteamVR to the headset. A Windows build hasn't been tried yet.
+Daniel ran this from the Unity Editor on 2026-12-28, with sound, the hidden sequence and the real room. HTC's own streaming app sends SteamVR to the headset. The first Windows build, started from Steam's library the same day, showed gray controllers; see `ReadyModel.cs`.
 
 1. On the PC, install **SteamVR** and **[VIVE Hub](https://store.steampowered.com/app/1649260/VIVE_Hub/)** from Steam. VIVE Hub contains VIVE Streaming.
 2. Connect the headset with VIVE Hub, by USB-C cable or 5 GHz Wi-Fi, and check that SteamVR's home shows in it.
@@ -415,6 +415,12 @@ in the Console say `xrLocateSpace failed with XrResult HandleInvalid`, one per h
 
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
 SteamVR presents them as **Oculus Touch**, which is why that profile must stay in the list above.
+
+A build has no Console. Its messages are in `%USERPROFILE%\AppData\LocalLow\tindrum\Enso Soundscapes\Player.log`, from the last time you ran it.
+
+If SteamVR's own menu is in front of Enso when Steam starts it as a non-Steam game: in SteamVR, open **Settings**, set **Advanced Settings** to **Show**, and under
+**Dashboard** turn off **Present Non-VR Applications on Theater Screen Upon Launch**. [One player reports](https://steamcommunity.com/app/250820/discussions/3/798965318967038820/)
+that this setting cured it for another VR game. Not tried with Enso on a PC yet; on the Frame it didn't help.
 
 ### Standalone APK on the Frame
 
