@@ -13,7 +13,7 @@ credit reads: an interactive research piece and an homage to Brian Eno.
 
 Made by Daniel Henderson.
 
-Special thanks to my amazing wife Deborah Henderson
+Special thanks to my amazing wife Deborah
 
 Made with Claude.
 
