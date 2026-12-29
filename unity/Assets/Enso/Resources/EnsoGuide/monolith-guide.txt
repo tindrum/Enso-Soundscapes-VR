@@ -36,7 +36,7 @@
 
 - **You can bend time.** Hold a planet back and its instrument waits.
 
-- **Notes live on a clock.** The halo of each sound orb is one octave, with a color for every note, from red for C to light violet for B. Low octaves are darker and high ones lighter. The white line marks where the octave starts. The music's own notes glow as they play.
+- **Notes live on a clock.** The halo of each sound orb is one octave, with a color for every note, from red for C to light violet for B. Low octaves are darker and high ones lighter. The glowing pink bar marks where the octave starts. The music's own notes glow as they play.
 
 - **The Moon is real.** The ground is the Apollo 15 landing site, and the yellow sun follows the minute hand.
 

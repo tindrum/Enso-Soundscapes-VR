@@ -33,7 +33,7 @@ the mouse and keyboard. The [players' guide](../docs/index.md) explains the rule
     instrument's sound. The halo is a clock face of one octave: all 12 notes in order of pitch, rising counterclockwise (C at 12, A at 3, F# at 6, Eb at 9),
     or only the notes in the current key, in the order of the circle of fifths from the key's tonic at 12.
     Every note has its own color, from red for C to light violet for B, darker in low octaves and whiter in high ones.
-    A white line marks where the octave starts.
+    A glowing pink bar marks where the octave starts.
   - Hold the trigger and drag round the halo to play every other note you cross. You can also start outside the orb, on nothing, and sweep in. It plays the sound orbs behind that one too. It works from the back of an orb as well.
   - Your notes flash brightly on the halo. The music's own notes glow softly there while they sound.
   - On the notes, the trigger only plays. Hold the bumper on the orb and drag right for higher notes or left for deeper ones, between C1 and B6. Drag up or down

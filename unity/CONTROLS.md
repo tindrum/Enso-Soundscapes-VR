@@ -281,14 +281,14 @@ The halo around a sound orb is a clock face of one octave. A click of the bumper
 **Colors** belong to the notes, in both views and in every key and octave: C is always red, then counterclockwise with all 12 notes come burnt orange, ochre, olive,
 greens, teal and blues, up to light violet for B. A note gets darker the lower its octave is and whiter the higher it is, so rolling the octave changes only how dark they are.
 
-The **white line**, in a magenta glow, is where the octave starts. With all 12 notes it stands between the lowest and the
+The **glowing pink bar** is where the octave starts. With all 12 notes it stands between the lowest and the
 highest. In the key signature it stands just before the lowest, going clockwise.
 
-**Dragging sideways with the bumper** moves the notes you play. Right is higher and left is deeper, whichever notes it shows. The white line turns, and the
+**Dragging sideways with the bumper** moves the notes you play. Right is higher and left is deeper, whichever notes it shows. The glowing pink bar turns, and the
 new lowest note plays quietly at each step:
 
-- With all 12 notes, each slice is a semitone, so a full turn of the line is one octave. The notes rise counterclockwise, so the line turns that way when you drag right.
-- In the key signature, each slice is about a fifth, so a full turn is four octaves. The notes rise clockwise, so the line turns clockwise when you drag right.
+- With all 12 notes, each slice is a semitone, so a full turn of the bar is one octave. The notes rise counterclockwise, so the bar turns that way when you drag right.
+- In the key signature, each slice is about a fifth, so a full turn is four octaves. The notes rise clockwise, so the bar turns clockwise when you drag right.
 
 A full turn takes about 45 cm of dragging at an orb 2 m away. The words above the orb name the lowest and
 highest note, which can go from C1 (33 Hz) to B6 (1976 Hz). Each orb remembers its octave. This doesn't
