@@ -173,7 +173,7 @@ namespace Enso.UnityApp
             usualGround = walking.GroundAt;
             usualReach = walking.Reach;
             walking.Reach = 30; // the far corners are about 20 m from the middle of the moon base
-            walking.GroundAt = (x, z) => 0;
+            walking.GroundAt = (x, z) => transform.InverseTransformPoint(x, 0, z).z < 0 ? MoonGround.HeightAt(x, z) : 0; // the floor, and the moon outside
             walking.Limit = Allowed;
             FaceTheBed();
 
@@ -197,8 +197,9 @@ namespace Enso.UnityApp
         /// Starts SongOutside from its beginning, with auto-cycle on, so that you step out into music that has just got going, and not into
         /// one of its quiet stretches. After that it goes on as usual, however long you stay.
         /// </summary>
-        static void StartSong()
+        void StartSong()
         {
+            songStarted = true;
             var conductor = EnsoApp.Instance.Conductor;
             conductor.Cycler.SetEnabled(true);
             foreach (var song in EnsoData.Presets)
@@ -290,7 +291,12 @@ namespace Enso.UnityApp
             if (!underway) return;
             age += Time.deltaTime;
             Vector3 head = transform.InverseTransformPoint(EnsoRig.HeadPosition);
-            if (inside)
+            if (inside && head.z < Threshold) // on foot, or in one jump from anywhere in the room
+            {
+                if (!songStarted) StartSong();
+                Vanish();
+            }
+            else if (inside)
             {
                 KeepPlaying();
                 if (age < FacedUntil) FaceTheBed();
@@ -299,14 +305,13 @@ namespace Enso.UnityApp
                 if (doorwayWhite != null) Ui3D.SetColor(doorwayWhite, new Color(1, 1, 1, white));
 
                 float toDoorway = new Vector2(head.x, Mathf.Max(0, head.z - DoorWall)).magnitude;
-                if (!songStarted && toDoorway < WaltzFadesFrom) { songStarted = true; StartSong(); } // once, or it would start over each time you come near
+                if (!songStarted && toDoorway < WaltzFadesFrom) StartSong(); // once, or it would start over each time you come near
                 float loud = Mathf.Lerp(WaltzInDoorway, 1, Mathf.SmoothStep(0, 1, toDoorway / WaltzFadesFrom));
                 EnsoAudio.Ambience = 0;
                 if (waltz.clip != null && !waltz.isPlaying && age - Time.deltaTime < WaltzAfter && age >= WaltzAfter) waltz.Play();
                 waltz.volume = WaltzLoudness * loud * Mathf.Clamp01((age - WaltzAfter) / WaltzFades);
 
-                if (head.z < Threshold) Vanish();
-                else KeepIn(head);
+                KeepIn(head);
             }
             if (!inside && (head.z <= -WellClear || Mathf.Abs(head.x) >= BesideIt || head.z >= WellClear)) Leave();
         }
@@ -326,14 +331,34 @@ namespace Enso.UnityApp
                 new WalkPlan.Area(-side, side, -WellClear - 0.25f, DoorWall + FromWall + 0.1f), solid);
         }
 
-        /// <summary>For Locomotion: where a step or a teleport to this place takes you.</summary>
+        /// <summary>
+        /// For Locomotion: where a step or a teleport to this place takes you. Through the doorway you can teleport as far out on the moon as
+        /// from anywhere else. A place that a wall hides from you takes you to that wall.
+        /// </summary>
         Vector3 Allowed(Vector3 from, Vector3 to)
         {
             Vector3 at = transform.InverseTransformPoint(to);
-            if (inside) plan.Nearest(ref at.x, ref at.z);
-            else at.z = Mathf.Min(at.z, -WellClear); // the monolith is about to stand here again
+            if (inside)
+            {
+                Vector3 you = transform.InverseTransformPoint(from);
+                bool past = at.z < DoorWall, through = past && WalkPlan.Through(you.x, you.z, at.x, at.z, DoorWall, DoorWidth / 2);
+                if (through && at.z <= -WellClear) return OnMoon(at, to.y);
+                if (past && !through) at.z = DoorWall + FromWall;
+                plan.Nearest(ref at.x, ref at.z);
+                Vector3 spot = transform.TransformPoint(at);
+                return new Vector3(spot.x, to.y, spot.z);
+            }
+            at.z = Mathf.Min(at.z, -WellClear); // the monolith is about to stand here again
+            return OnMoon(at, to.y);
+        }
+
+        /// <summary>This place in front of the doorway, or the nearest one that you can get to on the moon.</summary>
+        Vector3 OnMoon(Vector3 at, float height)
+        {
             Vector3 spot = transform.TransformPoint(at);
-            return new Vector3(spot.x, to.y, spot.z);
+            spot.y = 0;
+            spot = Vector3.ClampMagnitude(spot, usualReach);
+            return new Vector3(spot.x, height, spot.z);
         }
 
         /// <summary>When you walk into a wall on your own feet, the room moves along with you, so that you never see behind it.</summary>
