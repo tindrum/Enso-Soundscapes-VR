@@ -115,7 +115,7 @@ namespace Enso.UnityApp
         const int ShowLayer = 30;      // only this is drawn while the show covers the world
         const int ClosingQueue = 3990; // after everything else in the show, and before the green light
 
-        const int DropsEach = 16, Planes = 3; // the most circles on one plane, and planes on a side. The same in Stargate.cginc
+        const int DropsEach = 16, Planes = 3, Bunch = 4; // the most drops on one plane, planes on a side, and drops in one box. The same in Stargate.cginc
 
         static StargateShow current;
         /// <summary>It is on, until everything is white or it has been canceled.</summary>
@@ -128,7 +128,7 @@ namespace Enso.UnityApp
             TurnsId = Shader.PropertyToID("_Turns"), CrowdingId = Shader.PropertyToID("_Crowding"), AmountId = Shader.PropertyToID("_Amount"),
             ThreadId = Shader.PropertyToID("_Thread"), ClockId = Shader.PropertyToID("_Clock"), ShownId = Shader.PropertyToID("_Shown"),
             GrownId = Shader.PropertyToID("_Grown"), PictureId = Shader.PropertyToID("_MainTex"), WideId = Shader.PropertyToID("_Wide"),
-            DropsId = Shader.PropertyToID("_Drops"), DropLooksId = Shader.PropertyToID("_DropLooks"), DropCountsId = Shader.PropertyToID("_DropCounts"),
+            DropsId = Shader.PropertyToID("_Drops"), DropLooksId = Shader.PropertyToID("_DropLooks"), DropCountsId = Shader.PropertyToID("_DropCounts"), DropBoxesId = Shader.PropertyToID("_DropBoxes"),
             NearestId = Shader.PropertyToID("_Nearest"), GapId = Shader.PropertyToID("_Gap"), FarId = Shader.PropertyToID("_Far"), BrightId = Shader.PropertyToID("_Bright"), ShimmerId = Shader.PropertyToID("_Shimmer"), CalmId = Shader.PropertyToID("_Calm"),
             HeadId = Shader.PropertyToID("_StargateHead"), RightId = Shader.PropertyToID("_StargateRight");
 
@@ -162,7 +162,7 @@ namespace Enso.UnityApp
         }
 
         readonly List<Drop>[] drops = new List<Drop>[Planes * 2]; // left or below from near to far, then the other side
-        readonly Vector4[] dropPlaces = new Vector4[Planes * 2 * DropsEach], dropLooks = new Vector4[Planes * 2 * DropsEach], dropCounts = new Vector4[Planes * 2];
+        readonly Vector4[] dropPlaces = new Vector4[Planes * 2 * DropsEach], dropLooks = new Vector4[Planes * 2 * DropsEach], dropCounts = new Vector4[Planes * 2], dropBoxes = new Vector4[Planes * 2 * DropsEach / Bunch];
         readonly Dictionary<Pointer, Dropper> droppers = new Dictionary<Pointer, Dropper>();
         Pointer lastDropper;
         float lastDropAt;
@@ -314,6 +314,7 @@ namespace Enso.UnityApp
                 block.SetVectorArray(DropsId, dropPlaces);
                 block.SetVectorArray(DropLooksId, dropLooks);
                 block.SetVectorArray(DropCountsId, dropCounts);
+                block.SetVectorArray(DropBoxesId, dropBoxes);
                 block.SetFloat(TravelId, TravelAt(time));
                 block.SetFloat(BlurId, SpeedAt(time) / 72);
                 float lead = calm ? CalmLead : 0;
@@ -527,7 +528,8 @@ namespace Enso.UnityApp
                     list[k].Along -= speed * dt;
                     if (list[k].Age >= DropSeconds) list.RemoveAt(k);
                 }
-                dropCounts[i] = new Vector4(list.Count, 0);
+                int ripples = 0;
+                Vector2 low = default, high = default; // the box around the bunch so far
                 for (int k = 0; k < list.Count; k++)
                 {
                     var d = list[k];
@@ -535,7 +537,15 @@ namespace Enso.UnityApp
                     dropPlaces[i * DropsEach + k] = new Vector4(d.Along, d.Across, 1 / (d.Radius + d.Growth * d.Age), there);
                     dropLooks[i * DropsEach + k] = d.Look < Ripples ? new Vector4(d.Look, d.Age * RippleSpeed * (calm ? CalmRipples : 1), d.Strength * RippleStrength)
                         : new Vector4(d.Look, d.Color.x, d.Color.y, d.Color.z);
+                    if (d.Look < Ripples) ripples++;
+
+                    Vector2 at = new Vector2(d.Along, d.Across), reach = Vector2.one * (d.Radius + d.Growth * d.Age);
+                    low = k % Bunch == 0 ? at - reach : Vector2.Min(low, at - reach);
+                    high = k % Bunch == 0 ? at + reach : Vector2.Max(high, at + reach);
+                    Vector2 middle = (low + high) / 2, half = (high - low) / 2;
+                    dropBoxes[(i * DropsEach + k) / Bunch] = new Vector4(middle.x, middle.y, half.x, half.y);
                 }
+                dropCounts[i] = new Vector4(list.Count, ripples);
             }
         }
 

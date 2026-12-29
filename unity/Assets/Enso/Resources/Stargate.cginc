@@ -31,6 +31,12 @@ float3 PinLight(float3 under, float4 c)
     return lerp(under, mixed, c.a);
 }
 
+// The same for a whole number: only one look at the picture.
+float3 PaintOne(float row, float which)
+{
+    return tex2Dlod(_Palette, float4((frac(which / PaletteColors) * PaletteColors + 0.5) / PaletteColors, 1 - (row + 0.5) / PaletteRows, 0, 0)).rgb;
+}
+
 // Fine grain, so that glows on black don't show steps.
 float3 ForScreen(float3 c, float2 pixel)
 {
@@ -79,7 +85,16 @@ float4 _DropLooks[96];              // in x what it is, a number of the list bel
                                     // For the black triangle: the way it points, along and across. For the rest: its color
 // 0 to 3: ripples that change the colors, for the clouds
 static const float WholeNote = 4, HalfNote = 5, Gel = 6, Square = 7, Triangle = 8, Hexagon = 9, Plus = 10, BlackTriangle = 11; // the same in StargateShow.cs
-float4 _DropCounts[6];              // in x: how many on each plane
+float4 _DropCounts[6];              // in x: how many on each plane. In y: how many of them are ripples
+// Drops that were let go one after another are near each other. A spot that is far from a whole bunch of them skips it at once.
+static const int Bunch = 4;         // must stay 4, because >> 2 below divides by it. The same in StargateShow.cs
+float4 _DropBoxes[24];              // the box around each bunch: its middle along and across, and half its size along and across
+
+bool Misses(int bunch, float2 at)
+{
+    float4 box_ = _DropBoxes[bunch];
+    return any(abs(at - box_.xy) >= box_.zw);
+}
 
 struct Water
 {
@@ -91,12 +106,14 @@ struct Water
 Water Ripples(inout Spot s, int plane)
 {
     Water w = (Water)0;
-    int first = (s.side > 0 ? 3 + plane : plane) * DropsEach, count = (int)_DropCounts[first / DropsEach].x;
-    float2 push = 0;
+    int on = s.side > 0 ? 3 + plane : plane, first = on * DropsEach, count = (int)_DropCounts[on].x;
+    if (_DropCounts[on].y < 0.5) return w;
+    float2 push = 0, at = float2(s.along, s.across);
     for (int i = 0; i < count; i++)
     {
+        if ((i & (Bunch - 1)) == 0 && Misses((first + i) >> 2, at)) { i += Bunch - 1; continue; }
         float4 drop = _Drops[first + i];
-        float2 from = float2(s.along, s.across) - drop.xy;
+        float2 from = at - drop.xy;
         float out_ = length(from) * drop.z;     // 0 in the middle, 1 at the edge
         float4 look = _DropLooks[first + i];
         if (out_ >= 1 || look.x > 3.5) continue;
@@ -115,6 +132,7 @@ Water Ripples(inout Spot s, int plane)
 // The colors of a plane under the circles.
 float4 Rippled(float4 c, Water w, float dark)
 {
+    if (dot(w.effects, 1) + w.crest <= 0) return c;
     float high = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
     float3 color = c.rgb;
     color = lerp(color, high + low - c.rgb, w.effects.x);
@@ -165,14 +183,19 @@ Things Dropped(Spot s, int plane)
     Things t;
     t.keep = 1;
     t.light = 0;
-    int first = (s.side > 0 ? 3 + plane : plane) * DropsEach, count = (int)_DropCounts[first / DropsEach].x;
+    int on = s.side > 0 ? 3 + plane : plane, first = on * DropsEach, count = (int)_DropCounts[on].x;
+    if (count - _DropCounts[on].y < 0.5) return t;
     float soft = max(s.wide, 0.012);
+    float2 at = float2(s.along, s.across);
     for (int i = 0; i < count; i++)
     {
-        float4 drop = _Drops[first + i], look = _DropLooks[first + i];
-        float2 from = float2(s.along, s.across) - drop.xy;
+        if ((i & (Bunch - 1)) == 0 && Misses((first + i) >> 2, at)) { i += Bunch - 1; continue; }
+        float4 drop = _Drops[first + i];
+        float2 from = at - drop.xy;
         float out_ = length(from) * drop.z;     // 0 in the middle, 1 at the edge
-        if (out_ >= 1 || look.x < 3.5) continue;
+        if (out_ >= 1) continue;
+        float4 look = _DropLooks[first + i];
+        if (look.x < 3.5) continue;
         float reach = 1 / drop.z;               // meters
         if (look.x > BlackTriangle - 0.5)
         {
