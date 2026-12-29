@@ -50,24 +50,31 @@ namespace Enso.UnityApp
         {
             string name = p.IsWand ? KnownHeadsets.ViveWand : Which(p.DeviceName);
             if (name == null) return null;
-            var file = Resources.Load<TextAsset>("EnsoControllers/" + name + (name == KnownHeadsets.ViveWand ? "" : isLeft ? "-left" : "-right"));
-            if (file == null) return null;
+            string fileName = name + (name == KnownHeadsets.ViveWand ? "" : isLeft ? "-left" : "-right");
+            var file = Resources.Load<TextAsset>("EnsoControllers/" + fileName);
+            if (file == null)
+            {
+                Debug.LogWarning("[Enso] The controller model " + fileName + " is missing from Resources.");
+                return null;
+            }
+            byte[] data = file.bytes;
+            // Don't use it after this, not even its name. That works in the Editor, but in a build it is an error, and the controllers stay gray.
+            Resources.UnloadAsset(file);
             var m = new ReadyModel { IsWand = name == KnownHeadsets.ViveWand };
-            m.Load(file, name, isLeft, parent, budget, p.IsWand ? "menu" : isLeft ? "x_button" : "a_button");
+            m.Load(data, fileName, name, isLeft, parent, budget, p.IsWand ? "menu" : isLeft ? "x_button" : "a_button");
             return m;
         }
 
-        async void Load(TextAsset file, string name, bool isLeft, Transform parent, IDeferAgent budget, string settingsButton)
+        async void Load(byte[] data, string fileName, string name, bool isLeft, Transform parent, IDeferAgent budget, string settingsButton)
         {
             bool ok = false;
             try
             {
                 gltf = new GltfImport(null, budget, new ControllerModel.ControllerMaterials(), new ConsoleLogger());
-                ok = await gltf.Load(file.bytes, null, null, cancel.Token) && !cancel.IsCancellationRequested;
-                Resources.UnloadAsset(file);
+                ok = await gltf.Load(data, null, null, cancel.Token) && !cancel.IsCancellationRequested;
                 if (ok)
                 {
-                    root = new GameObject(file.name);
+                    root = new GameObject(fileName);
                     root.SetActive(false);
                     root.transform.SetParent(parent, false);
                     var nodes = new ControllerModel.Nodes(gltf, root.transform);
