@@ -21,6 +21,7 @@ It is a checkbox at the bottom of the control panel. It is **checked every time 
 | Hiding and bringing back a panel | Its threads of light change twice a second instead of 9 times |
 | Tempo orbs that explode | Hardly flash |
 | The monolith coming and going | Its blue lines and squares fade instead of blinking |
+| The Mandelbrot set on the monolith | Zooms more slowly, and is less than half as bright |
 | The volcanoes on the sun | The flames move slowly |
 | The cores of the sound orbs | Glow up and down gently |
 | The notes on the sound orbs, yours and the music's | Light up in 0.15 to 0.3 seconds, without the white flash, and take about 2 seconds to fade. A note that comes again before that stays lit |

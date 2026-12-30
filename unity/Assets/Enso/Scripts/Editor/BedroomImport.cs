@@ -1,5 +1,6 @@
 // Enso Soundscapes (Unity port) — import settings for the bedroom's models, pictures and sounds, applied every time one
-// of them is saved again, and a menu item to see the room without the journey that leads to it.
+// of them is saved again, and menu items to see the room, and the blank
+// monolith after it, without the journey that leads there.
 using UnityEditor;
 using UnityEditor.AssetImporters;
 using UnityEngine;
@@ -24,6 +25,16 @@ namespace Enso.EditorTools
 
         [MenuItem("Enso/Go To Bedroom", validate = true)]
         static bool CanGoToBedroom() => Application.isPlaying;
+
+        [MenuItem("Enso/Go To Blank Monolith", priority = 21)]
+        static void GoToBlankMonolith()
+        {
+            var monolith = Object.FindAnyObjectByType<Enso.UnityApp.Monolith>();
+            if (monolith != null) monolith.GoBlankNow();
+        }
+
+        [MenuItem("Enso/Go To Blank Monolith", validate = true)]
+        static bool CanGoToBlankMonolith() => Application.isPlaying;
 
         void OnPreprocessModel()
         {

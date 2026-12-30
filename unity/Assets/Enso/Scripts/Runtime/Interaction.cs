@@ -133,7 +133,13 @@ namespace Enso.UnityApp
         public Grabbable Tilting =>
             Held == null && !StickTaken && Other != null && Other.Held is Grabbable g && g.Tilt != null ? g : null;
 
+        /// <summary>Colors for the ray, from the thing it points at. Set it in every frame that they should show.</summary>
+        public BeamColors Beam;
         LineRenderer line;
+        readonly Gradient paint = new Gradient();
+        readonly GradientColorKey[] paintKeys = new GradientColorKey[BeamColors.Points];
+        static readonly GradientAlphaKey[] paintAlpha = { new GradientAlphaKey(0.9f, 0), new GradientAlphaKey(0.9f, 1) };
+        bool painted;
         Transform cursor;
         public bool ShowRay = true;
 
@@ -164,6 +170,21 @@ namespace Enso.UnityApp
         {
             if (line.enabled != on) line.enabled = on;
             if (cursor.gameObject.activeSelf != on) cursor.gameObject.SetActive(on);
+        }
+
+        void DrawBeam(Vector3 end)
+        {
+            const int points = BeamColors.Points;
+            if (!painted) line.positionCount = points;
+            painted = true;
+            for (int i = 0; i < points; i++)
+            {
+                float along = i / (points - 1f);
+                line.SetPosition(i, Vector3.Lerp(Origin, end, along));
+                paintKeys[i] = new GradientColorKey(new Color(Beam.Rgb[3 * i], Beam.Rgb[3 * i + 1], Beam.Rgb[3 * i + 2]), along);
+            }
+            paint.SetKeys(paintKeys, paintAlpha);
+            line.colorGradient = paint;
         }
 
         sealed class Nearest : System.Collections.Generic.IComparer<RaycastHit>
@@ -226,6 +247,7 @@ namespace Enso.UnityApp
         public void Update(float maxDistance = 25f)
         {
             Rumble = 0;
+            Beam = null;
             bool down = Pressed && !wasPressed, centered = Stick.magnitude < StickCentered;
             if (down) Pulls++;
             bool onControl = Active is IStickTarget held && held.UsesStick;
@@ -311,10 +333,16 @@ namespace Enso.UnityApp
             WheelDelta = 0;
 
             Vector3 end = HasHit ? HitPoint : Origin + Direction * 3f;
-            line.SetPosition(0, Origin);
-            line.SetPosition(1, end);
+            if (Beam != null) DrawBeam(end);
+            else
+            {
+                if (painted) { line.positionCount = 2; line.colorGradient = new Gradient(); }
+                painted = false;
+                line.SetPosition(0, Origin);
+                line.SetPosition(1, end);
+            }
             var col = (Active != null || Held != null || target != null || grippable != null) ? new Color(0.655f, 0.78f, 0.98f, 0.9f) : new Color(1, 1, 1, 0.35f);
-            line.startColor = col; line.endColor = col;
+            if (Beam == null) { line.startColor = col; line.endColor = col; }
             cursor.position = end - Direction * 0.004f;
             cursor.gameObject.SetActive(ShowRay && HasHit && !Aiming);
             line.enabled = ShowRay && !Aiming;

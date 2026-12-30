@@ -137,7 +137,7 @@ the mouse and keyboard. The [players' guide](../docs/index.md) explains the rule
   from straight overhead, so that they stay round and near their orbs. North on the plan is straight ahead of where
   you start, marked by Hatch 12. The base is a Blender model; see *Editing Moonbase Alpha* below.
 
-- **The monolith** arrives beyond Hatch 6, behind where you start, with a guide to the app scrolling up it. It is
+- **The monolith** arrives beyond Hatch 6, behind where you start, with the Mandelbrot set on its front. It is
   3.28 m tall like the film's, and 1 : 4 : 9 like the novel's. It comes and goes in a blue barrier, one square to a unit.
   When the energy beams come within about 5 minutes of it, it leaves by itself: the squares cover it for 2 minutes, then
   turn yellow, orange and red over 2 more, and blink out. It can't come back until the beams are past, which takes about
@@ -158,6 +158,8 @@ Enso has a surprise. Everything about it, its files included, is in **[SPOILERS-
 documents. Please keep it that way.
 
 ## Editing the guide on the monolith
+
+**For now the guide is not in the app:** the Mandelbrot set has its place, until the guide gets another. To put it back on the monolith, set `SetFirst` near the top of `Monolith.cs` to `false`.
 
 All its words are in `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. Open it in any text editor, change what
 you like, save, and build again. The notes at the top of the file explain the few marks for headings, bullets
