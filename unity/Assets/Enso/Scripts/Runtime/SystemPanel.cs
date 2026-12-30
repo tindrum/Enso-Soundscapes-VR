@@ -110,7 +110,7 @@ namespace Enso.UnityApp
                 frames.text = load.FrameRate.ToString("0") + (load.FullRate > 0 ? " of " + load.FullRate.ToString("0") : "") + " frames a second";
                 verdict.text = load.Level == LoadLevel.Red ? "Turn on the\nair conditioning!" : load.Level == LoadLevel.Orange ? "Working hard" : "Not too taxed";
                 cpu.text = load.Cpu < 0 ? "CPU load: not available here"
-                    : "CPU load " + Percent(load.Cpu) + " of all " + SystemInfo.processorCount + " cores,  main thread " + Percent(load.MainThread) + " busy";
+                    : "CPU load " + Percent(load.Cpu) + " of all " + SystemInfo.processorCount + " cores,  main thread " + Percent(load.MainThread) + " busy" + (load.FullRate > 0 ? "" : ",  if at " + SystemLoad.UsualRate.ToString("0") + " a second");
             }
             angleText.text = Move.SnapAngle + "°";
             Gray(less, Move.SnapAngle > 0);

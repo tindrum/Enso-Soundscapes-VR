@@ -1,6 +1,9 @@
 // Enso Soundscapes (Unity port) — measures how hard Enso works the headset or PC, for the
 // System panel: frames drawn against frames the headset asks for, and the time the processor
 // spends on Enso, asked from the operating system. In the Unity Editor that includes the Editor.
+//
+// Without a headset nothing may set the pace. Then Unity draws as many frames as it can, which keeps the main thread
+// busy all the time, however little work each frame is. So without one, the shares are what the same work would come to at UsualRate.
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
@@ -20,15 +23,17 @@ namespace Enso.UnityApp
         const float OrangeFrom = 0.25f, RedFrom = 0.5f;
         /// <summary>Red as well when this share of the headset's frames is missing, which also shows an overworked graphics chip.</summary>
         const float TooManyMissing = 0.1f;
+        /// <summary>Frames a second to judge by when there is no headset, as many as most of them ask for.</summary>
+        public const float UsualRate = 90f;
         const float SampleSeconds = 1f;
         const int SamplesToRise = 2, SamplesToFall = 4; // in a row, so that one hiccup doesn't change the color
 
         public float FrameRate { get; private set; }
         /// <summary>Frames a second that the headset asks for. 0 if there is none, or it doesn't say.</summary>
         public float FullRate { get; private set; }
-        /// <summary>Share of all the processor's cores that Enso uses, 0 to 1. -1 if it can't be measured.</summary>
+        /// <summary>Share of all the processor's cores that Enso uses, 0 to 1 (at UsualRate if FullRate is 0). -1 if it can't be measured.</summary>
         public float Cpu { get; private set; } = -1;
-        /// <summary>Share of the time that Unity's main thread is busy, 0 to 1.</summary>
+        /// <summary>Share of the time that Unity's main thread is busy, 0 to 1, likewise.</summary>
         public float MainThread { get; private set; }
         public LoadLevel Level { get; private set; }
 
@@ -58,8 +63,9 @@ namespace Enso.UnityApp
             FullRate = HeadsetRate();
             if (CpuSeconds(out double all, out double main))
             {
-                Cpu = Mathf.Clamp01((float)((all - allBefore) / seconds / SystemInfo.processorCount));
-                MainThread = Mathf.Clamp01((float)((main - mainBefore) / seconds));
+                float span = FullRate > 0 ? seconds : frames / UsualRate; // how long these frames take, or would take
+                Cpu = Mathf.Clamp01((float)((all - allBefore) / span / SystemInfo.processorCount));
+                MainThread = Mathf.Clamp01((float)((main - mainBefore) / span));
                 allBefore = all;
                 mainBefore = main;
             }

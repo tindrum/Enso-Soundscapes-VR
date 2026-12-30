@@ -336,7 +336,7 @@ The shape functions stay a clean toolbox that Daniel can call.
 - Panels put below the ground leave labelled circles, which Daniel likes. Keep that.
 
 **Claude's choices.** 1.15 × 0.84 m and 3 cm deep, leaning back 8 degrees. The circle for the panels is 2.35 m out, because the farthest building ends at 2.15 m. About and System start inside. Orange from 25% load and red from 50%, or when a tenth of the frames are missed: Enso peaks near 35% on the Frame,
-so higher limits never showed anything but yellow.
+so higher limits never showed anything but yellow. Without a headset, nothing may set the pace, and drawing as fast as it can keeps the main thread busy however light the work is. So there the load is what the same frames would take at 90 a second.
 
 **Files.** `PopOutPanel.cs`, `PanelHatch.cs`, `HatchDome.cs`, `ControlPanel.cs`, `AboutPanel.cs`, `SystemPanel.cs`, `SystemLoad.cs`, `Ui3D.cs`, `BuriedMarker.cs`, `PanelEnergy.cginc`, `Editor/PanelPreview.cs`.
 
