@@ -358,8 +358,9 @@ so higher limits never showed anything but yellow.
 - Nobody walks or teleports closer than about a foot.
 - When the energy beams come near, it leaves slowly: two minutes in blue, a minute to yellow, a minute through orange to red, half a minute in red, and gone with a sound. **It doesn't come back by itself.**
 - The squares have an oily sheen, each with its own pattern.
+- Shooting it raises the same shield, but only in the squares around the hit (version 1.1).
 
-**Claude's choices.** 3.28 m tall, 3.95 m from the middle, turned 24 degrees. The text runs once at 3.5 cm a second. One meter between the beams and its nearest corner, which keeps it away for about 3.4 hours. The dome cuts the slow exit short. No sound if it leaves before the squares are red.
+**Claude's choices.** 3.28 m tall, 3.95 m from the middle, turned 24 degrees. The text runs once at 3.5 cm a second. One meter between the beams and its nearest corner, which keeps it away for about 3.4 hours. The dome cuts the slow exit short. No sound if it leaves before the squares are red. A shot lights the square it hits and, more faintly, those within about two squares, round the corners too, for about two seconds. The text stays readable over it. A pull that moves more than 5 cm along the face is a drag, and its squares fade early. Shooting the same spot fast keeps it lit instead of flashing.
 
 **Files.** `Monolith.cs`, `Monolith.cginc`, `GuideLetters.cs`, `Core/BeamZone.cs` (beams near), `Core/SlabLimits.cs` (how near you can walk), `Resources/EnsoGuide/monolith-guide.txt`, `Tools/monolith_sound.py`.
 

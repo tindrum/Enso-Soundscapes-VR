@@ -126,6 +126,20 @@ float BlueLine(float3 who, float age, float leaving, float clock)
     return lit * hum * (1 - Flicker(gone, 0.45, who + 11));
 }
 
+// How bright a line is across a thin round tube: brightest where it faces you, and with a gleam along its
+// upper or left side. w is half its width.
+float Tube(float3 u, float3 nearest, float3 axis, float w)
+{
+    float side = clamp(dot((u - nearest) * float3(1, -1, 1), axis) / (w * 1.2), -1, 1);
+    return sqrt(1 - side * side) + pow(saturate(1 - abs(side + 0.35) * 1.8), 2);
+}
+
+float3 BlueLit(float core, float tube)
+{
+    float3 blue = Heated(0);
+    return (blue * 0.35 + lerp(blue, float3(0.55, 0.8, 1), 0.6) * tube * 0.75) * core;
+}
+
 // Color and cover for one spot on the surface, ready to blend. u is the place in units from the
 // bottom left front corner, n the face's own direction, and solid what the monolith looks like there.
 // heat is its color (see Heated). clock never stands still, but age may. inside is 1 if you are in there.
@@ -147,9 +161,7 @@ float4 Barrier(float3 u, float3 n, float3 solid, float age, float leaving, float
         if (line1 > core)
         {
             core = line1;
-            // A thin round tube: brightest where it faces you, and with a gleam along its upper or left side.
-            float side = clamp(dot((u - nearest) * float3(1, -1, 1), axis) / (w * 1.2), -1, 1), round1 = sqrt(1 - side * side);
-            tube = round1 + pow(saturate(1 - abs(side + 0.35) * 1.8), 2);
+            tube = Tube(u, nearest, axis, w);
         }
         shade = max(shade, lit * saturate(1 - d / 0.09)); // it stands in front of the panes, and dims them beside it
         glow += lit * (exp(-d * 14) * 0.32 + exp(-d * 4) * 0.05);
@@ -178,8 +190,58 @@ float4 Barrier(float3 u, float3 n, float3 solid, float age, float leaving, float
         c = inside > 0.5 ? float4(film, 1) * square * (1 - clear) : float4(lerp(film, solid, clear), 1) * square;
     }
     // The lines stay blue whatever the squares do.
-    float3 blue = Heated(0);
-    c.rgb = c.rgb * (1 - core) + blue * glow + (blue * 0.35 + lerp(blue, float3(0.55, 0.8, 1), 0.6) * tube * 0.75) * core;
+    c.rgb = c.rgb * (1 - core) + Heated(0) * glow + BlueLit(core, tube);
+    c.a = saturate(max(c.a, core * 0.9 + glow * 0.4));
+    return c;
+}
+
+// ---- the shield where you shoot the monolith ----
+
+#define HITS 8 // as in Monolith.cs
+float4 _Hits[HITS]; // the middle of the square that was hit, in units, and how far it is up, 0 to 1
+
+// How much of the shield a square shows, 0 to 1. It spreads from the square that was hit, and shrinks back to it.
+// Monolith.cs keeps it up while you shoot fast, and lets it down slowly, so that it doesn't flash.
+float Struck(float3 cell)
+{
+    float most = 0;
+    for (int i = 0; i < HITS; i++)
+    {
+        float d = distance(cell, _Hits[i].xyz), t = smoothstep(d * 0.2, d * 0.2 + 0.5, _Hits[i].w);
+        float reach = saturate(1.35 - d * 0.6) * lerp(1, 0.6 + 0.4 * Chance(cell + 2.3), saturate(d));
+        most = max(most, reach * (_FlashesAllowed < 0.5 ? t : Flicker(t * 0.3, 0.3, cell)));
+    }
+    return most;
+}
+
+// Color and cover for one spot, ready to blend over the monolith. See Barrier for what goes in.
+float4 Shield(float3 u, float3 n, float clock, Spot s)
+{
+    float3 flat = step(0.5, abs(n));
+    float3 cell = lerp(clamp(floor(u), 0, UNITS - 1) + 0.5, round(u), flat);
+    float3 nearest = round(u), off = abs(u - nearest);
+    float3 wide = max(fwidth(u), 0.0001);
+    float here = Struck(cell), core = 0, glow = 0, tube = 0, shade = 0;
+    for (int k = 0; k < 3; k++)
+    {
+        float3 axis = float3(k == 0, k == 1, k == 2);
+        if (dot(flat, axis) > 0.5) continue;
+        float line1 = dot(nearest, axis), d = dot(off, axis), w = max(0.012, dot(wide, axis));
+        // The square across the line. Past an edge of the monolith it is the first one on the next face.
+        float3 other = cell + axis * (line1 > dot(cell, axis) ? 1 : -1);
+        if (line1 < 0.5 || line1 > dot(UNITS, axis) - 0.5) other = lerp(cell - n * 0.5, nearest, axis);
+        float lit = max(here, Struck(other)), edge = lit * saturate(1.5 - d / w);
+        if (edge > core)
+        {
+            core = edge;
+            tube = Tube(u, nearest, axis, w);
+        }
+        shade = max(shade, lit * saturate(1 - d / 0.09));
+        glow += lit * (exp(-d * 14) * 0.25 + exp(-d * 4) * 0.03);
+    }
+    if (here + core + glow < 0.002) return 0;
+    float4 c = float4(OilFilm(u, cell, flat, 0, clock, s) * (1 - 0.75 * shade * shade), 1) * here;
+    c.rgb = c.rgb * (1 - core) + Heated(0) * glow + BlueLit(core, tube);
     c.a = saturate(max(c.a, core * 0.9 + glow * 0.4));
     return c;
 }
