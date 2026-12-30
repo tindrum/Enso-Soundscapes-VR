@@ -51,7 +51,7 @@ see it at once in the Unity Editor, press Play and choose **Enso → Go To Blank
 | Painting in the bedroom | – | Push it aside; let go and it swings back. Set it nearly level and it snaps to level | – |
 | Front of the monolith after the bedroom: the Mandelbrot set | Hold to steer. It zooms toward where you point, a little faster than by itself | – | Stop it, or let it go on. While it is stopped, it still moves as long as you steer |
 
-On its other sides, shooting the monolith still raises the shield. On the front it doesn't, until the monolith is put away and called up again.
+On its other sides, shooting the monolith still raises the shield. On the front it doesn't while the Mandelbrot set is there.
 
 ### In the Stargate show
 
@@ -113,7 +113,9 @@ drops at most two things a second, however fast you click and with both hands to
 
 When you are back on the moon, the whole set stands on the front of the monolith, with its long thread pointing up. After a moment it begins to grow, and never stops.
 
-- **Steering:** hold the trigger, and it zooms toward your ray. If you point at plain black or plain color, the nearest edge of the set slides over to your ray, so there is no dead end.
+- **Steering:** hold the trigger, and it zooms toward your ray. If you point at plain color, the nearest edge of the set slides over to your ray.
+- **Game over:** steer into the black, the inside of the set, and once it fills four fifths of the front, the picture fades and the monolith is plain again. It stays plain, and shooting the front raises the shield again.
+  Only steering ends it. Left alone, it finds its way back to an edge.
 - **By itself:** it picks a tiny copy of the whole set ahead, heads for it, and slowly turns so that it arrives there upright. The copy then fades over into the real thing, and the ride starts again
   from there. By itself that takes from about half a minute to a minute and a half, and longer after you steered far in.
 - **How deep:** 1 to about 10 to the power of 27, which is about four minutes of steering without a break. If you get that far, what you see fades into the whole set.
@@ -124,6 +126,7 @@ When you are back on the moon, the whole set stands on the front of the monolith
 | To change | Look at |
 |---|---|
 | Speed, turning, how fast it follows your hand, size of the pictures | The top of `MandelbrotRide.cs` |
+| How much black ends it | `BlackEnds` in `MandelbrotRide.cs` |
 | The colors | `Wheel` and the lines after it in `MandelbrotPainter.cs` |
 | How far away the copies it picks are | `BestDoublings` in `MandelbrotPainter.cs`. More makes for longer rides |
 | Its brightness with "Photosensitive safe" checked | `CALM_BRIGHT` in `MonolithFractal.cginc` |
@@ -232,8 +235,8 @@ If you change one of those shared classes, try the journey again.
 
 ### The Mandelbrot set
 
-- **Daniel's rules:** on the front of the monolith when it is blank after the trip. The trigger steers it. The way into the bedroom stays closed.
-- **Claude's choices:** everything else: it never stops by itself, the bumper stops it, the colors, the speed, and the loop through copies of the set.
+- **Daniel's rules:** on the front of the monolith when it is blank after the trip. The trigger steers it. The way into the bedroom stays closed. Steering into the black until it fills the view, or a large part of it, ends it and turns it back into a plain monolith.
+- **Claude's choices:** everything else: it stays plain after that, four fifths counts as a large part, left alone it never stops by itself, the bumper stops it, the colors, the speed, and the loop through copies of the set.
 - **How it works:** pictures are painted on up to three background threads, a new one about every second, each of a smaller part than the last. The newest five are stretched and laid over each other. A new picture goes to the
   graphics chip in strips, one in each frame. `DeepNumber.cs` is a number with 36 decimal places, for the middle of each picture; all other points are followed by their small distance from it. `MandelbrotCopies.cs` finds the copies.
 - **If it is slow:** it paints smaller pictures by itself when one takes more than 1.7 seconds, and zooms more slowly if even that is not enough.

@@ -11,7 +11,7 @@ namespace Enso.UnityApp
         const int MostThreads = 3;              // and never more than half of the processor's cores
         const int StripRows = 64;               // of pixels, in every frame. The pictures' heights are multiples of this
         const float SeenFrom = 25f;             // meters. Farther away, or out of sight, it stands still and costs nothing
-        const float FadeIn = 1.5f;              // seconds, at first
+        const float FadeIn = 1.5f, FadeOut = 1.5f; // seconds, at first and when you have steered into the black
 
         MeshRenderer face;
         Mesh mesh;
@@ -24,6 +24,8 @@ namespace Enso.UnityApp
         int rows;
         float shown;
         bool failed;
+        /// <summary>You steered into the black, so the monolith is plain from now on. See BeginAnew.</summary>
+        public bool Over { get; private set; }
         static readonly int PlacesId = Shader.PropertyToID("_Places"), ShapesId = Shader.PropertyToID("_Shapes"), ShownId = Shader.PropertyToID("_Shown");
         static readonly int[] PictureIds = System.Array.ConvertAll(new[] { "_Picture0", "_Picture1", "_Picture2", "_Picture3", "_Picture4" }, Shader.PropertyToID);
 
@@ -65,8 +67,10 @@ namespace Enso.UnityApp
         {
             bool seen = there && face.isVisible && transform.InverseTransformPoint(EnsoRig.HeadPosition).z < 0
                 && (EnsoRig.HeadPosition - transform.position).sqrMagnitude < SeenFrom * SeenFrom;
-            face.enabled = there && !failed;
-            if (failed || !there || ride != null && !seen) return;
+            bool gone = failed || Over && shown <= 0;
+            face.enabled = there && !gone;
+            if (gone && ride != null) StopRide();
+            if (gone || !there || ride != null && !seen) return;
             if (ride == null)
             {
                 ride = new MandelbrotRide(Mathf.Clamp(SystemInfo.processorCount / 2, 1, MostThreads), Random.Range(0, int.MaxValue));
@@ -79,6 +83,13 @@ namespace Enso.UnityApp
                 failed = true;
                 return;
             }
+            if (Over)
+            {
+                shown = Mathf.MoveTowards(shown, 0, Time.deltaTime / FadeOut);
+                material.SetFloat(ShownId, Mathf.SmoothStep(0, 1, shown));
+                return;
+            }
+            Over = ride.Over;
             ride.Move(Time.deltaTime, steering, at.x, at.y, going, Photosensitive.Safe);
             if (coming == null)
             {
@@ -88,6 +99,13 @@ namespace Enso.UnityApp
             }
             else CopyStrip();
             Draw();
+        }
+
+        /// <summary>The next time it can be seen, it begins with the whole set, even if you ended it.</summary>
+        public void BeginAnew()
+        {
+            StopRide();
+            Over = false;
         }
 
         /// <summary>The monolith is gone, or not blank any more. The next time, it begins with the whole set again.</summary>

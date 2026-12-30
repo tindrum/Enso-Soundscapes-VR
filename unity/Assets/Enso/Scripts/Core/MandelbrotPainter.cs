@@ -46,6 +46,8 @@ namespace Enso
         public uint[] Pixels = new uint[0];     // red in the lowest byte
         /// <summary>For each square of 16 pixels: the edge of the set, or its threads, pass through it.</summary>
         public bool[] Busy = new bool[0];
+        /// <summary>For each of the same squares: most of it is inside the set, so it is black.</summary>
+        public bool[] Black = new bool[0];
         public int CellsWide, CellsHigh;
         public double Seconds;
         public MandelbrotCopy Copy;
@@ -67,6 +69,7 @@ namespace Enso
         volatile int state;                     // 0 idle, 1 painting, 2 done
         MandelbrotPicture picture;
         float[] steps = new float[0];
+        int[] inside = new int[0];              // black pixels in each square
         double[] middle = new double[0];        // the path of the middle: x, y, x, y ...
         int middleLast, nextBlock, blocksWide, blocksHigh;
 
@@ -160,6 +163,8 @@ namespace Enso
             p.CellsWide = (p.Wide + MandelbrotPicture.Cell - 1) / MandelbrotPicture.Cell;
             p.CellsHigh = (p.High + MandelbrotPicture.Cell - 1) / MandelbrotPicture.Cell;
             if (p.Busy.Length != p.CellsWide * p.CellsHigh) p.Busy = new bool[p.CellsWide * p.CellsHigh];
+            if (p.Black.Length != p.Busy.Length) p.Black = new bool[p.Busy.Length];
+            if (inside.Length != p.Busy.Length) inside = new int[p.Busy.Length];
             if (middle.Length < 2 * p.MostSteps + 2) middle = new double[2 * p.MostSteps + 2];
             DeepNumber x = default, y = default;
             middle[0] = middle[1] = 0;
@@ -316,6 +321,7 @@ namespace Enso
             var p = picture;
             int wide = p.Wide, high = p.High;
             Array.Clear(p.Busy, 0, p.Busy.Length);
+            Array.Clear(inside, 0, inside.Length);
             double highest = 0;
             int outside = 0, late = 0;
             for (int y = 0; y < high; y++)
@@ -328,6 +334,7 @@ namespace Enso
                     if (here < 0)
                     {
                         p.Pixels[i] = 0xff000000;
+                        inside[y / MandelbrotPicture.Cell * p.CellsWide + x / MandelbrotPicture.Cell]++;
                         if (left >= 0 || right >= 0 || below >= 0 || above >= 0) p.Busy[y / MandelbrotPicture.Cell * p.CellsWide + x / MandelbrotPicture.Cell] = true;
                         continue;
                     }
@@ -355,6 +362,7 @@ namespace Enso
                     b += (0.78f - b) * thread;
                     p.Pixels[i] = Byte(r * lit) | Byte(g * lit) << 8 | Byte(b * lit) << 16 | 0xff000000;
                 }
+            for (int i = 0; i < inside.Length; i++) p.Black[i] = inside[i] * 2 > MandelbrotPicture.Cell * MandelbrotPicture.Cell;
             // More steps if many points only just got away, and fewer if none came near the limit.
             double next = p.MostSteps;
             if (late > outside * 0.004) next *= 1.6;

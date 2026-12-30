@@ -6,6 +6,8 @@
 // are stretched, each on top of the last. Zooming toward a point in view never shows anything that wasn't in view before, so
 // there is always a picture for all of it.
 //
+// If you steer into the black, where points never get away, there is nothing more to see: once it fills most of the view, the ride is over.
+//
 // Places on the monolith are in heights of the view, to the right of its middle and up.
 using System;
 
@@ -21,6 +23,7 @@ namespace Enso
         const double PaceSettle = 0.6;          // seconds to change speed
         const double Pull = 1.0;                // how fast what it heads for comes to the middle, or what you steer for under your ray
         const double Near = 0.03;               // steering this near the edge of the set is exact
+        const double BlackEnds = 0.8;           // the ride is over when you steer at black and this much of the view is black
         const double Rest = 2.5;                // seconds that the whole set stands still at the very first
 
         // ---- the whole set, upright on a tall narrow face: its long thread points up ----
@@ -57,6 +60,8 @@ namespace Enso
         public bool PaintingDone => painter.Done;
         public MandelbrotPlace View => view;
         public int Lap => lap;
+        /// <summary>You steered into the black, and it fills most of the view. Only steering ends a ride.</summary>
+        public bool Over { get; private set; }
         public MandelbrotCopy Ahead => ahead;
         public int Steps => steps;
         public double Took => took;
@@ -90,6 +95,7 @@ namespace Enso
                 lastY = y = Clamp(y, HalfHigh);
             }
             Head(seconds);
+            if (steer && BlackAt(x, y) && BlackShare() >= BlackEnds) Over = true;
 
             if (rest > 0 && layers[Layers - 1].Shown >= 1) rest -= seconds;
             double doublings = steer ? 1 / SecondsSteering : going && rest <= 0 ? 1 / SecondsPerDoubling : 0;
@@ -122,10 +128,10 @@ namespace Enso
             }
             else
             {
-                // Toward your ray. If there is nothing but black or plain color there, the nearest edge of the set comes to it.
+                // Toward your ray. If there is only plain color there, the nearest edge of the set comes to it. Black doesn't do that while you steer.
                 x = lastX;
                 y = lastY;
-                if (Edge(x, y, out double ex, out double ey))
+                if (!(steering && BlackAt(x, y)) && Edge(x, y, out double ex, out double ey))
                 {
                     double off = Math.Sqrt((ex - x) * (ex - x) + (ey - y) * (ey - y));
                     double part = off <= Near ? 0 : (1 + Pull) * (1 - Near / off);
@@ -163,6 +169,26 @@ namespace Enso
                     ey = vy;
                 }
             return best < double.MaxValue;
+        }
+
+        bool BlackAt(double x, double y)
+        {
+            if (map.Wide == 0) return false;
+            view.FromView(x, y, out var atX, out var atY);
+            map.Place.ToView(atX, atY, out double right, out double up);
+            int cell = MandelbrotPainter.CellAt(map, right, up);
+            return cell >= 0 && map.Black[cell];
+        }
+
+        /// <summary>How much of the view is black, 0 to 1.</summary>
+        double BlackShare()
+        {
+            const int Across = 12, Up = 27;
+            int black = 0;
+            for (int j = 0; j < Up; j++)
+                for (int i = 0; i < Across; i++)
+                    if (BlackAt(((i + 0.5) / Across * 2 - 1) * HalfWide, ((j + 0.5) / Up * 2 - 1) * HalfHigh)) black++;
+            return (double)black / (Across * Up);
         }
 
         void Zoom(double doublings)
@@ -322,7 +348,8 @@ namespace Enso
             map.High = picture.High;
             map.CellsWide = picture.CellsWide;
             map.CellsHigh = picture.CellsHigh;
-            if (map.Busy.Length != picture.Busy.Length) map.Busy = new bool[picture.Busy.Length];
+            if (map.Busy.Length != picture.Busy.Length) { map.Busy = new bool[picture.Busy.Length]; map.Black = new bool[picture.Busy.Length]; }
+            Array.Copy(picture.Black, map.Black, map.Black.Length);
             Array.Copy(picture.Busy, map.Busy, map.Busy.Length);
         }
 

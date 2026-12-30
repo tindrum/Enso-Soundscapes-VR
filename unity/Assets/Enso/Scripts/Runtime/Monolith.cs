@@ -12,6 +12,7 @@
 // (StargateShow.cs), then the bedroom (Bedroom.cs), and out through its doorway to where the monolith stands,
 // which has no text until it is put away and brought back. Until then the Mandelbrot set is on its front, zooming in without
 // end (MonolithFractal.cs). Hold the trigger on it to steer. The bumper stops it, and then it only moves while you steer.
+// Steer into the black until it fills most of the front, and that was it: the monolith is plain from then on.
 // The words are in Resources/EnsoGuide/monolith-guide.txt.
 using UnityEngine;
 
@@ -344,6 +345,7 @@ namespace Enso.UnityApp
 
         void GoBlank()
         {
+            if (fractal != null) fractal.BeginAnew();
             blank = true;
             paused = false;
             dragger = null;
@@ -458,6 +460,9 @@ namespace Enso.UnityApp
             EnsoRig.Instance.Right.Feel(strength);
         }
 
+        /// <summary>The Mandelbrot set is there, and you haven't steered into the black yet.</summary>
+        bool Steerable => fractal != null && !fractal.Over;
+
         /// <summary>The Mandelbrot set, on its front while it is blank.</summary>
         void ShowFractal()
         {
@@ -522,7 +527,7 @@ namespace Enso.UnityApp
         /// <summary>The bumper.</summary>
         public void Switch(Pointer p)
         {
-            if (state != State.Out || blank && fractal == null) return;
+            if (state != State.Out || blank && !Steerable) return;
             paused = !paused;
             wait = 0;
             p.Rumble = 0.6f;
@@ -533,7 +538,7 @@ namespace Enso.UnityApp
         public void Press(Pointer p, RaycastHit hit)
         {
             if (state != State.Out) return;
-            if (blank && fractal != null && transform.InverseTransformDirection(hit.normal).z < -0.5f)
+            if (blank && Steerable && transform.InverseTransformDirection(hit.normal).z < -0.5f)
             {
                 // On the front it steers, and the shield stays down. The hand that pulled last steers.
                 if (!OnFace(p, out steerAt)) return;
