@@ -10,7 +10,8 @@
 // You can't walk or teleport up against it. If it is built around you, you are held inside, where it is dark and only
 // bright things show through. Stay there for a minute and a journey begins, once in every run: the light show
 // (StargateShow.cs), then the bedroom (Bedroom.cs), and out through its doorway to where the monolith stands,
-// which stays blank until it is put away and brought back.
+// which has no text until it is put away and brought back. Until then the Mandelbrot set is on its front, zooming in without
+// end (MonolithFractal.cs). Hold the trigger on it to steer. The bumper stops it, and then it only moves while you steer.
 // The words are in Resources/EnsoGuide/monolith-guide.txt.
 using UnityEngine;
 
@@ -71,6 +72,8 @@ namespace Enso.UnityApp
         bool confined;      // only the way out is left to use
         float insideFor;    // seconds
         SlabLimits limits;
+        MonolithFractal fractal;
+        Vector2 steerAt;    // on the front, in meters from its middle
         MeshRenderer slab, barrier, shield, inside;
         BoxCollider box;
         Material slabMat, barrierMat, shieldMat, insideMat;
@@ -149,6 +152,7 @@ namespace Enso.UnityApp
             box.center = new Vector3(0, Height / 2, 0);
             box.size = new Vector3(Width, Height, Depth);
 
+            fractal = MonolithFractal.Create(transform, Width, Height, Depth);
             page = Letters("Guide", -Column / 2, 0);
             playing = Letters("Playing", 0, FootFirst);
             pausedLine = Letters("Paused", 0, FootFirst);
@@ -335,9 +339,29 @@ namespace Enso.UnityApp
         {
             if (journey != Journey.Room) return;
             journey = Journey.None;
+            GoBlank();
+        }
+
+        void GoBlank()
+        {
             blank = true;
+            paused = false;
+            dragger = null;
             shown = 0;
             Draw();
+        }
+
+        /// <summary>In the Editor, choose Enso > Go To Blank Monolith to see it as it is after the journey. That doesn't use up the journey.</summary>
+        [ContextMenu("Go Blank Now")]
+        public void GoBlankNow()
+        {
+            if (journey != Journey.None) return;
+            state = State.Out;
+            held = false;
+            cover = age = 0;
+            breaking.Stop();
+            EnsoRig.Instance.Locomotion.MoveTo(transform.position - transform.forward * 2.5f, transform.forward);
+            GoBlank();
         }
 
         // ---------------- making way for the beams ----------------
@@ -426,11 +450,19 @@ namespace Enso.UnityApp
             dome.Hurry = journey == Journey.None && !travelled ? insideFor / JourneyAfter : 0;
             dome.Beacon = dome.Usable && state != State.In && (held || HeadInside);
             MoveShield();
+            if (fractal != null) ShowFractal();
             if (!resting || state == State.Out) Draw();
 
             float strength = Time.time < knockUntil ? Knock : resting || Waiting ? 0 : Rumble();
             EnsoRig.Instance.Left.Feel(strength);
             EnsoRig.Instance.Right.Feel(strength);
+        }
+
+        /// <summary>The Mandelbrot set, on its front while it is blank.</summary>
+        void ShowFractal()
+        {
+            if (!blank || state == State.In || state == State.Arriving) fractal.StopRide();
+            else fractal.Move(slab.enabled && !HeadInside, !paused && state == State.Out, dragger != null, steerAt / Height);
         }
 
         /// <summary>A crackle while the blue light spreads, and again while it breaks up.</summary>
@@ -490,7 +522,7 @@ namespace Enso.UnityApp
         /// <summary>The bumper.</summary>
         public void Switch(Pointer p)
         {
-            if (state != State.Out || blank) return;
+            if (state != State.Out || blank && fractal == null) return;
             paused = !paused;
             wait = 0;
             p.Rumble = 0.6f;
@@ -501,9 +533,19 @@ namespace Enso.UnityApp
         public void Press(Pointer p, RaycastHit hit)
         {
             if (state != State.Out) return;
+            if (blank && fractal != null && transform.InverseTransformDirection(hit.normal).z < -0.5f)
+            {
+                // On the front it steers, and the shield stays down. The hand that pulled last steers.
+                if (!OnFace(p, out steerAt)) return;
+                dragger = p;
+                dragged = 0;
+                p.Rumble = 0.3f;
+                return;
+            }
             Strike(hit);
             p.Rumble = 0.6f;
-            if (blank || dragger != null || !OnFace(p, out dragHeight)) return;
+            if (blank || dragger != null || !OnFace(p, out Vector2 at)) return;
+            dragHeight = at.y;
             dragger = p;
             dragged = 0;
             dragHit = lastHit;
@@ -512,7 +554,9 @@ namespace Enso.UnityApp
 
         public void Drag(Pointer p)
         {
-            if (dragger != p || !OnFace(p, out float height)) return;
+            if (dragger != p || !OnFace(p, out Vector2 at)) return;
+            if (blank) { steerAt = at; return; }
+            float height = at.y;
             read = Mathf.Clamp(read + height - dragHeight, 0, longest);
             dragged += Mathf.Abs(height - dragHeight);
             dragHeight = height;
@@ -565,13 +609,14 @@ namespace Enso.UnityApp
             shieldMat.SetFloat(ClockId, Time.time);
         }
 
-        /// <summary>How high on the monolith's face this points, meters. Off its ends, it counts as the end.</summary>
-        bool OnFace(Pointer p, out float height)
+        /// <summary>Where on the monolith's front this points, in meters from its middle. Off its ends, it counts as the end.</summary>
+        bool OnFace(Pointer p, out Vector2 at)
         {
-            height = 0;
+            at = default;
             var face = new Plane(transform.forward, transform.position - transform.forward * (Depth / 2));
             if (!face.Raycast(new Ray(p.Origin, p.Direction), out float distance)) return false;
-            height = Mathf.Clamp(p.Origin.y + p.Direction.y * distance - transform.position.y, 0, Height);
+            Vector3 there = transform.InverseTransformPoint(p.Origin + p.Direction * distance);
+            at = new Vector2(Mathf.Clamp(there.x, -Width / 2, Width / 2), Mathf.Clamp(there.y - Height / 2, -Height / 2, Height / 2));
             return true;
         }
 

@@ -39,6 +39,9 @@ The sound orbs play on while they are hidden. The red light pulses once in 4 sec
 To start the journey at once in the Unity Editor, press Play, bring the monolith out, right-click the title of the Monolith component in the Inspector and choose
 *Start The Journey Now*.
 
+After the bedroom the monolith has no text, and the way in is closed. The Mandelbrot set is on its front instead: see *The Mandelbrot set on the monolith* below. To
+see it at once in the Unity Editor, press Play and choose **Enso → Go To Blank Monolith**.
+
 ## Controls
 
 | Point at | Trigger | Grip and hold | Bumper |
@@ -46,6 +49,9 @@ To start the journey at once in the Unity Editor, press Play, bring the monolith
 | The planes of light in the Stargate show | Hold to drop things on them, four a second (at most two with **Photosensitive safe** checked, however fast you click and with both hands together). See *In the Stargate show* below | – | – |
 | Door handle in the bedroom | – | Turn it down as far as your hand goes; it springs back | – |
 | Painting in the bedroom | – | Push it aside; let go and it swings back. Set it nearly level and it snaps to level | – |
+| Front of the monolith after the bedroom: the Mandelbrot set | Hold to steer. It zooms toward where you point, a little faster than by itself | – | Stop it, or let it go on. While it is stopped, it still moves as long as you steer |
+
+On its other sides, shooting the monolith still raises the shield. On the front it doesn't, until the monolith is put away and called up again.
 
 ### In the Stargate show
 
@@ -67,6 +73,7 @@ In the desktop preview, Space, E, X and Q stand in for up, right, down and left 
 | When | Rumble |
 |---|---|
 | Dropping something on the planes of light in the Stargate show | A light tick for each one |
+| Starting to steer the Mandelbrot set | A light tick |
 | Turning a door handle | Faint, with a knock where it stops |
 | Pushing a painting aside | Faint, more when it moves faster; a knock when it is level |
 
@@ -101,6 +108,26 @@ slightly different colors, which the brain mixes into a shimmer that no flat scr
 
 The show runs at a tenth of its speed and much dimmer, pure red turns to coral, both eyes see the same colors, and the trigger
 drops at most two things a second, however fast you click and with both hands together. The numbers start with `Calm` at the top of `StargateShow.cs`.
+
+## The Mandelbrot set on the monolith
+
+When you are back on the moon, the whole set stands on the front of the monolith, with its long thread pointing up. After a moment it begins to grow, and never stops.
+
+- **Steering:** hold the trigger, and it zooms toward your ray. If you point at plain black or plain color, the nearest edge of the set slides over to your ray, so there is no dead end.
+- **By itself:** it picks a tiny copy of the whole set ahead, heads for it, and slowly turns so that it arrives there upright. The copy then fades over into the real thing, and the ride starts again
+  from there. By itself that takes from about half a minute to a minute and a half, and longer after you steered far in.
+- **How deep:** 1 to about 10 to the power of 27, which is about four minutes of steering without a break. If you get that far, what you see fades into the whole set.
+- **It ends** when you put the monolith away. When you call it up again, the guide is back.
+- It stands still while you look away, and then uses no processor time.
+- **With "Photosensitive safe" checked** it is slower and less than half as bright.
+
+| To change | Look at |
+|---|---|
+| Speed, turning, how fast it follows your hand, size of the pictures | The top of `MandelbrotRide.cs` |
+| The colors | `Wheel` and the lines after it in `MandelbrotPainter.cs` |
+| How far away the copies it picks are | `BestDoublings` in `MandelbrotPainter.cs`. More makes for longer rides |
+| Its brightness with "Photosensitive safe" checked | `CALM_BRIGHT` in `MonolithFractal.cginc` |
+| How many threads work on it | `MostThreads` in `MonolithFractal.cs` |
 
 ## The bedroom beyond the monolith
 
@@ -202,6 +229,17 @@ If you change one of those shared classes, try the journey again.
 - **Traps:** `EnsoBedroomMask.shader` draws the walls' depth before and after the moon, and Unity sorts by `sortingOrder` before the queue, so everything in the room is at 100 or above. The order of the desk, its shadow and the paper matters: the shadow once darkened the paper. The room has about
   179,000 triangles. If it stutters, simplify `bed.blend` and `sofa.blend` first.
 - **Known:** the floor pattern looks slightly stretched along the shorter side. That was put off to 1.1.
+
+### The Mandelbrot set
+
+- **Daniel's rules:** on the front of the monolith when it is blank after the trip. The trigger steers it. The way into the bedroom stays closed.
+- **Claude's choices:** everything else: it never stops by itself, the bumper stops it, the colors, the speed, and the loop through copies of the set.
+- **How it works:** pictures are painted on up to three background threads, a new one about every second, each of a smaller part than the last. The newest five are stretched and laid over each other. A new picture goes to the
+  graphics chip in strips, one in each frame. `DeepNumber.cs` is a number with 36 decimal places, for the middle of each picture; all other points are followed by their small distance from it. `MandelbrotCopies.cs` finds the copies.
+- **If it is slow:** it paints smaller pictures by itself when one takes more than 1.7 seconds, and zooms more slowly if even that is not enough.
+- **Trap:** it is drawn on the same surface as the monolith and doesn't write depth, so that the shield and the blue squares still cover it.
+- **Measured outside Unity:** on films of two rides of 85 seconds at full strength, at most 1% of the picture flashed more than three times a second at any moment. With "Photosensitive safe" checked, on two films of 60 seconds, almost none did
+  (single spots reached 3.5). Not an official test. **Not run in Unity or on the headset yet.**
 
 ### What has been tried on the headset
 
