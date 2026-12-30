@@ -143,7 +143,8 @@ namespace Enso.UnityApp
             var cycler = Conductor.Cycler;
             if (Conductor.UsingCustomKey) return "Your key: " + scale + ". Auto-cycle is off. Pick a track to return to its key.";
             if (cycler.Blending) return "Moving to " + EnsoData.Presets[cycler.ToPresetId].Name + "...";
-            if (!Conductor.IsPlaying) return "Press Play to start.  Guide: green dome on Hatch 6, behind you.";
+            if (!Conductor.IsPlaying) return Monolith.SetFirst ? "Press Play to start.  Behind you: the green dome on Hatch 6."
+                : "Press Play to start.  Guide: green dome on Hatch 6, behind you.";
             if (!cycler.Enabled) return "Playing " + Conductor.ActivePreset.Name;
             int seconds = Mathf.CeilToInt(cycler.SecondsUntilNextTrack);
             string next = EnsoData.Presets[cycler.NextPresetId(Conductor.ActivePresetId)].Name;

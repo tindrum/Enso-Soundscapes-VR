@@ -39,6 +39,9 @@ The sound orbs play on while they are hidden. The red light pulses once in 4 sec
 To start the journey at once in the Unity Editor, press Play, bring the monolith out, right-click the title of the Monolith component in the Inspector and choose
 *Start The Journey Now*.
 
+**For now, the Mandelbrot set is no part of the surprise:** it is on the monolith each time that arrives, no trip needed, and its controls are in [CONTROLS.md](CONTROLS.md) too. `SetFirst` near the top of `Monolith.cs` does that.
+What follows here and further down is how it is with `SetFirst` set to `false`, apart from the zoom itself, which is the same.
+
 After the bedroom the monolith has no text, and the way in is closed. The Mandelbrot set is on its front instead: see *The Mandelbrot set on the monolith* below. To
 see it at once in the Unity Editor, press Play and choose **Enso → Go To Blank Monolith**.
 

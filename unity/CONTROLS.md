@@ -3,7 +3,7 @@
 > **Keep this in step with the app.** Any change to the controls must update this file in
 > the same pull request. Most of them are in `Interaction.cs`, `Locomotion.cs`,
 > `EnsoRig.cs`, `VoiceOrb.cs`, `OrbControls.cs`, `OrbStack.cs`, `CoreGesture.cs` and `StickGesture.cs` (in `Scripts/Core`), `TempoOrb.cs`, `OrbitMenu.cs`, `PopOutPanel.cs`, `ControlPanel.cs`, `SystemPanel.cs`, `PanelHatch.cs`, `HatchDome.cs` and `Monolith.cs`, under
-> `Assets/Enso/Scripts/Runtime`. The monolith also explains the controls in the app itself: its words are in
+> `Assets/Enso/Scripts/Runtime`. The guide that was on the monolith is out of the app for now. Its words, which also explain the controls, wait in
 > `Assets/Enso/Resources/EnsoGuide/monolith-guide.txt`. The players' guide in `docs/`, at the top of the repository, explains them too, so update it as well.
 > Enso has a surprise. Its controls are in [SPOILERS-AHEAD.md](SPOILERS-AHEAD.md), and never in this file or in `docs/`.
 
@@ -12,7 +12,7 @@ controls. Each has one job:
 
 - **Trigger:** press buttons, slide sliders, turn dials, flip switches, play notes and show or hide a tempo orb's belt. It never moves anything.
 - **Grip:** move things. It does nothing else.
-- **Bumper** (above the trigger): work the volume of a sound orb, the octave of the current song's key signature that it plays, and which notes it shows. Also open the menu on a tempo orb, show or hide a panel, and pause the text on the monolith. It never moves anything.
+- **Bumper** (above the trigger): work the volume of a sound orb, the octave of the current song's key signature that it plays, and which notes it shows. Also open the menu on a tempo orb, show or hide a panel, and stop the Mandelbrot set on the monolith. It never moves anything.
 
 ## Trigger, grip and bumper
 
@@ -21,7 +21,8 @@ controls. Each has one job:
 | Control panel, About or System | Its buttons and sliders | Move it | Hide it in its hatch |
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
-| Monolith | Shoot it: blue shield squares flare up around the hit, on any side. Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
+| Front of the monolith: the Mandelbrot set | Hold to steer: it zooms toward where you point, a little faster than by itself | – | Stop it, or let it go on. While it is stopped, it still moves as long as you steer |
+| Back of the monolith | Shoot it: blue shield squares flare up around the hit | – | – |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every other note you cross | Move the orb, and any stacked with it | Drag sideways for the octave of the current song's key signature, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
@@ -48,8 +49,10 @@ round to Hatch 9, the Sub-Bass Pedal, Revox Tape Loop, CS-80 Ribbon Pad and Spec
 **Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome works the same way: it pulses while the
 monolith is inside. The monolith arrives in a barrier of blue light, 4 m behind where you start and
 turned a little to one side, filling in from the bottom up, and leaves in another, from the top down. That takes about 5 seconds each way, and the dome doesn't
-respond meanwhile. A short guide to the app scrolls up it, stopping at the end. Drag up to move ahead and down to go back; the text carries on
-when you let go, unless it is paused. Each time it comes up, it starts from the top.
+respond meanwhile. When it is complete, the Mandelbrot set appears on its front and zooms in without end. Each time the monolith comes up, it starts with the whole set.
+
+While you point at the front, the beam slowly takes on the colors there, and keeps the last one over black. **Don't steer into the black:** once more than 60% of the
+front is black, there is no way back, even if you let go. When all of it is black, the beam turns white, and the monolith stays plain until you put it away and bring it back.
 
 The energy beams sweep past the monolith when the app has run for more than 7 hours. Before they get there it leaves by itself: blue squares cover it
 and stay, turn yellow, orange and red, and blink out with a crash after about 5 minutes. The blue lines between them stay blue until the end. Use the dome meanwhile to make them go at once.
@@ -250,7 +253,7 @@ free if your hand strays too far above or below its ring.
 | Hiding a panel | A knock, a crackle as it breaks up, a pull that grows as the energy drains, and a last knock as the hatch shuts |
 | Bringing a panel back | A knock, then a fine shimmer that fades |
 | The monolith arriving or leaving | A knock, then a crackle while the blue light is at work. Arriving, another knock as it turns solid |
-| Pausing the monolith's text | One short knock |
+| Starting to steer the Mandelbrot set, or stopping it | One short knock |
 | A sound orb snapping to another | One short knock |
 | Pulling one out of a stack | One strong knock |
 | Rolling an orb to the next slice while it is snapped | A light tick |

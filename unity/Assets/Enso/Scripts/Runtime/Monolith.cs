@@ -13,6 +13,7 @@
 // which has no text until it is put away and brought back. Until then the Mandelbrot set is on its front, zooming in without
 // end (MonolithFractal.cs). Hold the trigger on it to steer. The bumper stops it, and then it only moves while you steer.
 // Steer so far into the black that it fills most of the front, and there is no way back: it goes on until all is black, and the monolith is plain from then on.
+// For now, SetFirst below puts the Mandelbrot set there from the start instead of the guide.
 // The words are in Resources/EnsoGuide/monolith-guide.txt.
 using UnityEngine;
 
@@ -20,6 +21,13 @@ namespace Enso.UnityApp
 {
     public sealed class Monolith : MonoBehaviour, IHoverPoint, ISwitchable
     {
+        /// <summary>
+        /// For now, the Mandelbrot set takes the place of the guide: it starts each time the monolith has arrived, without the journey, and only the back answers
+        /// a shot with the shield. Set this to false to have the guide back: then the set comes only after the journey, and every other side has the shield.
+        /// The guide's words wait in Resources/EnsoGuide/monolith-guide.txt.
+        /// </summary>
+        public static readonly bool SetFirst = true;
+
         // The sides are 1 : 4 : 9, the squares of 1, 2 and 3, as in Arthur C. Clarke's novel. It is as tall as the
         // film's, 10 feet 9 inches. The film's was thinner.
         const float Height = 3.28f, Unit = Height / 9, Width = 4 * Unit, Depth = Unit;
@@ -240,7 +248,9 @@ namespace Enso.UnityApp
                 state = State.Arriving;
                 read = 0;
                 wait = WaitFirst;
-                paused = blank = false;
+                paused = false;
+                blank = SetFirst;
+                if (fractal != null) fractal.BeginAnew();
                 held = HeadInside;
             }
             else if (state == State.Out)
@@ -540,6 +550,7 @@ namespace Enso.UnityApp
             if (state == State.Out && blank && fractal != null && IsFront(hit) && OnFace(p, out Vector2 at)) fractal.Paint(p, at / Height);
         }
 
+        bool IsBack(RaycastHit hit) => transform.InverseTransformDirection(hit.normal).z > 0.5f;
         bool IsFront(RaycastHit hit) => transform.InverseTransformDirection(hit.normal).z < -0.5f;
 
         public void Press(Pointer p, RaycastHit hit)
@@ -554,6 +565,7 @@ namespace Enso.UnityApp
                 p.Rumble = 0.3f;
                 return;
             }
+            if (SetFirst && !IsBack(hit)) return;
             Strike(hit);
             p.Rumble = 0.6f;
             if (blank || dragger != null || !OnFace(p, out Vector2 at)) return;
