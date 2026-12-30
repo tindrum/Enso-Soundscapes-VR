@@ -11,7 +11,7 @@ namespace Enso.UnityApp
         const int MostThreads = 3;              // and never more than half of the processor's cores
         const int StripRows = 64;               // of pixels, in every frame. The pictures' heights are multiples of this
         const float SeenFrom = 25f;             // meters. Farther away, or out of sight, it stands still and costs nothing
-        const float FadeIn = 1.5f, FadeOut = 1.5f; // seconds, at first and when you have steered into the black
+        const float FadeIn = 1.5f;              // seconds, at first
 
         MeshRenderer face;
         Mesh mesh;
@@ -67,7 +67,7 @@ namespace Enso.UnityApp
         {
             bool seen = there && face.isVisible && transform.InverseTransformPoint(EnsoRig.HeadPosition).z < 0
                 && (EnsoRig.HeadPosition - transform.position).sqrMagnitude < SeenFrom * SeenFrom;
-            bool gone = failed || Over && shown <= 0;
+            bool gone = failed || Over;
             face.enabled = there && !gone;
             if (gone && ride != null) StopRide();
             if (gone || !there || ride != null && !seen) return;
@@ -83,14 +83,8 @@ namespace Enso.UnityApp
                 failed = true;
                 return;
             }
-            if (Over)
-            {
-                shown = Mathf.MoveTowards(shown, 0, Time.deltaTime / FadeOut);
-                material.SetFloat(ShownId, Mathf.SmoothStep(0, 1, shown));
-                return;
-            }
-            Over = ride.Over;
             ride.Move(Time.deltaTime, steering, at.x, at.y, going, Photosensitive.Safe);
+            Over = ride.Over; // it is all black by now, as the monolith is without it
             if (coming == null)
             {
                 coming = ride.Paint();
@@ -99,6 +93,25 @@ namespace Enso.UnityApp
             }
             else CopyStrip();
             Draw();
+        }
+
+        // One for each hand.
+        readonly BeamColors[] beams = { new BeamColors(), new BeamColors() };
+        readonly int[] beamSeen = { -1, -1 };   // the frame it was last pointed here
+
+        /// <summary>
+        /// Call every frame that a beam points at the front, at this place in heights of it from its middle. The beam takes on the colors there, keeps the last one
+        /// over black, and turns white once it is all black.
+        /// </summary>
+        public void Paint(Pointer p, Vector2 at)
+        {
+            int hand = p.IsLeft ? 0 : 1;
+            var beam = beams[hand];
+            if (Time.frameCount - beamSeen[hand] > 2) beam.Begin();
+            beamSeen[hand] = Time.frameCount;
+            if (!Over && ride != null && ride.ColorAt(at.x, at.y, out float r, out float g, out float b)) beam.PointAt(r, g, b);
+            beam.Move(Time.deltaTime, Over);
+            p.Beam = beam;
         }
 
         /// <summary>The next time it can be seen, it begins with the whole set, even if you ended it.</summary>

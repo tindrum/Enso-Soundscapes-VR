@@ -12,13 +12,13 @@
 // (StargateShow.cs), then the bedroom (Bedroom.cs), and out through its doorway to where the monolith stands,
 // which has no text until it is put away and brought back. Until then the Mandelbrot set is on its front, zooming in without
 // end (MonolithFractal.cs). Hold the trigger on it to steer. The bumper stops it, and then it only moves while you steer.
-// Steer into the black until it fills most of the front, and that was it: the monolith is plain from then on.
+// Steer so far into the black that it fills most of the front, and there is no way back: it goes on until all is black, and the monolith is plain from then on.
 // The words are in Resources/EnsoGuide/monolith-guide.txt.
 using UnityEngine;
 
 namespace Enso.UnityApp
 {
-    public sealed class Monolith : MonoBehaviour, IPointerTarget, ISwitchable
+    public sealed class Monolith : MonoBehaviour, IHoverPoint, ISwitchable
     {
         // The sides are 1 : 4 : 9, the squares of 1, 2 and 3, as in Arthur C. Clarke's novel. It is as tall as the
         // film's, 10 feet 9 inches. The film's was thinner.
@@ -535,10 +535,17 @@ namespace Enso.UnityApp
 
         public void Hover(bool on) { }
 
+        public void HoverAt(Pointer p, RaycastHit hit)
+        {
+            if (state == State.Out && blank && fractal != null && IsFront(hit) && OnFace(p, out Vector2 at)) fractal.Paint(p, at / Height);
+        }
+
+        bool IsFront(RaycastHit hit) => transform.InverseTransformDirection(hit.normal).z < -0.5f;
+
         public void Press(Pointer p, RaycastHit hit)
         {
             if (state != State.Out) return;
-            if (blank && Steerable && transform.InverseTransformDirection(hit.normal).z < -0.5f)
+            if (blank && Steerable && IsFront(hit))
             {
                 // On the front it steers, and the shield stays down. The hand that pulled last steers.
                 if (!OnFace(p, out steerAt)) return;
@@ -560,7 +567,12 @@ namespace Enso.UnityApp
         public void Drag(Pointer p)
         {
             if (dragger != p || !OnFace(p, out Vector2 at)) return;
-            if (blank) { steerAt = at; return; }
+            if (blank)
+            {
+                steerAt = at;
+                if (fractal != null) fractal.Paint(p, at / Height);
+                return;
+            }
             float height = at.y;
             read = Mathf.Clamp(read + height - dragHeight, 0, longest);
             dragged += Mathf.Abs(height - dragHeight);

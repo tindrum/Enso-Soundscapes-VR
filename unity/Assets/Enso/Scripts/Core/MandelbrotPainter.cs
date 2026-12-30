@@ -48,6 +48,8 @@ namespace Enso
         public bool[] Busy = new bool[0];
         /// <summary>For each of the same squares: most of it is inside the set, so it is black.</summary>
         public bool[] Black = new bool[0];
+        /// <summary>The color of each of them without its black, as on a screen: red, green and blue, bright enough for a beam. Red is -1 where there is none.</summary>
+        public float[] Colors = new float[0];
         public int CellsWide, CellsHigh;
         public double Seconds;
         public MandelbrotCopy Copy;
@@ -164,6 +166,7 @@ namespace Enso
             p.CellsHigh = (p.High + MandelbrotPicture.Cell - 1) / MandelbrotPicture.Cell;
             if (p.Busy.Length != p.CellsWide * p.CellsHigh) p.Busy = new bool[p.CellsWide * p.CellsHigh];
             if (p.Black.Length != p.Busy.Length) p.Black = new bool[p.Busy.Length];
+            if (p.Colors.Length != 3 * p.Busy.Length) p.Colors = new float[3 * p.Busy.Length];
             if (inside.Length != p.Busy.Length) inside = new int[p.Busy.Length];
             if (middle.Length < 2 * p.MostSteps + 2) middle = new double[2 * p.MostSteps + 2];
             DeepNumber x = default, y = default;
@@ -295,6 +298,9 @@ namespace Enso
         const float ThreadFrom = 0.8f, ThreadFull = 6f; // the same, for the glow of the edge and its threads
         const float Relief = 0.45f;             // how strongly slopes are lit, from the upper left
 
+        const float DarkestForBeam = 0.08f, BeamAtLeast = 0.7f, LessGray = 0.8f; // a beam doesn't take on anything darker, is at least this bright, and is
+        // stronger in color than the picture, because white has a meaning of its own: the ride is over
+
         static float[] SmoothWheel()
         {
             var smooth = new float[Shades * 3];
@@ -322,6 +328,7 @@ namespace Enso
             int wide = p.Wide, high = p.High;
             Array.Clear(p.Busy, 0, p.Busy.Length);
             Array.Clear(inside, 0, inside.Length);
+            Array.Clear(p.Colors, 0, p.Colors.Length);
             double highest = 0;
             int outside = 0, late = 0;
             for (int y = 0; y < high; y++)
@@ -360,9 +367,27 @@ namespace Enso
                     r += (1f - r) * thread;
                     g += (0.93f - g) * thread;
                     b += (0.78f - b) * thread;
+                    int cell = 3 * (y / MandelbrotPicture.Cell * p.CellsWide + x / MandelbrotPicture.Cell);
+                    p.Colors[cell] += Smooth[shade] * lit; // without the glow of the threads, which would make every beam white
+                    p.Colors[cell + 1] += Smooth[shade + 1] * lit;
+                    p.Colors[cell + 2] += Smooth[shade + 2] * lit;
                     p.Pixels[i] = Byte(r * lit) | Byte(g * lit) << 8 | Byte(b * lit) << 16 | 0xff000000;
                 }
-            for (int i = 0; i < inside.Length; i++) p.Black[i] = inside[i] * 2 > MandelbrotPicture.Cell * MandelbrotPicture.Cell;
+            for (int i = 0; i < inside.Length; i++)
+            {
+                const int all = MandelbrotPicture.Cell * MandelbrotPicture.Cell;
+                p.Black[i] = inside[i] * 2 > all;
+                float r = p.Colors[3 * i], g = p.Colors[3 * i + 1], b = p.Colors[3 * i + 2], most = Math.Max(r, Math.Max(g, b));
+                bool none = p.Black[i] || most < DarkestForBeam * (all - inside[i]);
+                float gray = Math.Min(r, Math.Min(g, b)) * LessGray, left = most > 0 ? most / (most - gray) : 0;
+                r = (r - gray) * left;
+                g = (g - gray) * left;
+                b = (b - gray) * left;
+                float bright = none ? 0 : (BeamAtLeast + (1 - BeamAtLeast) * Math.Min(1, most / (all - inside[i]))) / most;
+                p.Colors[3 * i] = none ? -1 : r * bright;
+                p.Colors[3 * i + 1] = g * bright;
+                p.Colors[3 * i + 2] = b * bright;
+            }
             // More steps if many points only just got away, and fewer if none came near the limit.
             double next = p.MostSteps;
             if (late > outside * 0.004) next *= 1.6;

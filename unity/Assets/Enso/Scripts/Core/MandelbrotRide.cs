@@ -6,7 +6,8 @@
 // are stretched, each on top of the last. Zooming toward a point in view never shows anything that wasn't in view before, so
 // there is always a picture for all of it.
 //
-// If you steer into the black, where points never get away, there is nothing more to see: once it fills most of the view, the ride is over.
+// If you steer into the black, where points never get away, there is no way back once it fills more than 60% of the view. The ride goes on
+// into the black by itself, and is over when there is nothing else.
 //
 // Places on the monolith are in heights of the view, to the right of its middle and up.
 using System;
@@ -23,7 +24,8 @@ namespace Enso
         const double PaceSettle = 0.6;          // seconds to change speed
         const double Pull = 1.0;                // how fast what it heads for comes to the middle, or what you steer for under your ray
         const double Near = 0.03;               // steering this near the edge of the set is exact
-        const double BlackEnds = 0.8;           // the ride is over when you steer at black and this much of the view is black
+        const double CaughtFrom = 0.6;          // steering at black while more than this much of the view is black: no way back
+        const double Clear = 0.08;              // caught, you still steer within the black, but not nearer to its edge than this
         const double Rest = 2.5;                // seconds that the whole set stands still at the very first
 
         // ---- the whole set, upright on a tall narrow face: its long thread points up ----
@@ -60,7 +62,9 @@ namespace Enso
         public bool PaintingDone => painter.Done;
         public MandelbrotPlace View => view;
         public int Lap => lap;
-        /// <summary>You steered into the black, and it fills most of the view. Only steering ends a ride.</summary>
+        /// <summary>You steered so far into the black that there is no way back. Only steering does that.</summary>
+        public bool Caught { get; private set; }
+        /// <summary>You were caught, and now everything is black.</summary>
         public bool Over { get; private set; }
         public MandelbrotCopy Ahead => ahead;
         public int Steps => steps;
@@ -94,18 +98,24 @@ namespace Enso
                 lastX = x = Clamp(x, HalfWide);
                 lastY = y = Clamp(y, HalfHigh);
             }
+            if (steer && !Caught && BlackAt(x, y) && BlackShare() > CaughtFrom)
+            {
+                Caught = true;
+                ahead = null;
+                FindDeep();
+            }
             Head(seconds);
-            if (steer && BlackAt(x, y) && BlackShare() >= BlackEnds) Over = true;
 
             if (rest > 0 && layers[Layers - 1].Shown >= 1) rest -= seconds;
-            double doublings = steer ? 1 / SecondsSteering : going && rest <= 0 ? 1 / SecondsPerDoubling : 0;
+            double doublings = steer || Caught ? 1 / SecondsSteering : going && rest <= 0 ? 1 / SecondsPerDoubling : 0;
             if (calm) doublings /= CalmFactor;
             pace += (doublings - pace) * (1 - Math.Exp(-seconds / PaceSettle));
-            if (!steer && !going && pace < 0.002) pace = 0;
+            if (!steer && !Caught && !going && pace < 0.002) pace = 0;
             var newest = Newest;
             double sharp = newest == null ? 0 : Math.Max(0, Math.Min(1, (StopAt - newest.Place.Height / view.Height) / (StopAt - SlowFrom)));
             Zoom(pace * sharp * seconds);
-            Arrive();
+            if (Caught) Over |= AllBlack();
+            else Arrive();
             foreach (var layer in layers)
                 if (layer.Ready) layer.Shown = Math.Min(1, layer.Shown + seconds / layer.FadeSeconds);
         }
@@ -118,7 +128,14 @@ namespace Enso
         void Head(double seconds)
         {
             double x, y;
-            if (!steering && ahead != null)
+            if (Caught)
+            {
+                // Where you point, if that is well inside the black. Otherwise to the middle of the black.
+                x = lastX;
+                y = lastY;
+                if (!steering || Clearance(x, y) < Clear) view.ToView(deepX, deepY, out x, out y);
+            }
+            else if (!steering && ahead != null)
             {
                 // Beyond the copy, so that it slides to the middle.
                 double c = ahead.SizeX * WholeX, s = ahead.SizeY * WholeX;
@@ -180,14 +197,87 @@ namespace Enso
             return cell >= 0 && map.Black[cell];
         }
 
+        /// <summary>The color to point a beam at, as on a screen, 0 to 1. False where it is black: then the beam keeps the color it has.</summary>
+        public bool ColorAt(double x, double y, out float r, out float g, out float b)
+        {
+            r = g = b = 0;
+            if (map.Wide == 0) return false;
+            view.FromView(Clamp(x, HalfWide), Clamp(y, HalfHigh), out var atX, out var atY);
+            map.Place.ToView(atX, atY, out double right, out double up);
+            int cell = MandelbrotPainter.CellAt(map, right, up);
+            if (cell < 0 || map.Colors[3 * cell] < 0) return false;
+            r = map.Colors[3 * cell];
+            g = map.Colors[3 * cell + 1];
+            b = map.Colors[3 * cell + 2];
+            return true;
+        }
+
+        const int Across = 12, Up = 27;         // places to look at in the view
+        static double PlaceX(int i) => ((i + 0.5) / Across * 2 - 1) * HalfWide;
+        static double PlaceY(int j) => ((j + 0.5) / Up * 2 - 1) * HalfHigh;
+        readonly bool[] blackAt = new bool[Across * Up];
+        DeepNumber deepX, deepY;                // the middle of the black, once you are caught
+
+        /// <summary>How far this place is from anything in view that isn't black. 0 if it isn't black itself.</summary>
+        double Clearance(double x, double y)
+        {
+            if (!BlackAt(x, y)) return 0;
+            for (int i = 0; i < blackAt.Length; i++) blackAt[i] = BlackAt(PlaceX(i % Across), PlaceY(i / Across));
+            return ClearanceIn(x, y);
+        }
+
+        double ClearanceIn(double x, double y)
+        {
+            double least = 4;
+            for (int i = 0; i < blackAt.Length; i++)
+            {
+                if (blackAt[i]) continue;
+                double dx = PlaceX(i % Across) - x, dy = PlaceY(i / Across) - y;
+                least = Math.Min(least, dx * dx + dy * dy);
+            }
+            return Math.Sqrt(least);
+        }
+
+        /// <summary>Finds the place in the black that is farthest from its edges, and near the middle of the view if there are several.</summary>
+        void FindDeep()
+        {
+            for (int i = 0; i < blackAt.Length; i++) blackAt[i] = BlackAt(PlaceX(i % Across), PlaceY(i / Across));
+            double best = double.MinValue, x = lastX, y = lastY;
+            for (int i = 0; i < blackAt.Length; i++)
+            {
+                if (!blackAt[i]) continue;
+                double px = PlaceX(i % Across), py = PlaceY(i / Across), score = ClearanceIn(px, py) - 0.1 * Math.Sqrt(px * px + py * py);
+                if (score <= best) continue;
+                best = score;
+                x = px;
+                y = py;
+            }
+            view.FromView(x, y, out deepX, out deepY);
+        }
+
+        /// <summary>There is nothing but black in view, and the picture that shows it has faded in.</summary>
+        bool AllBlack()
+        {
+            if (Newest == null || Newest.Shown < 1) return false;
+            const int across = 36, up = 80;     // about every square of the picture
+            for (int j = 0; j <= up; j++)
+                for (int i = 0; i <= across; i++)
+                {
+                    view.FromView(((double)i / across * 2 - 1) * HalfWide, ((double)j / up * 2 - 1) * HalfHigh, out var atX, out var atY);
+                    map.Place.ToView(atX, atY, out double right, out double high);
+                    int cell = MandelbrotPainter.CellAt(map, right, high);
+                    if (cell < 0 || !map.Black[cell] || map.Busy[cell]) return false;
+                }
+            return true;
+        }
+
         /// <summary>How much of the view is black, 0 to 1.</summary>
         double BlackShare()
         {
-            const int Across = 12, Up = 27;
             int black = 0;
             for (int j = 0; j < Up; j++)
                 for (int i = 0; i < Across; i++)
-                    if (BlackAt(((i + 0.5) / Across * 2 - 1) * HalfWide, ((j + 0.5) / Up * 2 - 1) * HalfHigh)) black++;
+                    if (BlackAt(PlaceX(i), PlaceY(j))) black++;
             return (double)black / (Across * Up);
         }
 
@@ -293,7 +383,7 @@ namespace Enso
                     if (done.Seconds > TooSlow) steps = Math.Min(steps, (int)(done.MostSteps * 0.7));
                     else if (done.Seconds > TooSlow / 2) steps = Math.Min(steps, done.MostSteps);
                     steps = Math.Max(steps, MandelbrotPainter.FewestSteps);
-                    if (done.Copy != null && (ahead == null || steering)) ahead = done.Copy;
+                    if (done.Copy != null && !Caught && (ahead == null || steering)) ahead = done.Copy;
                 }
                 return done;
             }
@@ -320,7 +410,7 @@ namespace Enso
             picture.Wide = (int)(picture.High * MandelbrotPicture.HalfWide / MandelbrotPicture.HalfHigh) / 2 * 2;
             picture.MostSteps = steps;
             picture.Lap = lap;
-            picture.Search = ahead == null || steering;
+            picture.Search = !Caught && (ahead == null || steering);
             if (!steering && ahead == null && lastX == 0 && lastY == 0) { picture.FocusRight = towardX; picture.FocusUp = towardY; }
             else { picture.FocusRight = lastX; picture.FocusUp = lastY; }
             slowly = fadeSlowly;
@@ -348,9 +438,11 @@ namespace Enso
             map.High = picture.High;
             map.CellsWide = picture.CellsWide;
             map.CellsHigh = picture.CellsHigh;
-            if (map.Busy.Length != picture.Busy.Length) { map.Busy = new bool[picture.Busy.Length]; map.Black = new bool[picture.Busy.Length]; }
+            if (map.Busy.Length != picture.Busy.Length) { map.Busy = new bool[picture.Busy.Length]; map.Black = new bool[picture.Busy.Length]; map.Colors = new float[picture.Colors.Length]; }
+            Array.Copy(picture.Colors, map.Colors, map.Colors.Length);
             Array.Copy(picture.Black, map.Black, map.Black.Length);
             Array.Copy(picture.Busy, map.Busy, map.Busy.Length);
+            if (Caught) FindDeep();
         }
 
         /// <summary>
