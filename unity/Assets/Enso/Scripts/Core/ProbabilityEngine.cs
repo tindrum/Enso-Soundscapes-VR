@@ -1,7 +1,8 @@
 // Enso Soundscapes (Unity port) — aleatoric probability engine.
 // Port of js/probability-engine.js: each voice runs on its own (roughly prime)
 // loop cycle; every time it comes round (see VoiceOrbit), a dice roll against its gate
-// probability decides whether it plays (and what) or rests.
+// probability decides whether it plays (and what) or rests. The dice are thrown one round ahead (see TurnPlan),
+// so that the planets can show what they will play.
 using System;
 using System.Collections.Generic;
 
@@ -99,21 +100,60 @@ namespace Enso
             if (dt <= 0) return;
             if (!IsRunning)
             {
-                foreach (var voice in Voices) voice.Orbit.Advance(0, dt); // you can still move orbs by hand, silently
+                foreach (var voice in Voices)
+                {
+                    voice.Orbit.Advance(0, dt); // you can still move orbs by hand, silently
+                    PlanTurns(voice, GetEffectiveCircadian());
+                }
                 return;
             }
             ListenedSeconds += dt;
             var circadian = GetEffectiveCircadian();
             Synth?.SetCircadian(circadian);
 
-            float speed = Js.Clamp(RotationSpeed == 0 ? 1f : RotationSpeed, 0.15f, 3.5f);
             foreach (var voice in Voices)
             {
                 if (voice.Muted || voice.UserMuted) continue;
-                float cycleDuration = Math.Max(1.5f, voice.Cycle / speed);
-                for (int n = voice.Orbit.Advance(dt / cycleDuration, dt); n > 0; n--)
-                    voice.Orbit.Rolled(EvaluateVoiceGate(voice));
+                voice.Orbit.Advance(dt / LoopSeconds(voice), dt);
+                foreach (var orb in voice.Orbit.Arrivals)
+                {
+                    voice.Orbit.Rolled(EvaluateVoiceGate(voice, orb.Turn ?? new Turn()));
+                    orb.Turn = null;
+                }
+                PlanTurns(voice, circadian);
             }
+        }
+
+        /// <summary>How long a loop of this voice takes now.</summary>
+        public float LoopSeconds(VoiceState voice) =>
+            Math.Max(1.5f, voice.Cycle / Js.Clamp(RotationSpeed == 0 ? 1f : RotationSpeed, 0.15f, 3.5f));
+
+        /// <summary>
+        /// Gives dice to every orb that has none, and works out what they mean now. The orbs go in the order they will arrive,
+        /// because chords come one after another in a progression, whichever orbs turn out to play.
+        /// </summary>
+        void PlanTurns(VoiceState voice, CircadianDef circadian)
+        {
+            var orbit = voice.Orbit;
+            float loop = LoopSeconds(voice);
+            int next = orbit.Next, playing = 0;
+            for (int n = 0; n < orbit.Count; n++)
+            {
+                int i = (next + n) % orbit.Count;
+                var orb = orbit.Orbs[i];
+                if (orb.Leaving) continue;
+                if (orb.Turn == null) orb.Turn = new Turn();
+                orb.Turn.Passes = Passes(voice, circadian, orb.Turn);
+                Phrase?.Plan(orb.Turn, voice, circadian, playing, (float)orbit.LoopsToLine(i) * loop, false);
+                if (orb.Turn.Passes) playing++;
+            }
+        }
+
+        bool Passes(VoiceState voice, CircadianDef circadian, Turn turn)
+        {
+            bool isMuted = voice.Muted || voice.UserMuted;
+            if (!isMuted && !voice.Solo) foreach (var v in Voices) isMuted |= v.Solo;
+            return !isMuted && turn.Roll <= Js.Clamp(voice.Prob + DensityBias + circadian.DensityOffset, 0, 1);
         }
 
         public int EvaluateRoundOctaveShift(VoiceState voice)
@@ -138,16 +178,14 @@ namespace Enso
             return next;
         }
 
-        public bool EvaluateVoiceGate(VoiceState voice, bool forcePass = false)
+        /// <summary>The voice gets its turn now, with these dice. Returns what it plays.</summary>
+        public TurnPlan EvaluateVoiceGate(VoiceState voice, Turn turn, bool forcePass = false)
         {
-            bool anySolo = Voices.Exists(v => v.Solo);
-            bool isMuted = voice.Muted || voice.UserMuted || (anySolo && !voice.Solo);
             var circadian = GetEffectiveCircadian();
-            float effectiveProb = Js.Clamp(voice.Prob + DensityBias + circadian.DensityOffset, 0, 1);
-
-            float roll = Rng.Next();
             TotalRolls++;
-            bool passed = forcePass || (!isMuted && roll <= effectiveProb);
+            bool passed = turn.Passes = forcePass || Passes(voice, circadian, turn);
+            Phrase.Plan(turn, voice, circadian, 0, 0f, forcePass);
+            var plan = turn.Plan;
 
             if (passed)
             {
@@ -159,19 +197,11 @@ namespace Enso
                 int roundShift = EvaluateRoundOctaveShift(voice);
 
                 string noteName;
-                if (Phrase != null && voice.Id == "piano")
-                {
-                    var res = Phrase.TriggerPianoPhrase(voice, circadian, forcePass, roundShift);
-                    noteName = res.FirstNoteName;
-                }
-                else if (Phrase != null && voice.Id == Phrase.ChordProgInstrument && voice.Id != "piano")
-                {
-                    var res = Phrase.TriggerInstrumentChordProgression(voice, circadian, roundShift);
-                    noteName = res.ChordName;
-                }
+                if (voice.Id == "piano") noteName = Phrase.PlayPianoPhrase(plan, voice, circadian, roundShift);
+                else if (plan.Chord != null) noteName = Phrase.PlayChord(plan, voice, circadian, roundShift);
                 else
                 {
-                    int midi = Phrase.SelectKeyLockedSinglePitch(voice, circadian, this);
+                    int midi = Phrase.SelectKeyLockedSinglePitch(voice, circadian, this, roundShift, new Dice(turn.Seed));
                     noteName = Theory.MidiToNoteName(midi);
                     PlayNote(voice.Id, midi, velocity, pan, voice.Gain, 0f);
                 }
@@ -188,7 +218,7 @@ namespace Enso
                 TotalRests++;
                 if (voice.Id == "piano") Phrase?.OnPhraseGateRest();
             }
-            return passed;
+            return plan;
         }
 
         /// <summary>Every note goes through here so listeners (the orbs) can react.</summary>
@@ -201,7 +231,7 @@ namespace Enso
         public bool TriggerVoiceManual(string voiceId)
         {
             var v = Voice(voiceId);
-            return v != null && EvaluateVoiceGate(v, true);
+            return v != null && EvaluateVoiceGate(v, new Turn(), true).Notes.Length > 0;
         }
 
         public void SetScale(string scaleId, bool resetWeights)

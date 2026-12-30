@@ -60,6 +60,11 @@ the mouse and keyboard. The [players' guide](../docs/index.md) explains the rule
   If the instrument plays, there is a white flash and a blast wave, and the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
+  - **Rings and moons** show what a planet will play. A bare planet will be silent. One with a ring plays one note, and the ring spreads and fades as
+    that note rings out. One with moons plays a note for each: the highest is closest and fastest, the lowest farthest out and slowest. Their colors are the
+    colors of the same notes on the sound orbs. Before the beams the moons stay behind their planet, and each falls into the beams as its note sounds.
+    The dice are thrown a round ahead for this, but a planet still follows the song, the key and the settings of the moment it arrives, so
+    its ring or moons can change on the way. `TurnPlan.cs` decides, and sizes and speeds are at the top of `PlanetMoons.cs`.
   - The rings start 2.5 m above the ground on every run. **Orbit height** on the System panel moves them all, from
     0.1 to 5 m. A height you set there isn't saved, and **Reset layout** goes back to 2.5 m.
   - The sun, the beams, Planet X and the rings turn together, clockwise seen from above, at half the speed of a clock's hour hand: once in 24 hours.
@@ -347,6 +352,22 @@ and Android SDK & NDK Tools) to that Unity version in the Hub.
    it to aim a teleport with the mouse, let go to go there. **Q** and **E** turn left and right, and **X** turns
    around. Press Play on the panel to start the music.
 
+### Keeping 1.0 installed next to 1.1
+
+1.1 has its own name and Android ID, so a headset or PC can have both:
+
+| | 1.0 (branch `unity-port`) | 1.1 (branch `version-1.1`) |
+|---|---|---|
+| Name | Enso Soundscapes | Enso 1.1 |
+| Android ID | `com.tindrum.ensosoundscapes` | `com.tindrum.enso11` |
+| Windows program | `Enso Soundscapes.exe` | `Enso 1.1.exe` |
+
+- Each keeps its own saved settings, so 1.1 starts with the usual ones.
+- On a PC, build each into its own folder, and add each `.exe` to Steam once.
+- Fixes to 1.0 come here by merging `unity-port` into `version-1.1`. Never merge the other way: that would give 1.0 the name and ID of 1.1.
+- The name and ID are in `EnsoProjectSetup.cs`, `ProjectSettings.asset` and the `Steam - Linux` build profile, and the ID also in
+  `SteamFrame/enso-start-fix.py`. If the merge reports a conflict there, keep the 1.1 side.
+
 ### Turn on VR (OpenXR)
 
 OpenXR is already in the project's package list, so there is nothing to install.
@@ -416,7 +437,7 @@ in the Console say `xrLocateSpace failed with XrResult HandleInvalid`, one per h
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
 SteamVR presents them as **Oculus Touch**, which is why that profile must stay in the list above.
 
-A build has no Console. Its messages are in `%USERPROFILE%\AppData\LocalLow\tindrum\Enso Soundscapes\Player.log`, from the last time you ran it.
+A build has no Console. Its messages are in `%USERPROFILE%\AppData\LocalLow\tindrum\Enso 1.1\Player.log`, from the last time you ran it.
 
 SteamVR's own menu, with a **Resume** button, opens in front of Enso at launch, whether Steam or a double-click on the `.exe` starts it. Enso closes it with
 SteamVR's own command, `vrcmd --hidedashboard`, until the controllers work (`SteamMenu.cs`). Not tried in a headset yet: `Player.log` says `Asked SteamVR to close its menu` each time.
@@ -442,9 +463,10 @@ Steam opens that menu itself, just as Enso starts to draw, and an app can't clos
 on the headset can: `SteamFrame/enso-start-fix.py`. In Frame Control, choose **SSH** and paste:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/tindrum/Enso-Soundscapes-VR/unity-port/unity/SteamFrame/enso-start-fix.py -o ~/enso-start-fix.py && python3 ~/enso-start-fix.py install
+curl -fsSL https://raw.githubusercontent.com/tindrum/Enso-Soundscapes-VR/version-1.1/unity/SteamFrame/enso-start-fix.py -o ~/enso-start-fix.py && python3 ~/enso-start-fix.py install
 ```
 
+It covers both Enso 1.0 and Enso 1.1. If you installed it before 1.1 existed, paste the line once more: the older helper only knows 1.0.
 It starts with the headset and stays when you install a new Enso. Use `status` in place of `install`
 to see what it did lately, or `remove` to take it away. `status` also says whether Enso is installed as
 a flat or a VR app, in case the System panel shows no **Flat window** text.

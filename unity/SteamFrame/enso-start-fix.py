@@ -26,9 +26,9 @@ import sys
 import time
 import urllib.request
 
-PACKAGE = 'com.tindrum.ensosoundscapes'
+PACKAGES = {'com.tindrum.ensosoundscapes': 'Enso 1.0', 'com.tindrum.enso11': 'Enso 1.1'}
 HOME = os.path.expanduser('~')
-APP = f'{HOME}/Applications/Android/{PACKAGE}'  # where Frame Control installs it
+APPS = f'{HOME}/Applications/Android'  # where Frame Control installs them, each in a folder named after its package
 VRCMD = os.environ.get('ENSO_VRCMD', '/opt/steamvr/bin/linuxarm64/vrcmd')
 STEAM_UI = os.environ.get('ENSO_STEAM_UI', 'http://127.0.0.1:8080/json')
 
@@ -121,22 +121,23 @@ def read_message(stream):
 # ---------------- what is going on ----------------
 
 def enso_running():
-    """True while Frame Control's launch script for Enso runs, from Play until Enso has quit."""
-    script = f'/Applications/Android/{PACKAGE}/launch.sh'.encode()
+    """The packages whose launch script (Frame Control's) runs: from Play until that Enso has quit."""
+    scripts = {f'/Applications/Android/{p}/launch.sh'.encode(): p for p in PACKAGES}
+    running = set()
     for path in glob.glob('/proc/[0-9]*/cmdline'):
         try:
             with open(path, 'rb') as f:
-                if any(word.endswith(script) for word in f.read().split(b'\0')[:3]):
-                    return True
+                words = f.read().split(b'\0')[:3]
+            running.update(p for script, p in scripts.items() if any(word.endswith(script) for word in words))
         except OSError:
             pass
-    return False
+    return running
 
 
-def pictures():
+def pictures(package):
     """How many pictures Enso has sent to SteamVR, or None if SteamVR doesn't list it."""
     try:
-        with open(f'{APP}/shortcut.id') as f:
+        with open(f'{APPS}/{package}/shortcut.id') as f:
             key = 'steam.app.' + f.read().strip()
         rows = json.loads(subprocess.run([VRCMD, '--stats'], capture_output=True, timeout=10).stdout)
         return next((r.get('frame_submits') for r in rows if isinstance(r, dict) and r.get('key') == key), None)
@@ -170,14 +171,14 @@ class SteamButton:
 
 # ---------------- the job ----------------
 
-def watch_launch():
+def watch_launch(package):
     begun = time.monotonic()
-    log('Enso is starting.')
-    while not pictures():
+    log(PACKAGES[package] + ' is starting.')
+    while not pictures(package):
         waited = time.monotonic() - begun
-        if not enso_running():
+        if package not in enso_running():
             return log('Enso stopped before it showed anything.')
-        if waited > NO_COUNT and pictures() is None:
+        if waited > NO_COUNT and pictures(package) is None:
             log("SteamVR doesn't say whether Enso is showing, so closing the menu from now on.")
             break
         if waited > START_LIMIT:
@@ -190,7 +191,7 @@ def watch_launch():
     first = time.monotonic()
     closed, problem = 0, None
     while time.monotonic() - first < (WATCH if button.path else WATCH_BLIND):
-        if not enso_running():
+        if package not in enso_running():
             break
         if button.pressed():
             log('You pressed the Steam button, so leaving the menu alone.')
@@ -214,10 +215,9 @@ def run():
     was_running = enso_running()  # leave a session alone that began before this did
     while True:
         running = enso_running()
-        if running and not was_running:
-            watch_launch()
-            running = enso_running()
-        was_running = running
+        for package in running - was_running:
+            watch_launch(package)
+        was_running = running  # as it was before watching, so a second Enso started meanwhile is noticed too
         time.sleep(1)
 
 
@@ -227,9 +227,13 @@ def systemctl(*args, check=True):
     return subprocess.run(['systemctl', '--user', *args], check=check, capture_output=True, text=True)
 
 
+def installed():
+    return [p for p in PACKAGES if os.path.isdir(f'{APPS}/{p}')]
+
+
 def install():
-    if not os.path.isdir(APP):
-        print(f"Enso isn't in {APP}. Install it with Frame Control, then run this again.")
+    if not installed():
+        print(f"Enso isn't in {APPS}. Install it with Frame Control, then run this again.")
         return 1
     os.makedirs(FOLDER, exist_ok=True)
     os.makedirs(os.path.dirname(UNIT), exist_ok=True)
@@ -255,12 +259,14 @@ def install():
 def status():
     state = systemctl('is-active', SERVICE, check=False).stdout.strip() or 'unknown'
     print('Start fix:       ' + ('running' if state == 'active' else 'NOT running (' + state + ')'))
-    if not os.path.isdir(APP):
+    if not installed():
         print('Enso:            not installed by Frame Control')
-    elif os.path.exists(f'{APP}/lepton-show-flatscreen'):
-        print('Enso:            installed as a FLAT app. Install it again with Android display set to VR app.')
-    else:
-        print('Enso:            installed as a VR app')
+    for package in installed():
+        name = (PACKAGES[package] + ':').ljust(17)
+        if os.path.exists(f'{APPS}/{package}/lepton-show-flatscreen'):
+            print(name + 'installed as a FLAT app. Install it again with Android display set to VR app.')
+        else:
+            print(name + 'installed as a VR app')
     try:
         in_steam('1')
         print('Steam:           answers')
