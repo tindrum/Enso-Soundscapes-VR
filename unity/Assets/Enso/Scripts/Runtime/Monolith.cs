@@ -10,9 +10,9 @@
 // You can't walk or teleport up against it. If it is built around you, you are held inside, where it is dark and only
 // bright things show through. Stay there for a minute and a journey begins, once in every run: the light show
 // (StargateShow.cs), then the bedroom (Bedroom.cs), and out through its doorway to where the monolith stands,
-// which has no text until it is put away and brought back. Until then the Mandelbrot set is on its front, zooming in without
-// end (MonolithFractal.cs). Hold the trigger on it to steer. The bumper stops it, and then it only moves while you steer.
-// Steer so far into the black that it fills most of the front, and there is no way back: it goes on until all is black, and the monolith is plain from then on.
+// which has no text until it is put away and brought back. Until then the Mandelbrot set is on its front, zooming in to
+// one of 36 tiny copies of itself (MonolithFractal.cs). Hold the trigger on it to steer. The bumper stops it, and then it only moves while you steer.
+// It goes on into the copy until all is black, and the monolith is plain from then on. Steering into the black on the way ends it too.
 // For now, SetFirst below puts the Mandelbrot set there from the start instead of the guide.
 // The words are in Resources/EnsoGuide/monolith-guide.txt.
 using UnityEngine;

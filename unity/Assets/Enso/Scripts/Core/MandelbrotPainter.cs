@@ -40,9 +40,6 @@ namespace Enso
 
         public MandelbrotPlace Place;
         public int Wide, High, MostSteps;
-        public double FocusRight, FocusUp;      // look for a copy near here
-        public bool Search;
-        public int Lap;                         // see MandelbrotRide
         public uint[] Pixels = new uint[0];     // red in the lowest byte
         /// <summary>For each square of 16 pixels: the edge of the set, or its threads, pass through it.</summary>
         public bool[] Busy = new bool[0];
@@ -52,7 +49,6 @@ namespace Enso
         public float[] Colors = new float[0];
         public int CellsWide, CellsHigh;
         public double Seconds;
-        public MandelbrotCopy Copy;
         public int NextSteps;                   // how many steps the next one needs
     }
 
@@ -65,8 +61,6 @@ namespace Enso
         readonly Thread[] threads;
         readonly SemaphoreSlim begin = new SemaphoreSlim(0), help = new SemaphoreSlim(0);
         readonly CountdownEvent finished;
-        readonly System.Random random;
-        readonly int[] periods = new int[4];
         volatile bool stop;
         volatile int state;                     // 0 idle, 1 painting, 2 done
         MandelbrotPicture picture;
@@ -80,9 +74,8 @@ namespace Enso
         public bool Done => state == 2 || Error != null;
         public bool Idle => state == 0 && Error == null;
 
-        public MandelbrotPainter(int threadCount, int seed)
+        public MandelbrotPainter(int threadCount)
         {
-            random = new System.Random(seed);
             finished = new CountdownEvent(threadCount);
             threads = new Thread[threadCount];
             for (int i = 0; i < threadCount; i++)
@@ -134,7 +127,6 @@ namespace Enso
                     if (Error == null && !stop)
                     {
                         Color();
-                        picture.Copy = picture.Search ? Search() : null;
                         picture.Seconds = watch.Elapsed.TotalSeconds;
                         state = 2;
                     }
@@ -174,7 +166,7 @@ namespace Enso
             middleLast = 0;
             while (middleLast < p.MostSteps)
             {
-                MandelbrotCopies.Step(ref x, ref y, p.Place.X, p.Place.Y);
+                DeepNumber.Step(ref x, ref y, p.Place.X, p.Place.Y);
                 double zx = x.Value, zy = y.Value;
                 middleLast++;
                 middle[2 * middleLast] = zx;
@@ -398,49 +390,6 @@ namespace Enso
         public const int FewestSteps = 400, MostStepsEver = 30000;
 
         static uint Byte(float v) => (uint)(Math.Max(0, Math.Min(1, v)) * 255 + 0.5f);
-
-        // ---------------- a copy to arrive at ----------------
-
-        // The best number of doublings to reach a copy, and how much worse a doubling more or less is than being farther from the focus.
-        const double BestDoublings = 13, FarOff = 6, Chance = 3;
-        const double SmallestCopy = 1e-28;      // see DeepNumber
-        const int Tries = 48;
-        const double SearchSeconds = 0.25;      // at most
-
-        MandelbrotCopy Search()
-        {
-            var p = picture;
-            MandelbrotCopy best = null;
-            double bestScore = double.MaxValue;
-            var watch = Stopwatch.StartNew();
-            for (int i = 0; i < Tries && !stop && watch.Elapsed.TotalSeconds < SearchSeconds; i++)
-            {
-                // Close to the focus at first, and then farther and farther from it.
-                double spread = 0.02 + 0.4 * i / Tries;
-                double right = p.FocusRight + (random.NextDouble() * 2 - 1) * spread, up = p.FocusUp + (random.NextDouble() * 2 - 1) * spread;
-                if (Math.Abs(right) > 0.5 * 4 / 9 || Math.Abs(up) > 0.5) continue;
-                int cell = CellAt(p, right, up);
-                if (cell < 0 || !p.Busy[cell]) continue;
-                p.Place.FromView(right, up, out var x, out var y);
-                int found = MandelbrotCopies.Periods(x, y, p.MostSteps, periods);
-                for (int k = 0; k < found; k++)
-                {
-                    if (periods[k] < 3) continue;
-                    var copy = MandelbrotCopies.Find(x, y, periods[k], p.Place.Height * 0.25);
-                    if (copy == null || copy.Size < SmallestCopy) continue;
-                    p.Place.ToView(copy.X, copy.Y, out double r, out double u);
-                    if (Math.Abs(r) > 0.5 * 4 / 9 || Math.Abs(u) > 0.5) continue;
-                    double doublings = Math.Log(p.Place.Height / (MandelbrotRide.WholeHeight * copy.Size)) * 1.4426950408889634;
-                    if (doublings < 0.5) continue;
-                    double off = Math.Sqrt((r - p.FocusRight) * (r - p.FocusRight) + (u - p.FocusUp) * (u - p.FocusUp));
-                    double score = Math.Abs(doublings - BestDoublings) + off * FarOff + random.NextDouble() * Chance;
-                    if (score >= bestScore) continue;
-                    bestScore = score;
-                    best = copy;
-                }
-            }
-            return best;
-        }
 
         /// <summary>The square of 16 pixels at this place in the picture, or -1 if it is outside.</summary>
         public static int CellAt(MandelbrotPicture p, double right, double up)

@@ -114,15 +114,17 @@ drops at most two things a second, however fast you click and with both hands to
 
 ## The Mandelbrot set on the monolith
 
-When you are back on the moon, the whole set stands on the front of the monolith, with its long thread pointing up. After a moment it begins to grow, and never stops.
+When you are back on the moon, the whole set stands on the front of the monolith, with its long thread pointing up. After a moment it begins to grow. Every ride ends at one of 36 tiny copies of the whole set, like the endings of a choose-your-own-adventure story.
 
 - **Steering:** hold the trigger, and it zooms toward your ray. If you point at plain color, the nearest edge of the set slides over to your ray.
-- **Caught in the black:** steer at the black, the inside of the set, while more than 60% of the front is black, and there is no way back. It zooms on into the black, even if you let go or press the bumper. You can still steer
-  within the black. When everything is black, it is over: the monolith is plain from then on, and shooting its front raises the shield again. Only steering gets you caught. Left alone, it finds its way back to an edge.
+- **The endings:** six copies in each of six areas: the spike at the top, the left and right side branches, the left and right clefts between the head and the body, and the dimple at the bottom. They are at different depths, all have a lot of color around them,
+  and none is a mirror image of another, so the left is not the right over again. The copy nearest to your ray is ahead of you, and that changes as you steer. At first you steer freely, only the last copy in view never slips out of it.
+  About 40% of the way in, the pull toward the one ahead begins to grow, until you can't miss it. You go into its black, and when all is black, it is over: the monolith is plain.
+- **Caught in the black:** steer at the black, the inside of the set, for most of a second while more than 60% of the front is black, or while the last copy slips out of view, and there is no way back to the copies. It zooms on into the black, even if you let go or press the bumper. You can still steer
+  within the black. When everything is black, it is over: the monolith is plain from then on, and shooting its front raises the shield again. Only steering gets you caught early.
 - **The beam:** while you point at the front, trigger or not, the beam slowly takes on the color it points at, and the colors wander down it to your hand. Over black it keeps the last color. When it is over, it turns white.
-- **By itself:** it picks a tiny copy of the whole set ahead, heads for it, and slowly turns so that it arrives there upright. The copy then fades over into the real thing, and the ride starts again
-  from there. By itself that takes from about half a minute to a minute and a half, and longer after you steered far in.
-- **How deep:** 1 to about 10 to the power of 27, which is about four minutes of steering without a break. If you get that far, what you see fades into the whole set.
+- **By itself:** it picks one of the copies at random, heads for it, and slowly turns so that it stands upright when you get there.
+- **How long:** about 45 to 60 seconds if you steer all the way, and 55 to 85 by itself. About 1.6 times that with "Photosensitive safe" checked.
 - **It ends** when you put the monolith away. When you call it up again, the guide is back.
 - It stands still while you look away, and then uses no processor time.
 - **With "Photosensitive safe" checked** it is slower and less than half as bright.
@@ -133,7 +135,8 @@ When you are back on the moon, the whole set stands on the front of the monolith
 | How much black catches you | `CaughtFrom` in `MandelbrotRide.cs` |
 | How fast the beam changes color | The top of `BeamColors.cs` |
 | The colors | `Wheel` and the lines after it in `MandelbrotPainter.cs` |
-| How far away the copies it picks are | `BestDoublings` in `MandelbrotPainter.cs`. More makes for longer rides |
+| When the pull toward a copy begins, and when you can't resist it any more | `PullFrom` and `PullFull` in `MandelbrotRide.cs` |
+| The 36 copies | `MandelbrotEnds.cs`. `Tools/mandelbrot_ends` finds others. Deeper ones make for longer rides |
 | Its brightness with "Photosensitive safe" checked | `CALM_BRIGHT` in `MonolithFractal.cginc` |
 | How many threads work on it | `MostThreads` in `MonolithFractal.cs` |
 
@@ -241,14 +244,15 @@ If you change one of those shared classes, try the journey again.
 ### The Mandelbrot set
 
 - **Daniel's rules:** on the front of the monolith when it is blank after the trip. The trigger steers it. The way into the bedroom stays closed. Past 60% black you can't steer out of it, and all black ends it, without a fade: the same black is the monolith's. The beam slowly turns to the colors you point at,
-  holds the last over black, and is white at the end.
-- **Claude's choices:** everything else: you are only caught while you point at the black itself, it stays plain after that, the beam's colors are stronger than the picture's, left alone it never stops by itself, the bumper stops it, the colors, the speed, and the loop through copies of the set.
+  holds the last over black, and is white at the end. Every ride ends at one of six tiny copies in each of six areas, at different depths, and the ones on the left are not mirror images of those on the right.
+  You steer where you want, and are nudged into one of the areas and on to a copy.
+- **Claude's choices:** everything else: you are only caught while you point at the black itself for 0.8 seconds, it stays plain after that, the beam's colors are stronger than the picture's, left alone it ends at a copy too, the bumper stops it, the colors, the speed, which 36 copies, and how the pull toward them grows.
 - **How it works:** pictures are painted on up to three background threads, a new one about every second, each of a smaller part than the last. The newest five are stretched and laid over each other. A new picture goes to the
-  graphics chip in strips, one in each frame. `DeepNumber.cs` is a number with 36 decimal places, for the middle of each picture; all other points are followed by their small distance from it. `MandelbrotCopies.cs` finds the copies.
+  graphics chip in strips, one in each frame. `DeepNumber.cs` is a number with 36 decimal places, for the middle of each picture; all other points are followed by their small distance from it. `MandelbrotEnds.cs` is the list of copies.
 - **If it is slow:** it paints smaller pictures by itself when one takes more than 1.7 seconds, and zooms more slowly if even that is not enough.
 - **Trap:** it is drawn on the same surface as the monolith and doesn't write depth, so that the shield and the blue squares still cover it.
-- **Measured outside Unity:** on films of two rides of 85 seconds at full strength, at most 1% of the picture flashed more than three times a second at any moment. With "Photosensitive safe" checked, on two films of 60 seconds, almost none did
-  (single spots reached 3.5). Not an official test. **Not run in Unity or on the headset yet.**
+- **Measured outside Unity:** on a film of a ride of a minute at full strength, at most 1.1% of the picture flashed more than three times a second at any moment. With "Photosensitive safe" checked, at most 0.2% did
+  (single spots reached 4), at the normal speed of the ride rather than its slower one. In 347 simulated rides, with hands that moved at random, all ended at a copy or in the black on the way. Not an official test. **Not run in Unity or on the headset yet.**
 
 ### What has been tried on the headset
 
