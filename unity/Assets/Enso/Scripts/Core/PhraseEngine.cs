@@ -6,20 +6,6 @@ using System.Collections.Generic;
 
 namespace Enso
 {
-    public struct PhraseResult
-    {
-        public int FirstMidi;
-        public string FirstNoteName, PhraseName, Outcome;
-        public int StepCount, Played;
-    }
-
-    public struct ChordResult
-    {
-        public int FirstMidi;
-        public string ChordName;
-        public int[] MidiNotes;
-    }
-
     public sealed class CurrentChord
     {
         public string Numeral, Name, VoiceId;
@@ -126,21 +112,16 @@ namespace Enso
             ChordOctaveShiftChance = pp.ChordOctaveShiftChance;
         }
 
-        public void ClearPhraseTimers() => Timers?.Cancel(TimerGroup);
+        /// <summary>Drops the notes that the piano's phrase still has to come.</summary>
+        public void ClearPhraseTimers() { Timers?.Cancel(TimerGroup); PhrasesCut++; }
+        /// <summary>Counts how often that happened. A phrase that is still playing when this goes up is over.</summary>
+        public int PhrasesCut { get; private set; }
 
-        int RollNoteOctaveShift(float prob)
+        static int RollOctaveShift(ref Dice dice, float prob)
         {
             float p = Js.Clamp(prob, 0, 1);
             if (p <= 0) return 0;
-            if (Rng.Next() < p) return Rng.Next() < 0.5f ? 1 : -1;
-            return 0;
-        }
-
-        int RollChordOctaveShift(float prob)
-        {
-            float p = Js.Clamp(prob, 0, 1);
-            if (p <= 0) return 0;
-            if (Rng.Next() < p) return Rng.Next() < 0.5f ? 1 : -1;
+            if (dice.Next() < p) return dice.Next() < 0.5f ? 1 : -1;
             return 0;
         }
 
@@ -151,12 +132,12 @@ namespace Enso
         }
 
         /// <summary>Phrase-length LFO (Sunlit Atrium): phrases shorten and lengthen over a slow cycle.</summary>
-        int CurtailedLength(int totalSteps, out bool enabled)
+        int CurtailedLength(int totalSteps, float secondsAhead, out bool enabled)
         {
             var cfg = Pattern.PhraseLengthLfo;
             enabled = cfg != null && cfg.Enabled;
             if (!enabled) return totalSteps;
-            float elapsed = Prob != null && Prob.ListenedSeconds > 0 ? Prob.ListenedSeconds : 0f;
+            float elapsed = Prob != null && Prob.ListenedSeconds > 0 ? Prob.ListenedSeconds + secondsAhead : secondsAhead;
             float period = cfg.PeriodSec > 0 ? cfg.PeriodSec : 180f;
             float phase = (((elapsed % period) + period) % period) / period;
             float wave = 0.5f * (1f + (float)Math.Cos(2 * Math.PI * phase));
@@ -167,98 +148,159 @@ namespace Enso
 
         public void OnPhraseGateRest() => LastPhraseOutcome = "skipped_whole_phrase";
 
+        // ---------- what a turn will play ----------
+
+        /// <summary>
+        /// Works out what this turn's dice mean, unless that is still the same as before. playsBefore: how many turns of the same voice will play
+        /// before it. secondsAhead: how long until it comes. forceFull: a whole phrase, without leaving anything out.
+        /// </summary>
+        public void Plan(Turn turn, VoiceState voice, CircadianDef circadian, int playsBefore, float secondsAhead, bool forceFull)
+        {
+            var from = new TurnInputs { Passes = turn.Passes };
+            bool piano = voice.Id == "piano", chord = !piano && voice.Id == ChordProgInstrument;
+            if (turn.Passes)
+            {
+                from.Preset = ActivePresetId;
+                from.Scale = GetScale();
+                from.Circadian = circadian;
+                from.Octave = voice.OctaveOffset;
+                from.Gate = PhraseNoteGate;
+                if (Cycler != null && Cycler.IsTransitioning) from.Blend = 1 + (int)(Cycler.BlendProgress * 10);
+                if (piano)
+                {
+                    from.Kind = PianoPhraseType;
+                    from.Step = PianoCycleCount + playsBefore == 0 ? 0 : 1;
+                    from.Length = CurtailedLength(1000, secondsAhead, out _) / 10; // in hundredths, to notice when it moves
+                    from.Speed = Prob != null && Prob.RotationSpeed != 0 ? Prob.RotationSpeed : 1f;
+                    from.Variation = PhraseVariationChance;
+                    from.Skip = PhraseSkipChance;
+                    from.Completion = PhraseCompletionGate;
+                }
+                else if (chord)
+                {
+                    from.Kind = ChordProgInstrument;
+                    from.Step = (ChordStepIndex + playsBefore) % Pattern.TrackChords.Length;
+                }
+                else from.Chord = CurrentChord;
+            }
+            if (from.Equals(turn.Made) && !forceFull) return;
+            turn.Made = from;
+            if (!turn.Passes) turn.Plan = TurnPlan.Rest;
+            else if (piano) turn.Plan = PlanPianoPhrase(new Dice(turn.Seed), voice, circadian, from.Step == 0, secondsAhead, forceFull);
+            else if (chord) turn.Plan = PlanChord(new Dice(turn.Seed), voice, circadian, from.Step);
+            else
+            {
+                int midi = SelectKeyLockedSinglePitch(voice, circadian, Prob, 0, new Dice(turn.Seed));
+                turn.Plan = new TurnPlan { Notes = new[] { new PlannedNote { Midi = midi } } };
+            }
+        }
+
+        /// <summary>The MIDI note of a planned one, when the whole turn is moved by some octaves.</summary>
+        int MidiOf(in PlannedNote n, VoiceState voice, CircadianDef circadian, int roundShift)
+        {
+            int net = Math.Max(-1, Math.Max(-1, roundShift) + (circadian != null ? circadian.OctaveBias : 0) + n.Shift);
+            return DegreeToMidi(n.Degree, n.Octave + (voice != null ? voice.OctaveOffset : 0) + net);
+        }
+
         // ---------- piano phrases ----------
 
-        public PhraseResult TriggerPianoPhrase(VoiceState voice, CircadianDef circadian, bool forceFull, int roundOctaveShift)
+        TurnPlan PlanPianoPhrase(Dice dice, VoiceState voice, CircadianDef circadian, bool first, float secondsAhead, bool forceFull)
         {
-            ClearPhraseTimers();
             var phrase = GetActivePianoPhrase();
-            PianoCycleCount++;
-
-            bool isPrimary = PianoCycleCount <= 1 || Rng.Next() < 0.5f;
+            bool isPrimary = first || dice.Next() < 0.5f;
             var steps = isPrimary ? phrase.Primary : (phrase.Variant ?? phrase.Primary);
             float speed = Prob != null && Prob.RotationSpeed != 0 ? Prob.RotationSpeed : 1f;
 
-            int lfoLen = CurtailedLength(steps.Length, out bool lfoEnabled);
-            bool applyLfo = lfoEnabled && !forceFull && PianoCycleCount > 1;
+            int lfoLen = CurtailedLength(steps.Length, secondsAhead, out bool lfoEnabled);
+            bool applyLfo = lfoEnabled && !forceFull && !first;
             int lfoCutoff = applyLfo ? lfoLen : steps.Length;
             var state = new string[steps.Length];
             for (int i = 0; i < steps.Length; i++) state[i] = i < lfoCutoff ? "play" : "truncated";
-            LastPhraseOutcome = lfoCutoff < steps.Length ? "lfo_curtailed" : "full_phrase";
+            string outcome = lfoCutoff < steps.Length ? "lfo_curtailed" : "full_phrase";
 
             // On generative cycles, maybe vary the phrase: skip it, play only its start, or omit notes.
-            bool shouldRoll = !forceFull && PianoCycleCount > 1;
-            if (shouldRoll && lfoCutoff >= 2 && Rng.Next() < PhraseVariationChance)
+            bool shouldRoll = !forceFull && !first;
+            if (shouldRoll && lfoCutoff >= 2 && dice.Next() < PhraseVariationChance)
             {
                 float wSkip = Math.Max(0, PhraseSkipChance), wOmit = Math.Max(0, PhraseNoteGate), wStart = Math.Max(0, PhraseCompletionGate);
                 float wSum = wSkip + wOmit + wStart;
                 if (wSum <= 0.0001f) { wSkip = 1; wOmit = 1; wStart = 1; wSum = 3; }
-                float pick = Rng.Next() * wSum;
+                float pick = dice.Next() * wSum;
                 if (pick < wSkip)
                 {
-                    LastPhraseOutcome = "skipped_whole_phrase";
+                    outcome = "skipped_whole_phrase";
                     for (int i = 0; i < steps.Length; i++) state[i] = "skipped";
                 }
                 else if (pick < wSkip + wStart && lfoCutoff >= 3)
                 {
                     int minDice = Math.Min(2, lfoCutoff);
                     int maxDice = Math.Max(minDice, lfoCutoff - 1);
-                    int cutoff = minDice + (int)Math.Floor(Rng.Next() * (maxDice - minDice + 1));
-                    LastPhraseOutcome = "start_only";
+                    int cutoff = minDice + (int)Math.Floor(dice.Next() * (maxDice - minDice + 1));
+                    outcome = "start_only";
                     for (int i = cutoff; i < steps.Length; i++) state[i] = "truncated";
                 }
                 else
                 {
-                    LastPhraseOutcome = "notes_omitted";
-                    int maxToOmit = lfoCutoff >= 6 ? (1 + (int)Math.Floor(Rng.Next() * 2)) : 1;
+                    outcome = "notes_omitted";
+                    int maxToOmit = lfoCutoff >= 6 ? (1 + (int)Math.Floor(dice.Next() * 2)) : 1;
                     var candidates = new List<int>();
                     for (int i = 1; i < lfoCutoff; i++) candidates.Add(i);
                     for (int k = 0; k < maxToOmit && candidates.Count > 0 && (lfoCutoff - (k + 1)) >= 2; k++)
                     {
-                        int c = (int)Math.Floor(Rng.Next() * candidates.Count);
+                        int c = (int)Math.Floor(dice.Next() * candidates.Count);
                         state[candidates[c]] = "omitted";
                         candidates.RemoveAt(c);
                     }
                 }
             }
 
-            int roundShift = Math.Max(-1, roundOctaveShift);
-            int vOct = voice != null ? voice.OctaveOffset : 0;
-            int cOct = circadian != null ? circadian.OctaveBias : 0;
             float noteProb = voice != null ? voice.NoteOctaveShiftProb : NoteOctaveShiftChance;
             float chordProb = voice != null ? voice.ChordOctaveShiftProb : ChordOctaveShiftChance;
-
-            var result = new PhraseResult { FirstMidi = 60, FirstNoteName = "—", PhraseName = phrase.Name, StepCount = steps.Length };
+            var notes = new List<PlannedNote>();
             for (int sIdx = 0; sIdx < steps.Length; sIdx++)
             {
                 var step = steps[sIdx];
                 var degrees = step.Degrees ?? new[] { 0 };
                 bool isChordStep = degrees.Length > 1 || PianoPhraseType == "chord_progression";
-                int chordShift = isChordStep ? Math.Max(-1, RollChordOctaveShift(chordProb)) : 0;
-                var midis = new int[degrees.Length];
+                int chordShift = isChordStep ? RollOctaveShift(ref dice, chordProb) : 0;
+                float start = step.DelayMs / 1000f / Math.Max(0.2f, speed);
                 for (int d = 0; d < degrees.Length; d++)
                 {
-                    int noteShift = Math.Max(-1, RollNoteOctaveShift(noteProb));
-                    int net = Math.Max(-1, roundShift + cOct + chordShift + noteShift);
-                    int baseOct = step.Octaves != null && d < step.Octaves.Length ? step.Octaves[d] : 0;
-                    midis[d] = DegreeToMidi(degrees[d], baseOct + vOct + net);
+                    var note = new PlannedNote
+                    {
+                        Step = sIdx, Degree = degrees[d], Octave = step.Octaves != null && d < step.Octaves.Length ? step.Octaves[d] : 0,
+                        Shift = chordShift + RollOctaveShift(ref dice, noteProb), Delay = start + d * RollSeconds(step)
+                    };
+                    if (state[sIdx] != "play") continue;
+                    note.Midi = MidiOf(note, voice, circadian, 0);
+                    notes.Add(note);
                 }
-                if (sIdx == 0)
-                {
-                    result.FirstMidi = midis[0];
-                    result.FirstNoteName = Theory.MidiToNoteName(midis[0]);
-                }
-                if (state[sIdx] != "play") continue;
-                result.Played++;
-
-                float delaySec = step.DelayMs / 1000f / Math.Max(0.2f, speed);
-                var stepCopy = step;
-                Action fire = () => FirePianoStep(voice, stepCopy, midis);
-                if (delaySec <= 0.005f) fire();
-                else Timers?.After(delaySec, fire, TimerGroup);
             }
-            result.Outcome = LastPhraseOutcome;
-            return result;
+            return new TurnPlan { Notes = notes.ToArray(), Steps = steps, Outcome = outcome };
+        }
+
+        static float RollSeconds(PhraseStep step) => Js.Or(step.RollMs, 35f) / 1000f;
+
+        /// <summary>Plays the phrase, instead of what is left of the one before. Returns the name of its first note.</summary>
+        public string PlayPianoPhrase(TurnPlan plan, VoiceState voice, CircadianDef circadian, int roundOctaveShift)
+        {
+            ClearPhraseTimers();
+            PianoCycleCount++;
+            LastPhraseOutcome = plan.Outcome;
+            string firstName = "—";
+            for (int i = 0; i < plan.Notes.Length;)
+            {
+                int from = i, sIdx = plan.Notes[i].Step;
+                while (i < plan.Notes.Length && plan.Notes[i].Step == sIdx) i++;
+                var midis = new int[i - from];
+                for (int d = 0; d < midis.Length; d++) midis[d] = MidiOf(plan.Notes[from + d], voice, circadian, roundOctaveShift);
+                if (from == 0) firstName = Theory.MidiToNoteName(midis[0]);
+                var step = plan.Steps[sIdx];
+                Action fire = () => FirePianoStep(voice, step, midis);
+                if (plan.Notes[from].Delay <= 0.005f) fire();
+                else Timers?.After(plan.Notes[from].Delay, fire, TimerGroup);
+            }
+            return firstName;
         }
 
         void FirePianoStep(VoiceState voice, PhraseStep step, int[] midis)
@@ -268,60 +310,66 @@ namespace Enso
             float pan = (Rng.Next() * 2 - 1) * 0.40f;
             var pv = voice ?? Prob?.Voice("piano");
             float gain = pv != null ? pv.Gain : 2.0f;
-            float roll = Js.Or(step.RollMs, 35f) / 1000f;
+            float roll = RollSeconds(step);
             for (int i = 0; i < midis.Length; i++)
                 Prob.PlayNote("piano", midis[i], vel, pan, gain, i * roll);
         }
 
         // ---------- chord progressions on another instrument ----------
 
-        public ChordResult TriggerInstrumentChordProgression(VoiceState voice, CircadianDef circadian, int roundOctaveShift)
+        /// <summary>Seconds from each note of a chord to the next.</summary>
+        const float ChordRoll = 0.028f;
+
+        TurnPlan PlanChord(Dice dice, VoiceState voice, CircadianDef circadian, int index)
         {
-            var chords = Pattern.TrackChords;
-            var chord = chords[ChordStepIndex % chords.Length];
-            ChordStepIndex = (ChordStepIndex + 1) % chords.Length;
-
-            int vOct = voice != null ? voice.OctaveOffset : 0;
-            int cOct = circadian != null ? circadian.OctaveBias : 0;
-            int roundShift = Math.Max(-1, roundOctaveShift);
-
+            var chord = Pattern.TrackChords[index];
             var degrees = new List<int>(chord.Degrees);
             var octaves = new List<int>(chord.Octaves);
-            if (degrees.Count >= 4 && Rng.Next() < PhraseNoteGate)
+            if (degrees.Count >= 4 && dice.Next() < PhraseNoteGate)
             {
-                int omit = 1 + (int)Math.Floor(Rng.Next() * (degrees.Count - 2));
+                int omit = 1 + (int)Math.Floor(dice.Next() * (degrees.Count - 2));
                 degrees.RemoveAt(omit);
                 octaves.RemoveAt(omit);
             }
 
-            float chordProb = voice != null ? voice.ChordOctaveShiftProb : ChordOctaveShiftChance;
-            float noteProb = voice != null ? voice.NoteOctaveShiftProb : NoteOctaveShiftChance;
-            int chordShift = Math.Max(-1, RollChordOctaveShift(chordProb));
-            var midiNotes = new int[degrees.Count];
-            for (int i = 0; i < degrees.Count; i++)
+            int chordShift = RollOctaveShift(ref dice, voice.ChordOctaveShiftProb);
+            var notes = new PlannedNote[degrees.Count];
+            for (int i = 0; i < notes.Length; i++)
             {
-                int noteShift = Math.Max(-1, RollNoteOctaveShift(noteProb));
-                int net = Math.Max(-1, roundShift + cOct + chordShift + noteShift);
-                midiNotes[i] = DegreeToMidi(degrees[i], (i < octaves.Count ? octaves[i] : 0) + vOct + net);
+                notes[i] = new PlannedNote
+                {
+                    Degree = degrees[i], Octave = i < octaves.Count ? octaves[i] : 0,
+                    Shift = chordShift + RollOctaveShift(ref dice, voice.NoteOctaveShiftProb), Delay = i * ChordRoll
+                };
+                notes[i].Midi = MidiOf(notes[i], voice, circadian, 0);
             }
+            return new TurnPlan { Notes = notes, Chord = chord };
+        }
+
+        /// <summary>Plays the chord and moves the progression on. Returns its name.</summary>
+        public string PlayChord(TurnPlan plan, VoiceState voice, CircadianDef circadian, int roundOctaveShift)
+        {
+            var chord = plan.Chord;
+            ChordStepIndex = (ChordStepIndex + 1) % Pattern.TrackChords.Length;
+            var midiNotes = new int[plan.Notes.Length];
+            for (int i = 0; i < midiNotes.Length; i++) midiNotes[i] = MidiOf(plan.Notes[i], voice, circadian, roundOctaveShift);
 
             const float vel = 0.65f;
             float pan = (Rng.Next() * 2 - 1) * 0.35f;
-            float gain = voice != null ? voice.Gain : 0.70f;
             for (int i = 0; i < midiNotes.Length; i++)
-                Prob.PlayNote(voice.Id, midiNotes[i], vel * 0.85f, pan, gain * 0.68f, i * 0.028f);
+                Prob.PlayNote(voice.Id, midiNotes[i], vel * 0.85f, pan, voice.Gain * 0.68f, i * ChordRoll);
 
             CurrentChord = new CurrentChord { Numeral = chord.Numeral, Name = chord.Name, Notes = midiNotes, Degrees = chord.Degrees, VoiceId = voice.Id };
-            return new ChordResult { FirstMidi = midiNotes[0], ChordName = chord.Name, MidiNotes = midiNotes };
+            return chord.Name;
         }
 
         // ---------- single notes ----------
 
-        public int SelectKeyLockedSinglePitch(VoiceState voice, CircadianDef circadian, ProbabilityEngine prob)
+        public int SelectKeyLockedSinglePitch(VoiceState voice, CircadianDef circadian, ProbabilityEngine prob, int roundOctaveShift, Dice dice)
         {
             if (Cycler != null && Cycler.IsTransitioning)
             {
-                int blended = Cycler.SelectBlendedSinglePitch(this, voice, circadian, prob);
+                int blended = Cycler.SelectBlendedSinglePitch(this, voice, circadian, prob, roundOctaveShift, dice);
                 if (blended >= 0) return blended;
             }
             var sc = GetScale();
@@ -338,7 +386,7 @@ namespace Enso
                 weights[i] = Math.Max(0.01f, w);
                 sum += weights[i];
             }
-            float target = Rng.Next() * sum;
+            float target = dice.Next() * sum;
             int chosen = 0;
             for (int i = 0; i < weights.Length; i++)
             {
@@ -348,7 +396,7 @@ namespace Enso
 
             int vOct = voice != null ? voice.OctaveOffset : 0;
             int cOct = circadian != null ? circadian.OctaveBias : 0;
-            int roundShift = voice != null ? Math.Max(-1, voice.RoundOctaveShift) : 0;
+            int roundShift = Math.Max(-1, roundOctaveShift);
             return DegreeToMidi(chosen, vOct + Math.Max(-1, cOct + roundShift));
         }
     }

@@ -128,11 +128,11 @@ namespace Enso
         }
 
         /// <summary>Single-note choice during a blend. Returns -1 if not blending.</summary>
-        public int SelectBlendedSinglePitch(PhraseEngine pe, VoiceState voice, CircadianDef circadian, ProbabilityEngine prob)
+        public int SelectBlendedSinglePitch(PhraseEngine pe, VoiceState voice, CircadianDef circadian, ProbabilityEngine prob, int roundOctaveShift, Dice dice)
         {
             if (!Blending || pe == null) return -1;
             float alpha = Js.Clamp(BlendAlpha, 0, 1);
-            string chosenScale = Rng.Next() < alpha ? (ToScaleId ?? pe.ScaleId) : (FromScaleId ?? pe.ScaleId);
+            string chosenScale = dice.Next() < alpha ? (ToScaleId ?? pe.ScaleId) : (FromScaleId ?? pe.ScaleId);
             var sc = Theory.GetScale(chosenScale);
             var ivs = sc.Intervals;
             var shared = SharedPitchClasses(FromScaleId ?? chosenScale, ToScaleId ?? chosenScale);
@@ -155,7 +155,7 @@ namespace Enso
             int chosen = 0;
             if (sum > 0)
             {
-                float target = Rng.Next() * sum;
+                float target = dice.Next() * sum;
                 for (int i = 0; i < weights.Length; i++)
                 {
                     target -= weights[i];
@@ -164,7 +164,7 @@ namespace Enso
             }
             int vOct = voice != null ? voice.OctaveOffset : 0;
             int cOct = circadian != null ? circadian.OctaveBias : 0;
-            int roundShift = voice != null ? Math.Max(-1, voice.RoundOctaveShift) : 0;
+            int roundShift = Math.Max(-1, roundOctaveShift);
             int raw = pe.DegreeToMidi(chosen, vOct + Math.Max(-1, cOct + roundShift), chosenScale);
             return SnapMidiToSharedModalPivot(raw);
         }

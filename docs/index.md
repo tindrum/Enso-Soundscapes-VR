@@ -28,7 +28,8 @@ With empty hands, the thumbstick moves you: push it forward and let go to telepo
 
 - **Sound orbs** are the six round metal instruments. Pull the trigger on their colored notes to play them.
 - **Tempo orbs** are the planets circling overhead. They are the timing. When one reaches the crackling line between the sun and Planet X,
-  its instrument gets a turn, and chance decides whether it plays or rests.
+  its instrument gets a turn, and chance decides whether it plays or rests. You can see it coming: one with a ring plays one note, one with
+  moons plays a note for each moon, and a bare one stays silent.
 - **Green domes** on the ground hide and bring back things. Straight ahead is the control panel, to your right is About, and to
   your left is System. The one behind you brings up a black monolith with a short guide to read.
 
