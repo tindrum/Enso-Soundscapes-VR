@@ -17,6 +17,11 @@ namespace Enso.EditorTools
     public static class EnsoProjectSetup
     {
         const string ScenePath = "Assets/Enso/Scenes/Enso.unity";
+        // 1.0 (the unity-port branch) is "Enso Soundscapes", com.tindrum.ensosoundscapes. 1.1 has its own name and ID, so
+        // that both can be installed at once, each with its own saved settings. Don't copy these two lines to 1.0.
+        const string AppName = "Enso 1.1";
+        const string AndroidId = "com.tindrum.enso11"; // enso-start-fix.py looks for it too
+
         const string MaterialDir = "Assets/Enso/Resources/EnsoMaterials";
 
         [MenuItem("Enso/Configure Project", priority = 1)]
@@ -68,7 +73,7 @@ namespace Enso.EditorTools
         static void ConfigurePlayer()
         {
             PlayerSettings.companyName = string.IsNullOrEmpty(PlayerSettings.companyName) || PlayerSettings.companyName == "DefaultCompany" ? "tindrum" : PlayerSettings.companyName;
-            PlayerSettings.productName = "Enso Soundscapes";
+            PlayerSettings.productName = AppName;
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.runInBackground = true;
 
@@ -77,7 +82,7 @@ namespace Enso.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             if (PlayerSettings.Android.minSdkVersion < AndroidSdkVersions.AndroidApiLevel29)
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel29;
-            PlayerSettings.SetApplicationIdentifier(android, "com.tindrum.ensosoundscapes");
+            PlayerSettings.SetApplicationIdentifier(android, AndroidId);
         }
 
         static void ConfigureSpatializer()

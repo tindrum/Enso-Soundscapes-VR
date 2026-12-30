@@ -347,6 +347,22 @@ and Android SDK & NDK Tools) to that Unity version in the Hub.
    it to aim a teleport with the mouse, let go to go there. **Q** and **E** turn left and right, and **X** turns
    around. Press Play on the panel to start the music.
 
+### Keeping 1.0 installed next to 1.1
+
+1.1 has its own name and Android ID, so a headset or PC can have both:
+
+| | 1.0 (branch `unity-port`) | 1.1 (branch `version-1.1`) |
+|---|---|---|
+| Name | Enso Soundscapes | Enso 1.1 |
+| Android ID | `com.tindrum.ensosoundscapes` | `com.tindrum.enso11` |
+| Windows program | `Enso Soundscapes.exe` | `Enso 1.1.exe` |
+
+- Each keeps its own saved settings, so 1.1 starts with the usual ones.
+- On a PC, build each into its own folder, and add each `.exe` to Steam once.
+- Fixes to 1.0 come here by merging `unity-port` into `version-1.1`. Never merge the other way: that would give 1.0 the name and ID of 1.1.
+- The name and ID are in `EnsoProjectSetup.cs`, `ProjectSettings.asset` and the `Steam - Linux` build profile, and the ID also in
+  `SteamFrame/enso-start-fix.py`. If the merge reports a conflict there, keep the 1.1 side.
+
 ### Turn on VR (OpenXR)
 
 OpenXR is already in the project's package list, so there is nothing to install.
@@ -416,7 +432,7 @@ in the Console say `xrLocateSpace failed with XrResult HandleInvalid`, one per h
 These controllers have no bumper, so A on the right hand and X on the left do its job; see [CONTROLS.md](CONTROLS.md).
 SteamVR presents them as **Oculus Touch**, which is why that profile must stay in the list above.
 
-A build has no Console. Its messages are in `%USERPROFILE%\AppData\LocalLow\tindrum\Enso Soundscapes\Player.log`, from the last time you ran it.
+A build has no Console. Its messages are in `%USERPROFILE%\AppData\LocalLow\tindrum\Enso 1.1\Player.log`, from the last time you ran it.
 
 SteamVR's own menu, with a **Resume** button, opens in front of Enso at launch, whether Steam or a double-click on the `.exe` starts it. Enso closes it with
 SteamVR's own command, `vrcmd --hidedashboard`, until the controllers work (`SteamMenu.cs`). Not tried in a headset yet: `Player.log` says `Asked SteamVR to close its menu` each time.
@@ -442,9 +458,10 @@ Steam opens that menu itself, just as Enso starts to draw, and an app can't clos
 on the headset can: `SteamFrame/enso-start-fix.py`. In Frame Control, choose **SSH** and paste:
 
 ```
-curl -fsSL https://raw.githubusercontent.com/tindrum/Enso-Soundscapes-VR/unity-port/unity/SteamFrame/enso-start-fix.py -o ~/enso-start-fix.py && python3 ~/enso-start-fix.py install
+curl -fsSL https://raw.githubusercontent.com/tindrum/Enso-Soundscapes-VR/version-1.1/unity/SteamFrame/enso-start-fix.py -o ~/enso-start-fix.py && python3 ~/enso-start-fix.py install
 ```
 
+It covers both Enso 1.0 and Enso 1.1. If you installed it before 1.1 existed, paste the line once more: the older helper only knows 1.0.
 It starts with the headset and stays when you install a new Enso. Use `status` in place of `install`
 to see what it did lately, or `remove` to take it away. `status` also says whether Enso is installed as
 a flat or a VR app, in case the System panel shows no **Flat window** text.
