@@ -23,8 +23,9 @@ namespace Enso.UnityApp
         /// </summary>
         const string SongOutside = "Felt & Mist";
 
-        // The room, in meters. Its length is the golden ratio times its width, and it is 18 feet high.
-        const float Width = 9.6f, Length = 15.534f, Height = 5.486f;
+        // The room, in meters. It is 18 feet high. The circles on the walls are 0.3 m apart, 27 to a short wall and 44 to a long one, so
+        // that one goes on round every corner. For another size, change the model of the room too.
+        const float Width = 8.1f, Length = 13.2f, Height = 5.486f;
         const float DoorWall = 0.18f;               // from the middle of the monolith to the wall with the doorway
         const float FarWall = DoorWall + Length;
         const float DoorWidth = 0.95f, DoorHeight = 2.1f;
@@ -56,7 +57,7 @@ namespace Enso.UnityApp
             new Place("ink-and-quill", Width / 2 - 0.41f, 0.7705f, DeskAt + 0.17f, -90),
             new Place("painting-portrait", Width / 2, 1.85f, DeskAt, -90),
             new Place("dodecahedron", Width / 2 + 0.20f, 1.535f, DeskAt, -90), // in the alcove behind it
-            // The closet: two doors that don't open, 2 mm apart, and what you see between them.
+            // The closet: two doors that don't open, 2 mm apart, and what you see between them and through their keyholes.
             new Place("closet-casing", Width / 2, 0, Middle, -90),
             new Place("closet-door-left", Width / 2, 0, Middle + 0.476f, -90),
             new Place("closet-door-right", Width / 2, 0, Middle - 0.476f, -90),
@@ -172,7 +173,7 @@ namespace Enso.UnityApp
             usualLimit = walking.Limit;
             usualGround = walking.GroundAt;
             usualReach = walking.Reach;
-            walking.Reach = 30; // the far corners are about 20 m from the middle of the moon base
+            walking.Reach = 30; // the far corners are about 17 m from the middle of the moon base
             walking.GroundAt = (x, z) => transform.InverseTransformPoint(x, 0, z).z < 0 ? MoonGround.HeightAt(x, z) : 0; // the floor, and the moon outside
             walking.Limit = Allowed;
             FaceTheBed();

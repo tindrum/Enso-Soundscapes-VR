@@ -30,7 +30,7 @@ other hatches' domes are out of sight until you are free, and the rays reach onl
 Point through the wall at it and press the trigger or the bumper to send the monolith away. Once the light show has begun, the panels are inside their hatches, and stay there when you are back on the moon.
 
 In the bedroom that the journey leads to, the thumbsticks keep you off the walls and the furniture. The rays reach only what is in the room. You leave
-through the doorway without a door, on foot or with the thumbsticks. You can teleport through it to any place on the moon that you can see and that is within your usual reach. The two closet doors don't open, but their handles turn, and you can peek through the gap between them.
+through the doorway without a door, on foot or with the thumbsticks. You can teleport through it to any place on the moon that you can see and that is within your usual reach. The two closet doors don't open, but their handles turn, and you can peek through the gap between them and through the keyholes under the handles.
 You see the tempo orbs on the moon through the doorway, but none that pass through the room, and they are out of reach. Enso's music plays on unheard. Both come back when you are through the doorway. If you had stopped the music, it starts again here. The first time you come within 2.4 m of the doorway, *Felt & Mist* starts from its beginning, unheard, with **Auto-cycle** on. So music is under way when you step out, and your own key is gone if you had picked one.
 The paintings turn on their nails but don't come off the wall. One that swings back may come to rest a little off level.
 
@@ -201,9 +201,9 @@ If you change one of those shared classes, try the journey again.
 - **Claude's choices:** *The Hay Wain* as the pastoral, the closet opposite the sofa, the half-size Sputnik, the fleurs-de-lis, and when the waltz fades.
 - **Traps:** `EnsoBedroomMask.shader` draws the walls' depth before and after the moon, and Unity sorts by `sortingOrder` before the queue, so everything in the room is at 100 or above. The order of the desk, its shadow and the paper matters: the shadow once darkened the paper. The room has about
   179,000 triangles. If it stutters, simplify `bed.blend` and `sofa.blend` first.
-- **Known:** the floor pattern looks slightly stretched along the shorter side. That was put off to 1.1.
+- **Size, since version 1.1:** 8.1 by 13.2 m, 15% smaller each way than before, with the ceiling as high as it was. The circles on the walls are still 0.3 m apart: 27 to a short wall and 44 to a long one. Columns 0, 4 and 6 of `plaster-normal.png` hold the same circles, so that one goes on round every corner. The diamonds on the floor are 0.3 m each way, and the star is still 3 m.
 
 ### What has been tried on the headset
 
 In build #62, being held inside, the show, leaving by the light and going in again all worked. **No later change to the surprise has been reported on the headset.** That includes: the things you drop in each part, the sheen and the breaking sound (#71), hidden sound orbs and the faster pulse (#72),
-the near and far pictures (#76), the bedroom's fixes (#80, #81), the hidden painting and the alcoves (#82, #83), tempo orbs through the doorway (#84), the limit on fast clicking in the show (#89), the waltz that plays on softly in the doorway and ends just outside (#90), and the song that you step out to (#91). Daniel did open the bedroom from the Editor's menu at #76.
+the near and far pictures (#76), the bedroom's fixes (#80, #81), the hidden painting and the alcoves (#82, #83), tempo orbs through the doorway (#84), the limit on fast clicking in the show (#89), the waltz that plays on softly in the doorway and ends just outside (#90), the song that you step out to (#91), the monolith that always stands there when you leave (#93), teleporting far out through the doorway (#108), and the smaller room and the keyholes of version 1.1. Daniel did open the bedroom from the Editor's menu at #76.
