@@ -1,5 +1,5 @@
 // Enso Soundscapes (Unity port) — the blue barrier that the monolith comes and goes in. What
-// happens when is in Monolith.cginc. The far sides are drawn first, so that they show through the gaps.
+// happens when is in Monolith.cginc. With _Shield on, it is only the squares around where you shoot the monolith. The far sides are drawn first, so that they show through the gaps.
 Shader "Enso/Monolith Barrier"
 {
     Properties
@@ -9,6 +9,7 @@ Shader "Enso/Monolith Barrier"
         _Leaving ("1 if the monolith is going away", Float) = 0
         _Heat ("Color: 0 blue, 1 yellow, 2 red", Range(0, 2)) = 0
         _Inside ("1 if you are inside the monolith", Float) = 0
+        [Toggle] _Shield ("1 for the squares around a hit", Float) = 0
         _Clock ("Seconds, for what never stands still", Float) = 0
     }
     SubShader
@@ -22,7 +23,7 @@ Shader "Enso/Monolith Barrier"
         #include "UnityCG.cginc"
         #include "Monolith.cginc"
 
-        float _Age, _Leaving, _Heat, _Clock, _Inside;
+        float _Age, _Leaving, _Heat, _Clock, _Inside, _Shield;
 
         struct appdata
         {
@@ -62,9 +63,11 @@ Shader "Enso/Monolith Barrier"
             s.n = normalize(i.normal);
             s.across = normalize(mul((float3x3)unity_ObjectToWorld, abs(i.face.x) > 0.5 ? float3(0, 0, 1) : float3(1, 0, 0)));
             s.up = normalize(mul((float3x3)unity_ObjectToWorld, abs(i.face.y) > 0.5 ? float3(0, 0, 1) : float3(0, 1, 0)));
+            float3 u = (i.place / _Size.xyz + 0.5) * UNITS;
+            if (_Shield > 0.5) return dot(s.n, s.v) < 0 ? 0 : Shield(u, i.face, _Clock, s);
             float3 solid = MonolithColor(i.place, s.n, s.v);
             if (dot(s.n, s.v) < 0) s.n = -s.n; // the far sides, and all of them from inside
-            return Barrier((i.place / _Size.xyz + 0.5) * UNITS, i.face, solid, _Age, _Leaving, _Heat, _Clock, _Inside, s);
+            return Barrier(u, i.face, solid, _Age, _Leaving, _Heat, _Clock, _Inside, s);
         }
         ENDCG
 

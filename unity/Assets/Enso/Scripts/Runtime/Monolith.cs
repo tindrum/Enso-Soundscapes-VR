@@ -71,9 +71,9 @@ namespace Enso.UnityApp
         bool confined;      // only the way out is left to use
         float insideFor;    // seconds
         SlabLimits limits;
-        MeshRenderer slab, barrier, inside;
+        MeshRenderer slab, barrier, shield, inside;
         BoxCollider box;
-        Material slabMat, barrierMat, insideMat;
+        Material slabMat, barrierMat, shieldMat, insideMat;
         Mesh cube;
         GuideLetters page, playing, pausedLine, below;
         HatchDome dome;
@@ -84,11 +84,20 @@ namespace Enso.UnityApp
         ButtonWords.Kind written; // which words the text uses, see ButtonWords
         bool paused;
         Pointer dragger;
-        float dragHeight;
+        float dragHeight, dragged;
+
+        // Where it was shot: the middle of the square, in units, and how far the shield is up there, 0 to 1. See Struck in Monolith.cginc.
+        const int Hits = 8;                                     // at once; as in Monolith.cginc
+        const float ShieldRises = 0.25f, ShieldStays = 0.6f, ShieldFalls = 1.1f; // seconds. Slow enough that fast shooting doesn't make it flash
+        const float IsDrag = 0.05f;                             // meters along the face that make a pull a drag, not a shot
+        static readonly Vector3 Units = new Vector3(4, 9, 1);
+        readonly Vector4[] hits = new Vector4[Hits];
+        readonly float[] stays = new float[Hits];               // seconds until each starts to go
+        int lastHit, dragHit;                                   // the latest, and the one that a drag began with
 
         static readonly int PlaceId = Shader.PropertyToID("_Monolith"), ShadeId = Shader.PropertyToID("_MonolithShade"),
             AgeId = Shader.PropertyToID("_Age"), HeatId = Shader.PropertyToID("_Heat"), ClockId = Shader.PropertyToID("_Clock"),
-            InsideId = Shader.PropertyToID("_Inside"), DarkId = Shader.PropertyToID("_Dark"), LeavingId = Shader.PropertyToID("_Leaving");
+            InsideId = Shader.PropertyToID("_Inside"), DarkId = Shader.PropertyToID("_Dark"), LeavingId = Shader.PropertyToID("_Leaving"), HitsId = Shader.PropertyToID("_Hits");
 
         public static Monolith Create(Transform parent)
         {
@@ -121,7 +130,14 @@ namespace Enso.UnityApp
             slabMat = Load("EnsoMonolith", "the monolith is plain black") ?? Ui3D.Unlit(Color.black);
             slab = Box("Slab", slabMat);
             barrierMat = Load("EnsoMonolithBarrier", "the monolith comes and goes without its barrier");
-            if (barrierMat != null) barrier = Box("Barrier", barrierMat);
+            if (barrierMat != null)
+            {
+                barrier = Box("Barrier", barrierMat);
+                shieldMat = new Material(barrierMat);
+                shieldMat.SetFloat("_Shield", 1);
+                shield = Box("Shield", shieldMat);
+                shield.enabled = false;
+            }
 
             insideMat = Load("EnsoMonolithInside", "it isn't dark inside the monolith");
             if (insideMat != null) inside = Box("Inside", insideMat);
@@ -204,6 +220,7 @@ namespace Enso.UnityApp
             Destroy(cube);
             Destroy(slabMat);
             if (barrierMat != null) Destroy(barrierMat);
+            if (shieldMat != null) Destroy(shieldMat);
             if (insideMat != null) Destroy(insideMat);
             Confine(false);
             Shader.SetGlobalVector(ShadeId, Vector4.zero);
@@ -408,6 +425,7 @@ namespace Enso.UnityApp
             dome.Usable = dome.Pulsing || state == State.Out && journey != Journey.Room || Waiting;
             dome.Hurry = journey == Journey.None && !travelled ? insideFor / JourneyAfter : 0;
             dome.Beacon = dome.Usable && state != State.In && (held || HeadInside);
+            MoveShield();
             if (!resting || state == State.Out) Draw();
 
             float strength = Time.time < knockUntil ? Knock : resting || Waiting ? 0 : Rumble();
@@ -448,6 +466,8 @@ namespace Enso.UnityApp
                 barrierMat.SetFloat(InsideId, within ? 1 : 0);
             }
 
+            if (shield != null) DrawShield(slab.enabled && !within);
+
             // Its shadow on the moon (see MoonLight.cginc) is always full size. It fades in as the monolith
             // fills in, and out as the squares go.
             float dark = arriving ? Mathf.InverseLerp(SolidFrom, SolidAt, age)
@@ -480,8 +500,13 @@ namespace Enso.UnityApp
 
         public void Press(Pointer p, RaycastHit hit)
         {
-            if (state != State.Out || blank || dragger != null || !OnFace(p, out dragHeight)) return;
+            if (state != State.Out) return;
+            Strike(hit);
+            p.Rumble = 0.6f;
+            if (blank || dragger != null || !OnFace(p, out dragHeight)) return;
             dragger = p;
+            dragged = 0;
+            dragHit = lastHit;
             wait = 0;
         }
 
@@ -489,12 +514,55 @@ namespace Enso.UnityApp
         {
             if (dragger != p || !OnFace(p, out float height)) return;
             read = Mathf.Clamp(read + height - dragHeight, 0, longest);
+            dragged += Mathf.Abs(height - dragHeight);
             dragHeight = height;
         }
 
         public void Release(Pointer p)
         {
             if (dragger == p) dragger = null;
+        }
+
+        // ---------------- the shield where it is shot ----------------
+
+        /// <summary>Raises the shield in the squares around a hit, on any side.</summary>
+        void Strike(RaycastHit hit)
+        {
+            Vector3 at = transform.InverseTransformPoint(hit.point), n = transform.InverseTransformDirection(hit.normal);
+            at = Vector3.Scale(new Vector3(at.x / Width + 0.5f, at.y / Height, at.z / Depth + 0.5f), Units);
+            for (int i = 0; i < 3; i++)
+                at[i] = Mathf.Abs(n[i]) > 0.5f ? (n[i] > 0 ? Units[i] : 0) : Mathf.Clamp(Mathf.Floor(at[i]), 0, Units[i] - 1) + 0.5f;
+            // The same square again only keeps it up. Otherwise it takes the place of the one that is most nearly gone.
+            int same = -1, least = 0;
+            for (int i = 0; i < Hits; i++)
+            {
+                if (hits[i].w > 0 && (Vector3)hits[i] == at) same = i;
+                if (hits[i].w + stays[i] < hits[least].w + stays[least]) least = i;
+            }
+            lastHit = same >= 0 ? same : least;
+            hits[lastHit] = new Vector4(at.x, at.y, at.z, same >= 0 ? hits[same].w : 0);
+            stays[lastHit] = ShieldRises + ShieldStays;
+        }
+
+        void MoveShield()
+        {
+            // You are dragging the text, not shooting: the squares clear off it early.
+            if (dragger != null && dragged > IsDrag) stays[dragHit] = 0;
+            for (int i = 0; i < Hits; i++)
+            {
+                stays[i] = Mathf.Max(stays[i] - Time.deltaTime, 0);
+                hits[i].w = stays[i] > 0 ? Mathf.Min(hits[i].w + Time.deltaTime / ShieldRises, 1) : Mathf.Max(hits[i].w - Time.deltaTime / ShieldFalls, 0);
+            }
+        }
+
+        void DrawShield(bool there)
+        {
+            bool any = false;
+            foreach (var hit in hits) any |= hit.w > 0;
+            shield.enabled = there && any;
+            if (!shield.enabled) return;
+            shieldMat.SetVectorArray(HitsId, hits);
+            shieldMat.SetFloat(ClockId, Time.time);
         }
 
         /// <summary>How high on the monolith's face this points, meters. Off its ends, it counts as the end.</summary>

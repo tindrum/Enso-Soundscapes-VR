@@ -21,7 +21,7 @@ controls. Each has one job:
 | Control panel, About or System | Its buttons and sliders | Move it | Hide it in its hatch |
 | Green dome on Hatch 12, 3 or 9 | Show or hide that hatch's panel | – | Show or hide that hatch's panel |
 | Green dome on Hatch 6 | Show or hide the monolith | – | Show or hide the monolith |
-| Monolith | Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
+| Monolith | Shoot it: blue shield squares flare up around the hit, on any side. Hold and drag to scroll its text by hand | – | Pause the text, or carry on |
 | Sound orb: halo, the ring of notes | Play that note; hold and drag to play every other note you cross | Move the orb, and any stacked with it | Drag sideways for the octave of the current song's key signature, up or down for the volume; click to switch notes |
 | Sound orb: core, or the rim and wall round the outside | – | The same | The same |
 | Sound orb: dial, slider or switch on its sides | Work it | The same | The same |
