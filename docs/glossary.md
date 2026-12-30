@@ -86,11 +86,17 @@ title: Glossary
 **Omega**
 : The Greek letter that the energy beams draw in the last 20 seconds of a track.
 
+**Moon**
+: A small ball that circles a tempo orb and stands for one note that it will play. High notes circle close and fast, low ones far out and slowly. Each moon falls into the start line as its note sounds, and has that note's color on the sound orbs.
+
 **Planet X**
 : The one that isn't a tempo orb. It hangs beyond the outer ring and catches the energy from the sun.
 
 **Ring**
 : The path of one instrument's tempo orbs. The fastest is in the middle.
+
+**Ring around a tempo orb**
+: It will play a single note, in the color of the ring. A tempo orb with no ring and no moons will be silent.
 
 **Ripple**
 : What you see when a tempo orb reaches the start line. A wide, colored one means that the instrument plays. A small gray one means that it rests.

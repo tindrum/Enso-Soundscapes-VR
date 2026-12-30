@@ -6,6 +6,7 @@
 // the instrument rolls its dice: a wide colored ripple and burst mean it plays, a small gray one means it rests.
 // You can hold a planet and drag it along its ring (see TempoOrb); its note
 // waits with it, because VoiceOrbit in Core times the music by the same planets.
+// Rings and moons show beforehand what a planet will play (PlanetMoons).
 //
 // Each planet is a ball with a cell-patterned surface (EnsoOrb.shader). The glow
 // around it, its tail and its sparks are one particle system (one draw call). At
@@ -48,6 +49,8 @@ namespace Enso.UnityApp
         public float NetSeed;
         /// <summary>The planet that a hand has pulled all the way through them is still near, and doesn't count.</summary>
         public bool NetSlipped;
+        /// <summary>The rings and moons that planets have left at the start line, and that haven't rung out or landed yet.</summary>
+        public readonly List<MoonSet> Falling = new List<MoonSet>();
         public readonly OrbView[] Views = new OrbView[OrbitModel.MaxPlanets];
 
         /// <summary>Degrees between evenly spaced planets, which is how far each one travels per loop.</summary>
@@ -101,6 +104,8 @@ namespace Enso.UnityApp
         public bool Hovered;
         /// <summary>How close the hand is to losing its grip, 0 to 1.</summary>
         public float Strain;
+        /// <summary>Its ring or moons, for the notes it will play. Empty for a rest, null at the very start.</summary>
+        public MoonSet Moons;
     }
 
     /// <summary>Two belts that overlap, or one that is caught in the energy beam, and the glow in the space they share.</summary>
@@ -189,8 +194,12 @@ namespace Enso.UnityApp
         float[] glows; // for each pair of planets on different rings
         bool[] together; // pairs that have been close from the start: their belts stay hidden until they next meet
 
+        readonly ProbabilityEngine prob;
+        int nextSet; // makes each set of moons a little different
+
         public OrbitModel(ProbabilityEngine prob, VoiceDef[] voices, System.Func<string, Color> colorOf)
         {
+            this.prob = prob;
             var rnd = new System.Random(7);
             foreach (var def in voices)
             {
@@ -346,7 +355,7 @@ namespace Enso.UnityApp
             {
                 var r = bySpeed[i];
                 // A ring whose place has changed fades out, moves, and fades back in.
-                if (r.Rank != i && r.Shown <= 0f) { Place(r, i); r.BurstAge = float.MaxValue; }
+                if (r.Rank != i && r.Shown <= 0f) { Place(r, i); r.BurstAge = float.MaxValue; r.Falling.Clear(); }
                 r.Moving = r.Rank != i;
                 r.Shown = Mathf.MoveTowards(r.Shown, r.Rank == i ? 1f : 0f, dt / RingFadeSeconds);
 
@@ -361,17 +370,65 @@ namespace Enso.UnityApp
                     r.BurstPlayed = orbit.LastRollPlayed;
                     r.BurstTurns = orbit.Travel / orbit.Count;
                     r.BurstSpeed = Mathf.Lerp(SlowTo, 1f, r.Views[orbit.LastArrived].Handled); // a hand's planet wasn't slowed
+                    LeaveMoons(r, orbit.LastArrived);
                 }
             }
             MeetBelts(dt);
             foreach (var r in Rings)
+            {
+                DropMoons(r, dt);
                 for (int k = r.Voice.Orbit.Count - 1; k >= 0; k--)
                 {
                     Look(r, k, dt);
                     r.Views[k].Seen = OrbitArray.SeenAt(r.Views[k].At);
+                    CarryMoons(r, k, dt);
                     // While a hand holds one of this ring's planets, their numbers mustn't change.
                     if (r.Voice.Orbit.Orbs[k].Leaving && r.Views[k].Alpha <= 0f && !AnyHeld(r)) Remove(r, k);
                 }
+            }
+        }
+
+        /// <summary>Degrees from the energy beam to this place, clockwise: -180 to 180.</summary>
+        static float PastBeam(Vector3 at) => Mathf.Repeat(AngleOf(at) - StartAngle + 180f, 360f) - 180f;
+
+        /// <summary>Gives a planet the ring or moons for what it will play now, and moves them along with it.</summary>
+        void CarryMoons(OrbitRing r, int k, float dt)
+        {
+            ref var v = ref r.Views[k];
+            var turn = r.Voice.Orbit.Orbs[k].Turn;
+            var plan = turn != null ? turn.Plan : TurnPlan.Rest;
+            bool same = v.Moons != null && v.Moons.Plan.SameNotes(plan);
+            if (same) v.Moons.Plan = plan; // perhaps faster or slower
+            else if (v.Moons == null || v.Moons.Shown <= 0f || v.Alpha <= 0f || Broken(r, k)) { v.Moons = new MoonSet(plan, nextSet++); same = true; }
+            v.Moons.Move(r, dt, (float)r.Voice.Orbit.LoopsToLine(k) * prob.LoopSeconds(r.Voice), PastBeam(v.At), same);
+        }
+
+        /// <summary>The planet has got its turn. Its ring or moons stay at the line until all its notes have sounded.</summary>
+        void LeaveMoons(OrbitRing r, int k)
+        {
+            ref var v = ref r.Views[k];
+            var plan = r.Voice.Orbit.LastPlan;
+            var set = v.Moons;
+            v.Moons = null;
+            if (r.Muted || plan.Notes.Length == 0) return;
+            if (set == null || !set.Plan.SameNotes(plan)) set = new MoonSet(plan, nextSet++) { Shown = 1f, Radius = v.Size * 0.5f, Angle = LineAngle(r) - StartAngle };
+            set.Plan = plan;
+            set.Age = 0f;
+            set.CutsBefore = prob.Phrase.PhrasesCut;
+            r.Falling.Add(set);
+        }
+
+        void DropMoons(OrbitRing r, float dt)
+        {
+            for (int i = r.Falling.Count - 1; i >= 0; i--)
+            {
+                var set = r.Falling[i];
+                set.Age += dt;
+                // Only the piano's notes come later than the planet itself. A new phrase, or stopping, puts an end to them.
+                if (r.Voice.Id == "piano" && prob.Phrase.PhrasesCut != set.CutsBefore) set.Cut = true;
+                set.Move(r, dt, -set.Age, set.Angle, true);
+                if (set.Done) r.Falling.RemoveAt(i);
+            }
         }
 
         /// <summary>How much of a planet there is to see: 0 = nothing, or only its pieces.</summary>
@@ -755,6 +812,7 @@ namespace Enso.UnityApp
         BeltAurora aurora;
         SunAndPlanetX sunAndX;
         BeamThreads threads;
+        PlanetMoons moons;
         readonly List<Object> owned = new List<Object>();
 
         /// <summary>
@@ -795,6 +853,7 @@ namespace Enso.UnityApp
 
             sunAndX = new SunAndPlanetX(transform);
             threads = new BeamThreads(transform, model.Rings.Count);
+            moons = new PlanetMoons(transform);
 
             smallHoop = HoopMesh(SmallHoopSides);
             largeHoop = HoopMesh(LargeHoopSides);
@@ -861,6 +920,7 @@ namespace Enso.UnityApp
             aurora.Dispose();
             sunAndX.Dispose();
             threads.Dispose();
+            moons.Dispose();
             foreach (var o in owned) Destroy(o);
             foreach (var m in cutHoops) if (m != null) Destroy(m);
         }
@@ -925,6 +985,7 @@ namespace Enso.UnityApp
             }
             ShowShatters(); // before Fill, while each planet's last size is still that of the moment it broke
             dots.SetParticles(buffer, model.Fill(buffer));
+            moons.Show(model);
             ShowBalls();
             if (Seen != null && wasInReach) foreach (var o in orbs) o.LetGo();
             wasInReach = Seen == null;

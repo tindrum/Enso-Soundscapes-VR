@@ -28,6 +28,8 @@ namespace Enso
             internal bool Extra;
             /// <summary>On its way out: it fades, and its instrument no longer gets a turn from it.</summary>
             public bool Leaving { get; internal set; }
+            /// <summary>What it will play when it next reaches the start line. Null until the engine has thrown its dice.</summary>
+            public Turn Turn { get; internal set; }
         }
 
         /// <summary>How far back past the line an orb must go before it can sound again there, so a trembling hand doesn't repeat it.</summary>
@@ -53,6 +55,10 @@ namespace Enso
         /// <summary>How often an orb has rolled the dice at the start line, and whether the latest one played.</summary>
         public int Rolls { get; private set; }
         public bool LastRollPlayed { get; private set; }
+        /// <summary>What the latest one brought.</summary>
+        public TurnPlan LastPlan { get; private set; } = TurnPlan.Rest;
+        /// <summary>The orbs that reached the line in the latest Advance.</summary>
+        internal readonly List<Orb> Arrivals = new List<Orb>();
         /// <summary>The orb that reached the start line most recently.</summary>
         public int LastArrived { get; private set; }
 
@@ -298,7 +304,21 @@ namespace Enso
         }
         public void Release(int i) => Orbs[i].Held = false;
 
-        public void Rolled(bool played) { Rolls++; LastRollPlayed = played; }
+        public void Rolled(TurnPlan plan) { Rolls++; LastPlan = plan; LastRollPlayed = plan.Notes.Length > 0; }
+
+        /// <summary>Loops of its instrument until orb i reaches the start line, if nothing holds it up.</summary>
+        public double LoopsToLine(int i) => Math.Max(0, (Orbs[i].NextLine * Count - Orbs[i].X) / PerLoop);
+
+        /// <summary>The orb that arrives next. The others follow in the order of Orbs, round and round.</summary>
+        public int Next
+        {
+            get
+            {
+                int next = 0;
+                for (int i = 1; i < Count; i++) if (LoopsToLine(i) < LoopsToLine(next)) next = i;
+                return next;
+            }
+        }
 
         // Orbs counted on past the last one: At(i + Count) is orb i again, one turn behind itself.
         double At(int j) => Orbs[j % Count].X - (double)(j / Count) * Count;
@@ -332,7 +352,7 @@ namespace Enso
                 if (bumping) Bump(seconds);
             }
 
-            int arrived = 0;
+            Arrivals.Clear();
             for (int i = 0; i < Count; i++)
             {
                 var o = Orbs[i];
@@ -343,10 +363,10 @@ namespace Enso
                     o.Whole = o.Held || o.Leaving;
                     if (o.Leaving) continue;
                     LastArrived = i;
-                    arrived++;
+                    Arrivals.Add(o);
                 }
             }
-            return arrived;
+            return Arrivals.Count;
         }
 
         /// <summary>Takes a held orb where the hand wants it: up to the orb ahead, or back, pushing the ones behind.</summary>

@@ -213,6 +213,9 @@ namespace Enso.UnityApp
         const int LowestOctave = 2;             // MIDI 24 to 35, C1 to B1
         const float MiddleOctave = 2.5f, ShadeSeconds = 0.3f, MostDark = 0.42f, MostLight = 0.5f;
 
+        /// <summary>The color of this MIDI note, as on the sound orbs.</summary>
+        public static Color NoteColor(int midi) => NoteColor(Js.Mod(midi, 12), midi / 12 - LowestOctave);
+
         /// <summary>A note's own color, darker below the middle octaves and whiter above them.</summary>
         static Color NoteColor(int note, float octave)
         {

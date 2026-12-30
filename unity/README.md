@@ -60,6 +60,11 @@ the mouse and keyboard. The [players' guide](../docs/index.md) explains the rule
   If the instrument plays, there is a white flash and a blast wave, and the pieces fly out, twirl and burn away inside a wide colored ripple. If it
   rests until the next planet arrives, they crumble to gray in a small one. The three inner rings have
   small planets and the three outer ones giants, with a gap between for an asteroid belt later. Rings swap places when a track has different loop times.
+  - **Rings and moons** show what a planet will play. A bare planet will be silent. One with a ring plays one note, and the ring spreads and fades as
+    that note rings out. One with moons plays a note for each: the highest is closest and fastest, the lowest farthest out and slowest. Their colors are the
+    colors of the same notes on the sound orbs. Before the beams the moons stay behind their planet, and each falls into the beams as its note sounds.
+    The dice are thrown a round ahead for this, but a planet still follows the song, the key and the settings of the moment it arrives, so
+    its ring or moons can change on the way. `TurnPlan.cs` decides, and sizes and speeds are at the top of `PlanetMoons.cs`.
   - The rings start 2.5 m above the ground on every run. **Orbit height** on the System panel moves them all, from
     0.1 to 5 m. A height you set there isn't saved, and **Reset layout** goes back to 2.5 m.
   - The sun, the beams, Planet X and the rings turn together, clockwise seen from above, at half the speed of a clock's hour hand: once in 24 hours.
