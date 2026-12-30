@@ -1,5 +1,5 @@
 // Enso Soundscapes (Unity port) — the Mandelbrot set is full of tiny copies of itself. This finds one near a place, with its
-// size and slant, so that the ride on the monolith can arrive at it and go on as if it were the whole set again (MandelbrotRide.cs).
+// size and slant. Program.cs next to this one uses it to pick the copies that rides on the monolith can end at. It isn't part of the app.
 // How: near a copy, the point 0 comes back almost to 0 after some number of steps. That number goes into Newton's method, which finds
 // the exact middle. The formulas for size and shape are well known: see Claude Heiland-Allen, https://mathr.co.uk/blog/.
 using System;
@@ -31,7 +31,7 @@ namespace Enso
             int found = 0;
             for (int n = 1; n <= mostSteps; n++)
             {
-                Step(ref x, ref y, cx, cy);
+                DeepNumber.Step(ref x, ref y, cx, cy);
                 double zx = x.Value, zy = y.Value, r = zx * zx + zy * zy;
                 if (r > 16) break;
                 if (r >= closest) continue;
@@ -56,7 +56,7 @@ namespace Enso
                     double zx = 2 * x.Value, zy = 2 * y.Value, was = dx;
                     dx = zx * dx - zy * dy + 1;
                     dy = zx * dy + zy * was;
-                    Step(ref x, ref y, cx, cy);
+                    DeepNumber.Step(ref x, ref y, cx, cy);
                     if (Math.Abs(x.Value) + Math.Abs(y.Value) > 8) return null;
                 }
                 double square = dx * dx + dy * dy, vx = x.Value, vy = y.Value;
@@ -89,20 +89,12 @@ namespace Enso
                 dcdz = z * dcdz + 2 * (dc * dz);
                 dc = z * dc + Pair.One;
                 dz = z * dz;
-                Step(ref x, ref y, cx, cy);
+                DeepNumber.Step(ref x, ref y, cx, cy);
             }
             Pair size = Pair.One / (b * l * l);
             Pair shape = -1 * ((dcdc / (2 * dc) + dcdz / dz) / (dc * dz)); // near 0 for a copy, near 1 for a disc
             if (!(size.Square > 0) || double.IsInfinity(size.Square) || !(shape.X * 2 < 1)) return null;
             return new MandelbrotCopy { X = cx, Y = cy, SizeX = size.X, SizeY = size.Y, Period = period };
-        }
-
-        /// <summary>z becomes z² + c.</summary>
-        public static void Step(ref DeepNumber x, ref DeepNumber y, DeepNumber cx, DeepNumber cy)
-        {
-            DeepNumber xy = x * y;
-            x = x * x - y * y + cx;
-            y = xy + xy + cy;
         }
 
         readonly struct Pair

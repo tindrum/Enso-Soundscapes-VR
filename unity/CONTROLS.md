@@ -49,7 +49,8 @@ round to Hatch 9, the Sub-Bass Pedal, Revox Tape Loop, CS-80 Ribbon Pad and Spec
 **Hatch 6** is opposite Hatch 12, on the ground behind where you start. Its dome works the same way: it pulses while the
 monolith is inside. The monolith arrives in a barrier of blue light, 4 m behind where you start and
 turned a little to one side, filling in from the bottom up, and leaves in another, from the top down. That takes about 5 seconds each way, and the dome doesn't
-respond meanwhile. When it is complete, the Mandelbrot set appears on its front and zooms in without end. Each time the monolith comes up, it starts with the whole set.
+respond meanwhile. When it is complete, the Mandelbrot set appears on its front and zooms in. Steer where you want: each ride ends at one of 36 tiny copies of the
+whole set, and the farther you are in, the more you are guided to one. Then the monolith is plain. Each time it comes up, it starts with the whole set.
 
 While you point at the front, the beam slowly takes on the colors there, and keeps the last one over black. **Don't steer into the black:** once more than 60% of the
 front is black, there is no way back, even if you let go. When all of it is black, the beam turns white, and the monolith stays plain until you put it away and bring it back.

@@ -1,5 +1,5 @@
-// Enso Soundscapes (Unity port) — the Mandelbrot set on the front of the monolith while that is blank, after the journey. It zooms in without
-// end. Hold the trigger on it to steer. MandelbrotRide.cs decides where it goes, MandelbrotPainter.cs makes the pictures in the background, and this
+// Enso Soundscapes (Unity port) — the Mandelbrot set on the front of the monolith while that is blank, after the journey. It zooms in
+// to one of 36 tiny copies of the whole set, and is over. Hold the trigger on it to steer. MandelbrotRide.cs decides where it goes, MandelbrotPainter.cs makes the pictures in the background, and this
 // copies each one to the graphics chip, a strip in every frame, and lays the newest few over each other (EnsoMonolithFractal.shader).
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;

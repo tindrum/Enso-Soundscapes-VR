@@ -1,13 +1,14 @@
-// Enso Soundscapes (Unity port) — an endless ride into the Mandelbrot set, for the monolith (MonolithFractal.cs). It zooms in all the time.
-// While you steer, it zooms toward where you point. Otherwise it picks a tiny copy of the whole set ahead, and heads for that. When it gets
-// there, the copy fades over into the real thing and the ride goes on, so it never runs out of decimal places.
+// Enso Soundscapes (Unity port) — a ride into the Mandelbrot set, for the monolith (MonolithFractal.cs). It zooms in all the time, and while you steer, toward
+// where you point. But every ride ends at one of 36 tiny copies of the whole set (MandelbrotEnds.cs), like the endings of a choose-your-own-adventure
+// story: six in each of six areas. The one nearest to your ray is ahead of you. At first you hardly notice, only that the last one in view never slips out of it. Then the pull
+// toward it grows, until the ride arrives and goes on into its black. When everything is black, the ride is over. If you don't steer, it picks one at random.
+//
+// If you steer into the black before that, where points never get away, there is no way back once it fills more than 60% of the view, or once no copy
+// would be left in view. The ride goes on into the black by itself, and is over in the same way.
 //
 // There is a new picture every second or two (MandelbrotPainter.cs), of a smaller part than the one before. In between, the newest few
 // are stretched, each on top of the last. Zooming toward a point in view never shows anything that wasn't in view before, so
 // there is always a picture for all of it.
-//
-// If you steer into the black, where points never get away, there is no way back once it fills more than 60% of the view. The ride goes on
-// into the black by itself, and is over when there is nothing else.
 //
 // Places on the monolith are in heights of the view, to the right of its middle and up.
 using System;
@@ -25,17 +26,24 @@ namespace Enso
         const double Pull = 1.0;                // how fast what it heads for comes to the middle, or what you steer for under your ray
         const double Near = 0.03;               // steering this near the edge of the set is exact
         const double CaughtFrom = 0.6;          // steering at black while more than this much of the view is black: no way back
+        const double CaughtAfter = 0.8;         // seconds that you must point at it for that, so that crossing it doesn't count
         const double Clear = 0.08;              // caught, you still steer within the black, but not nearer to its edge than this
         const double Rest = 2.5;                // seconds that the whole set stands still at the very first
 
         // ---- the whole set, upright on a tall narrow face: its long thread points up ----
         public const double WholeHeight = 5.6, WholeX = -0.6, Upright = Math.PI / 2;
-        const double DeepEnough = 2e-27;        // the height of the view where it fades back to the whole set, wherever it is
+
+        // ---- the copy ahead ----
+        const double PullFrom = 0.6, PullFull = 0.3; // the pull toward it grows from none to all while this much of the way to it is left
+        const double KeepFrom = 0.45, KeepFull = 0.8; // the last one in view is held this far from the middle, where 1 is the edge of the view
+        const double Lost = 0.93;               // steering at black, you may let it slip past here, and then there is no way back
+        const double Arrived = 0.6;             // doublings left when the ride goes on into its black
+        const double BlackMiddle = -0.18;       // where the middle of the black is, on the whole set
 
         // ---- pictures ----
         public const int Layers = 5;
         const double NextFrom = 1.3;            // how much smaller the next picture must be
-        const double FadeIn = 0.45, FadeAtCopy = 3.0; // seconds
+        const double FadeIn = 0.45; // seconds
         const double SlowFrom = 2.4, StopAt = 3.4; // slower when the newest picture is stretched this far, on a slow or busy processor
         static readonly int[] Sizes = { 1408, 1152, 896, 704 }; // pixels high, the best first
         const double TooSlow = 1.7, FastEnough = 0.6; // seconds for one picture, to go to a smaller or a larger size
@@ -43,7 +51,7 @@ namespace Enso
         public sealed class Layer
         {
             public MandelbrotPlace Place;
-            public double Shown, FadeSeconds;   // 0 to 1
+            public double Shown;   // 0 to 1
             public double HalfWide;             // exact, because its width is rounded to whole pixels
             public bool Ready;
         }
@@ -52,21 +60,24 @@ namespace Enso
         readonly MandelbrotPicture picture = new MandelbrotPicture(), map = new MandelbrotPicture(); // the one in work, and the last one's squares
         readonly Layer[] layers = new Layer[Layers]; // the oldest first
         MandelbrotPlace view;
-        MandelbrotCopy ahead;
-        double towardX, towardY, pace, rest = Rest, lastX, lastY, took = 0.5;
-        int lap, size, steps = MandelbrotPainter.FewestSteps;
-        bool painting, delivering, steering, fadeSlowly = true;
+        int ahead;                              // which of MandelbrotEnds.All
+        double towardX, towardY, pace, onBlack, rest = Rest, lastX, lastY, took = 0.5;
+        int size, steps = MandelbrotPainter.FewestSteps;
+        bool painting, delivering, steering, arrived;
 
         /// <summary>For testing without a clock.</summary>
         public bool Painting => painting;
         public bool PaintingDone => painter.Done;
         public MandelbrotPlace View => view;
-        public int Lap => lap;
-        /// <summary>You steered so far into the black that there is no way back. Only steering does that.</summary>
+        /// <summary>There is only black ahead now, and no way back: you steered into it, or arrived at a copy.</summary>
         public bool Caught { get; private set; }
-        /// <summary>You were caught, and now everything is black.</summary>
+        /// <summary>Everything is black.</summary>
         public bool Over { get; private set; }
-        public MandelbrotCopy Ahead => ahead;
+        /// <summary>The copy that it heads for, in MandelbrotEnds.All. It can change while you steer.</summary>
+        public int Ahead => ahead;
+        /// <summary>It came to the copy, rather than into the black on the way.</summary>
+        public bool AtCopy => arrived;
+        public bool AheadInView => OffMiddle(ahead) <= 1;
         public int Steps => steps;
         public double Took => took;
         public Exception Error => painter.Error;
@@ -76,7 +87,8 @@ namespace Enso
 
         public MandelbrotRide(int threads, int seed)
         {
-            painter = new MandelbrotPainter(threads, seed);
+            painter = new MandelbrotPainter(threads);
+            ahead = new System.Random(seed).Next(MandelbrotEnds.All.Length);
             for (int i = 0; i < Layers; i++) layers[i] = new Layer();
             view = Whole;
         }
@@ -90,7 +102,6 @@ namespace Enso
         {
             if (seconds <= 0) return;
             seconds = Math.Min(seconds, 0.1);
-            if (steer && !steering) ahead = null;   // you decide now
             steering = steer;
             if (steer)
             {
@@ -98,11 +109,16 @@ namespace Enso
                 lastX = x = Clamp(x, HalfWide);
                 lastY = y = Clamp(y, HalfHigh);
             }
-            if (steer && !Caught && BlackAt(x, y) && BlackShare() > CaughtFrom)
+            if (!steer) onBlack = 0;
+            if (steer && !Caught)
             {
-                Caught = true;
-                ahead = null;
-                FindDeep();
+                Choose();
+                onBlack = BlackAt(x, y) ? onBlack + seconds : 0;
+                if (onBlack > CaughtAfter && (BlackShare() > CaughtFrom || Alone && OffMiddle(ahead) > Lost))
+                {
+                    Caught = true;
+                    FindDeep();
+                }
             }
             Head(seconds);
 
@@ -115,9 +131,13 @@ namespace Enso
             double sharp = newest == null ? 0 : Math.Max(0, Math.Min(1, (StopAt - newest.Place.Height / view.Height) / (StopAt - SlowFrom)));
             Zoom(pace * sharp * seconds);
             if (Caught) Over |= AllBlack();
-            else Arrive();
+            else if (Left(ahead) < Arrived)
+            {
+                Caught = arrived = true;
+                Aim(ahead, out deepX, out deepY);
+            }
             foreach (var layer in layers)
-                if (layer.Ready) layer.Shown = Math.Min(1, layer.Shown + seconds / layer.FadeSeconds);
+                if (layer.Ready) layer.Shown = Math.Min(1, layer.Shown + seconds / FadeIn);
         }
 
         const double HalfWide = 0.5 * 4 / 9, HalfHigh = 0.5;
@@ -127,40 +147,100 @@ namespace Enso
         /// <summary>Chooses the point to zoom toward, which stays where it is while everything else moves away from it.</summary>
         void Head(double seconds)
         {
-            double x, y;
+            double x = lastX, y = lastY;
             if (Caught)
             {
                 // Where you point, if that is well inside the black. Otherwise to the middle of the black.
-                x = lastX;
-                y = lastY;
                 if (!steering || Clearance(x, y) < Clear) view.ToView(deepX, deepY, out x, out y);
-            }
-            else if (!steering && ahead != null)
-            {
-                // Beyond the copy, so that it slides to the middle.
-                double c = ahead.SizeX * WholeX, s = ahead.SizeY * WholeX;
-                view.ToView(ahead.X + c, ahead.Y + s, out x, out y);
-                x *= 1 + Pull;
-                y *= 1 + Pull;
             }
             else
             {
-                // Toward your ray. If there is only plain color there, the nearest edge of the set comes to it. Black doesn't do that while you steer.
-                x = lastX;
-                y = lastY;
-                if (!(steering && BlackAt(x, y)) && Edge(x, y, out double ex, out double ey))
+                // Toward your ray. If there is only plain color there, the nearest edge of the set comes to it. Black doesn't do that.
+                bool black = BlackAt(x, y);
+                if (steering && !black && Edge(x, y, out double ex, out double ey))
                 {
                     double off = Math.Sqrt((ex - x) * (ex - x) + (ey - y) * (ey - y));
                     double part = off <= Near ? 0 : (1 + Pull) * (1 - Near / off);
-                    x += (ex - x) * part;
-                    y += (ey - y) * part;
+                    x = Clamp(x + (ex - x) * part, HalfWide);
+                    y = Clamp(y + (ey - y) * part, HalfHigh);
                 }
+                // And toward the copy ahead: beyond it, so that it slides to the middle.
+                double pull = steering ? 1 - Ramp(PullFull, PullFrom, Part(ahead)) : 1;
+                if (steering && !black && Alone) pull = Math.Max(pull, Ramp(KeepFrom, KeepFull, OffMiddle(ahead)));
+                Aim(ahead, out var aimX, out var aimY);
+                view.ToView(aimX, aimY, out double ax, out double ay);
+                x += (Clamp(ax * (1 + Pull), HalfWide) - x) * pull;
+                y += (Clamp(ay * (1 + Pull), HalfHigh) - y) * pull;
             }
             x = Clamp(x, HalfWide);
             y = Clamp(y, HalfHigh);
             double follow = 1 - Math.Exp(-seconds / Settle);
             towardX += (x - towardX) * follow;
             towardY += (y - towardY) * follow;
+        }
+
+        /// <summary>From 0 to 1 while v goes from one to the other, gently at both ends.</summary>
+        static double Ramp(double from, double to, double v)
+        {
+            double t = Math.Max(0, Math.Min(1, (v - from) / (to - from)));
+            return t * t * (3 - 2 * t);
+        }
+
+        // ---------------- the copy ahead ----------------
+
+        /// <summary>Doublings until a copy is as large in view as the whole set was at first.</summary>
+        double Left(int end) => Math.Log(view.Height / (WholeHeight * MandelbrotEnds.All[end].Size)) * 1.4426950408889634;
+
+        /// <summary>How much of the whole way to a copy is left, 0 to 1.</summary>
+        double Part(int end) => Left(end) / -Math.Log(MandelbrotEnds.All[end].Size, 2);
+
+        /// <summary>The middle of a copy's black.</summary>
+        static void Aim(int end, out DeepNumber x, out DeepNumber y)
+        {
+            var e = MandelbrotEnds.All[end];
+            x = DeepNumber.From(e.X) + e.SizeX * BlackMiddle;
+            y = DeepNumber.From(e.Y) + e.SizeY * BlackMiddle;
+        }
+
+        /// <summary>How far a copy is from the middle of the view: 1 at its edge, and more outside.</summary>
+        double OffMiddle(int end)
+        {
+            Aim(end, out var x, out var y);
+            view.ToView(x, y, out double right, out double up);
+            return Math.Max(Math.Abs(right) / HalfWide, Math.Abs(up) / HalfHigh);
+        }
+
+        double FromRay(int end)
+        {
+            Aim(end, out var x, out var y);
+            view.ToView(x, y, out double right, out double up);
+            return Math.Sqrt((right - lastX) * (right - lastX) + (up - lastY) * (up - lastY));
+        }
+
+        /// <summary>No other copy is well in view.</summary>
+        bool Alone
+        {
+            get
+            {
+                for (int i = 0; i < MandelbrotEnds.All.Length; i++) if (i != ahead && Part(i) > PullFrom && OffMiddle(i) < KeepFrom) return false;
+                return true;
+            }
+        }
+
+        /// <summary>The copy nearest to your ray is ahead. That doesn't change any more once the pull is strong.</summary>
+        void Choose()
+        {
+            const double Bound = (PullFrom + PullFull) / 2;
+            if (Part(ahead) < Bound) return;
+            double best = OffMiddle(ahead) > Lost ? double.MaxValue : FromRay(ahead) * 0.8; // so that it doesn't go back and forth between two
+            for (int i = 0; i < MandelbrotEnds.All.Length; i++)
+            {
+                if (i == ahead || Part(i) < Bound || OffMiddle(i) > KeepFull) continue;
+                double off = FromRay(i);
+                if (off >= best) continue;
+                best = off;
+                ahead = i;
+            }
         }
 
         /// <summary>The place nearest to this one where the edge of the set or one of its threads is.</summary>
@@ -286,10 +366,9 @@ namespace Enso
             if (doublings <= 0) return;
             view.FromView(towardX, towardY, out var x, out var y);
             view.Height *= Math.Pow(2, -doublings);
-            if (!steering && ahead != null)
+            if (arrived || !Caught && (!steering || Part(ahead) < PullFrom))
             {
-                double left = Math.Log(view.Height / (WholeHeight * ahead.Size)) * 1.4426950408889634;
-                double turn = Math.IEEERemainder(Upright + ahead.Slant - view.Turn, 2 * Math.PI);
+                double left = Left(ahead), turn = Math.IEEERemainder(Upright + MandelbrotEnds.All[ahead].Slant - view.Turn, 2 * Math.PI);
                 // Copies are slanted, and it rolls until the next one is upright. Only so fast that no corner turns out of the pictures.
                 double wide = (HalfWide - Math.Abs(towardX)) / (HalfHigh + Math.Abs(towardY)), high = (HalfHigh - Math.Abs(towardY)) / (HalfWide + Math.Abs(towardX));
                 double most = doublings * 0.693 * Math.Min(wide, high);
@@ -301,64 +380,7 @@ namespace Enso
             view.Y = y + (-towardX * s - towardY * c) * view.Height;
         }
 
-        // ---------------- from a copy to the whole set ----------------
-
-        void Arrive()
-        {
-            if (ahead != null)
-            {
-                double whole = view.Height / (WholeHeight * ahead.Size);
-                if (whole <= 1)
-                {
-                    ToWhole((view.X - ahead.X).Value, (view.Y - ahead.Y).Value, ahead.SizeX, ahead.SizeY, out double x, out double y);
-                    if (whole > 0.3 && (x - WholeX) * (x - WholeX) + y * y < 1.5 * 1.5) BeginAgain(ahead.X, ahead.Y, ahead.SizeX, ahead.SizeY);
-                    ahead = null; // or you steered past it
-                }
-            }
-            if (view.Height < DeepEnough)
-            {
-                // Out of decimal places, before it reached a copy. What is in view fades into the whole set.
-                double size = view.Height / WholeHeight, slant = view.Turn - Upright, sx = size * Math.Cos(slant), sy = size * Math.Sin(slant);
-                BeginAgain(view.X + -sx * WholeX, view.Y + -sy * WholeX, sx, sy);
-            }
-        }
-
-        static void ToWhole(double dx, double dy, double sx, double sy, out double x, out double y)
-        {
-            double most = Math.Max(Math.Abs(sx), Math.Abs(sy));
-            sx /= most;
-            sy /= most;
-            double square = sx * sx + sy * sy;
-            x = (dx * sx + dy * sy) / square / most;
-            y = (dy * sx - dx * sy) / square / most;
-        }
-
-        /// <summary>Counts everything from a copy instead: nothing in view changes, but the next picture is of the whole set, and fades in slowly.</summary>
-        void BeginAgain(DeepNumber midX, DeepNumber midY, double sx, double sy)
-        {
-            double size = Math.Sqrt(sx * sx + sy * sy), slant = Math.Atan2(sy, sx);
-            void Turn(ref MandelbrotPlace p)
-            {
-                ToWhole((p.X - midX).Value, (p.Y - midY).Value, sx, sy, out double x, out double y);
-                p.X = DeepNumber.From(Clamp(x, 100));
-                p.Y = DeepNumber.From(Clamp(y, 100));
-                p.Height /= size;
-                p.Turn -= slant;
-            }
-            Turn(ref view);
-            Turn(ref map.Place);
-            foreach (var layer in layers) if (layer.Ready) Turn(ref layer.Place);
-            if (painting) Turn(ref shifted);
-            lap++;
-            ahead = null;
-            fadeSlowly = true;
-            steps = MandelbrotPainter.FewestSteps;
-        }
-
         // ---------------- pictures ----------------
-
-        MandelbrotPlace shifted; // the place of the one in work, which can change meanwhile (see BeginAgain)
-        bool slowly;
 
         /// <summary>
         /// Call every frame. When a picture is finished, returns it once. Copy it for as many frames as you like, into the texture that goes with the oldest
@@ -376,15 +398,11 @@ namespace Enso
                 took += (done.Seconds - took) * 0.5;
                 if (done.Seconds > TooSlow && size < Sizes.Length - 1) size++;
                 else if (done.Seconds < FastEnough && size > 0) size--;
-                if (done.Lap == lap)
-                {
-                    steps = done.NextSteps;
-                    // Some places, such as the necks between two discs, never get finer with more steps, only slower.
-                    if (done.Seconds > TooSlow) steps = Math.Min(steps, (int)(done.MostSteps * 0.7));
-                    else if (done.Seconds > TooSlow / 2) steps = Math.Min(steps, done.MostSteps);
-                    steps = Math.Max(steps, MandelbrotPainter.FewestSteps);
-                    if (done.Copy != null && !Caught && (ahead == null || steering)) ahead = done.Copy;
-                }
+                steps = done.NextSteps;
+                // Some places, such as the necks between two discs, never get finer with more steps, only slower.
+                if (done.Seconds > TooSlow) steps = Math.Min(steps, (int)(done.MostSteps * 0.7));
+                else if (done.Seconds > TooSlow / 2) steps = Math.Min(steps, done.MostSteps);
+                steps = Math.Max(steps, MandelbrotPainter.FewestSteps);
                 return done;
             }
             if (!painter.Idle || layers[1].Ready && layers[1].Shown < 1) return null; // the oldest can still be seen through it
@@ -397,7 +415,7 @@ namespace Enso
             double c = Math.Cos(place.Turn), s = Math.Sin(place.Turn);
             place.X = x + (towardY * s - towardX * c) * place.Height;
             place.Y = y + (-towardX * s - towardY * c) * place.Height;
-            if (newest != null && !fadeSlowly && newest.Place.Height < place.Height * NextFrom)
+            if (newest != null && newest.Place.Height < place.Height * NextFrom)
             {
                 // Early if you steered away from where the last one was expected to be needed.
                 newest.Place.ToView(view.X, view.Y, out double offX, out double offY);
@@ -405,16 +423,10 @@ namespace Enso
                 bool covers = Math.Abs(offX) + HalfWide * half < MandelbrotPicture.HalfWide * 1.15 && Math.Abs(offY) + HalfHigh * half < MandelbrotPicture.HalfHigh * 1.1;
                 if (covers || pace < 0.02) return null;
             }
-            picture.Place = shifted = place;
+            picture.Place = place;
             picture.High = Sizes[size];
             picture.Wide = (int)(picture.High * MandelbrotPicture.HalfWide / MandelbrotPicture.HalfHigh) / 2 * 2;
             picture.MostSteps = steps;
-            picture.Lap = lap;
-            picture.Search = !Caught && (ahead == null || steering);
-            if (!steering && ahead == null && lastX == 0 && lastY == 0) { picture.FocusRight = towardX; picture.FocusUp = towardY; }
-            else { picture.FocusRight = lastX; picture.FocusUp = lastY; }
-            slowly = fadeSlowly;
-            fadeSlowly = false;
             painting = true;
             painter.Paint(picture);
             return null;
@@ -428,12 +440,11 @@ namespace Enso
             var oldest = layers[0];
             Array.Copy(layers, 1, layers, 0, Layers - 1);
             layers[Layers - 1] = oldest;
-            oldest.Place = shifted;
+            oldest.Place = picture.Place;
             oldest.Ready = true;
             oldest.HalfWide = MandelbrotPicture.HalfHigh * picture.Wide / picture.High;
             oldest.Shown = 0;
-            oldest.FadeSeconds = slowly ? FadeAtCopy : FadeIn;
-            map.Place = shifted;
+            map.Place = picture.Place;
             map.Wide = picture.Wide;
             map.High = picture.High;
             map.CellsWide = picture.CellsWide;
@@ -442,7 +453,7 @@ namespace Enso
             Array.Copy(picture.Colors, map.Colors, map.Colors.Length);
             Array.Copy(picture.Black, map.Black, map.Black.Length);
             Array.Copy(picture.Busy, map.Busy, map.Busy.Length);
-            if (Caught) FindDeep();
+            if (Caught && !arrived) FindDeep();
         }
 
         /// <summary>

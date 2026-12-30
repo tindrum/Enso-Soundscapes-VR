@@ -68,6 +68,14 @@ namespace Enso
             }
         }
 
+        /// <summary>z becomes z² + c.</summary>
+        public static void Step(ref DeepNumber x, ref DeepNumber y, DeepNumber cx, DeepNumber cy)
+        {
+            DeepNumber xy = x * y;
+            x = x * x - y * y + cx;
+            y = xy + xy + cy;
+        }
+
         static void Add(ref ulong to, ulong v, ref ulong carry)
         {
             unchecked { to += v; }
